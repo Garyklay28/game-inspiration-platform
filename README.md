@@ -8,8 +8,8 @@
 
 | 요구 사항 | 위치 |
 |---|---|
-| 에이전트 아키텍처 (Figma 기획서 추가분) | [docs/figma/](docs/figma/) — 기획서 12·13쪽 (16 팀 에이전트 아키텍처, 17 빌리빌리 서브 슈퍼바이저), [docs/architecture.md](docs/architecture.md) |
-| **상세 구조도 (분기·에이전트별)** | **[docs/structure.md](docs/structure.md)** — 전체 지도 → 팀 총괄 → 빌리빌리 에이전트 1~6 → YouTube 단계 1~8 → TikTok(예정) → 팀 DB, 그림 25개 |
+| 에이전트 아키텍처 | [docs/architecture.md](docs/architecture.md), 그림 2장 [팀](docs/figma/page_12_team_architecture.svg)·[빌리빌리](docs/figma/page_13_bilibili_supervisor.svg) (기획서 스타일 SVG, Figma 기획안에는 넣지 않음) |
+| **상세 구조도 (분기·에이전트별)** | **[docs/structure.md](docs/structure.md)** — 전체 지도 → 팀 총괄 → 빌리빌리 에이전트 1~8 → YouTube 단계 1~8 → TikTok(예정) → 팀 DB, 그림 27개 |
 | 상세 구조도 — Figma | 기획안 파일 [「상세 구조도」 페이지](https://www.figma.com/design/QZJ3Ha10jKuiiH2awBCX0D/?node-id=113-2) (장별 섹션 8개, 편집 가능한 벡터) · 원본 보드·생성 도구 [docs/figma/structure/](docs/figma/structure/) |
 | 구조 선택: Supervisor vs 수평형 | 아래 「구조 선택」 |
 | 코드 (Python, Proof of Concept) | [`team_supervisor/`](team_supervisor/) · [`bilibili/bili_agent/`](bilibili/bili_agent/) · [`youtube/yt_pipeline/`](youtube/yt_pipeline/) |
@@ -24,8 +24,8 @@
 **Supervisor 구조(계층형)**를 선택했습니다. 수평형(에이전트끼리 대등하게 메시지를 주고받는 구조)이 아닙니다.
 
 ```
-팀 총괄 슈퍼바이저 ─┬─ 빌리빌리 서브 슈퍼바이저 ─ 에이전트 6 (기획안 12장: 1 수집 · 2 정규화 · 3 점수화(코드) ·
-                   │                                       4 분석 · 5 기획안(작성+검토) · 6 성과 기록)
+팀 총괄 슈퍼바이저 ─┬─ 빌리빌리 서브 슈퍼바이저 ─ 에이전트 6 + 선택 2 (기획안 12장: 1 수집 · 2 정규화 · 3 점수화(코드) ·
+                   │                                       4 분석 · 5 기획안(资料·작성·评审·分镜) · 6 성과 기록 · 7 사람 승인 · 8 영상 해부)
                    └─ YouTube 파이프라인 ──── 서브에이전트 6 (trend-analyst · plan-writer · plan-validator ·
                                                            script-writer · qa-reviewer · performance-analyst)
 ```
@@ -42,7 +42,7 @@
 
 | 폴더 | 담당 | 원본 저장소 | 실행 방식 |
 |---|---|---|---|
-| [`bilibili/`](bilibili/) | 곽우화 | [Garyklay28/bilibili-supervisor-agent](https://github.com/Garyklay28/bilibili-supervisor-agent) | Python + Anthropic SDK (슈퍼바이저 1 + 에이전트 6, 데이터는 Aside 브라우저 1순위) |
+| [`bilibili/`](bilibili/) | 곽우화 | [Garyklay28/bilibili-supervisor-agent](https://github.com/Garyklay28/bilibili-supervisor-agent) | Python + Anthropic SDK (슈퍼바이저 1 + 에이전트 8, 데이터는 Aside 브라우저 1순위) |
 | [`youtube/`](youtube/) | 장유림 | [JangYurim0607/youtube-agent-pipeline](https://github.com/JangYurim0607/youtube-agent-pipeline) | Claude Code 스킬·서브에이전트 + Python 코드 단계 (썸네일 이미지 생성, Supabase 저장 포함) |
 | [`team_supervisor/`](team_supervisor/) | 팀 공통 | (이 저장소) | 코드 라우터 + 보고서 병합 + 기획안 어댑터 |
 

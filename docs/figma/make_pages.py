@@ -1,4 +1,7 @@
-"""기획안(Figma) 12·13쪽을 SVG 로 만든다 — 에이전트 아키텍처.
+"""에이전트 아키텍처 2장을 기획안(Figma)과 같은 스타일의 SVG 로 만든다.
+
+파일 이름의 12·13 은 처음 만들 때의 쪽 번호다. 지금 Figma 기획안의 12·13쪽은 팀의 데이터베이스 설계·개발 일정이고,
+이 두 장은 Figma 에 들어 있지 않다.
 
 Figma MCP 편집에는 Full 좌석이 필요해, 같은 스타일(1000×1414, 왼쪽 남색 띠, Inter, 회색 카드)의
 SVG 를 만들어 Figma 에 끌어다 놓는 방식으로 넣는다. SVG 의 <text> 는 Figma 에서 편집 가능한 텍스트가 된다.
@@ -204,9 +207,9 @@ def page12():
         (C["yt"], "YouTube", "장유림 · youtube/", ["Claude Code 스킬 + 서브에이전트 6개",
                                                  "수집 → 정규화 → 점수 → 분석 → 기획안 → 검증 → 영상 생성·검수 → 성과 기록",
                                                  "쇼츠 · 한국어 기획안 · FFmpeg 렌더"], None),
-        (C["bili"], "빌리빌리", "곽우화 · bilibili/", ["Python + Claude API (Sonnet 5.5) · 워커 7개",
-                                                   "수집 → 정규화 → 점수 → 분석 → 策划案 → 검증",
-                                                   "이벤트·커뮤니티 반응 · 중국어 策划案"], None),
+        (C["bili"], "빌리빌리", "곽우화 · bilibili/", ["Python + Claude API (Sonnet 5.5) · 에이전트 6 + 선택 2",
+                                                   "수집 → 정규화 → 점수 → 분석 → 策划案 (LangGraph) → 성과 기록",
+                                                   "선택: 사람 승인(n8n) · 영상 해부(Aside)"], None),
         (C["tt"], "TikTok", "조사 후 확정", ["같은 계약(XxxTask → XxxReport)으로 추가 예정",
                                          "실측 데이터 확보 후 설계"], "6 4"),
     ]
@@ -239,14 +242,14 @@ def page12():
         ["화면 → 총괄", "TeamTask", "intent (trend_scan · deep_dive · title_check · event_watch · make_video · "
                                    "performance_review), platforms, game/topic"],
         ["총괄 → 플랫폼", "BiliTask · YouTubeTask", "팀 intent 를 플랫폼 intent 로 변환 (deep_dive → game_deep_dive / topic_deep_dive)"],
-        ["플랫폼 → 총괄", "BiliReport · YouTubeReport", "요약, 기회 목록, plan(plan-v1), 검증 결과, 데이터 출처, 실행 기록, 경고"],
+        ["플랫폼 → 총괄", "BiliReport · YouTubeReport", "요약, 기회 목록, plan(YouTube plan-v1 · 빌리빌리 plan-v2), 검증 결과, 데이터 출처, 실행 기록, 경고"],
         ["총괄 → 화면", "TeamReport", "플랫폼별 상태(ok · no_run · unsupported · error), 기획안 공통 보기(team-plan-view-v1), 해외 트렌드 소재"],
     ])
     p.subtitle("공통 원칙")
     p.cards([
         ("숫자는 코드가, 해석은 LLM 이", "점수·배수·중앙값은 결정적 코드로 계산하고, 에이전트는 계산값을 인용만 합니다."),
         ("점수는 정렬 참고용", "조회수 예측이 아니며, 예측·약속 표현은 정규식으로 찾아 제출을 막습니다."),
-        ("2단 검증", "코드 규칙 검사 + LLM 의미 검토. 실패하면 기획 에이전트에게 되돌리고 수정 횟수에 상한을 둡니다."),
+        ("2단 검증", "코드 규칙 검사 + LLM 의미 검토. 실패하면 기획 에이전트에게 되돌리고 수정 횟수에 상한을 둡니다. 빌리빌리는 사람 승인도 켤 수 있습니다."),
         ("장애 격리 · 출처 표시", "한 플랫폼이 실패해도 다른 결과는 보고합니다. 데이터는 live · snapshot · sample 로 표시합니다."),
     ])
     p.note("코드: github.com/Garyklay28/game-inspiration-platform (bilibili/ · youtube/ · team_supervisor/) — "
@@ -258,13 +261,13 @@ def page12():
 def page13():
     p = Page("13")
     p.section("17", "빌리빌리 서브 슈퍼바이저 (곽우화)")
-    p.para("08장의 빌리빌리 모드 기능을 워커 7개로 나누고, 서브 슈퍼바이저(Claude)가 호출 순서를 정합니다. "
-           "팀 流水线设计 A(수집 → 정규화 → 점수 → 분석 → 기획안 → 검증)를 따릅니다.")
+    p.para("08장의 빌리빌리 모드 기능을 12장의 에이전트 6개에 사람 승인·영상 해부(선택)를 더해 나누고, "
+           "서브 슈퍼바이저(Claude)가 호출 순서를 정합니다. 5 기획안 안에서만 LangGraph 를 씁니다.")
 
     # 파이프라인
-    steps = [("① 수집·정규화", "collector"), ("② 점수 (코드)", "Score_bili"),
-             ("③ 분석", "trend_radar · engagement · title_doctor · localizer"),
-             ("④ 策划案 생성", "plan_writer"), ("⑤ 검증", "validator")]
+    steps = [("① 수집·정규화", "collector · normalizer"), ("② 점수 (코드)", "Score_bili"),
+             ("③ 분석", "analyst · 도구 9개 (선택: 주제 확인, 영상 해부)"),
+             ("④ 策划案 작성", "researcher · plan_writer"), ("⑤ 硬标准·评审", "코드 검사 + plan_evaluator")]
     gap = 22
     sw = (CW - gap * 4) / 5
     top = p.y
@@ -288,40 +291,37 @@ def page13():
     ly = top + sh + 16
     p.path("M%.1f %.1fV%.1fH%.1fV%.1f" % (x5, top + sh, ly, x4, top + sh + 3))
     p.path("M%.1f %.1fL%.1f %.1fL%.1f %.1f" % (x4 - 5, top + sh + 9, x4, top + sh + 2, x4 + 5, top + sh + 9))
-    p.text((x4 + x5) / 2, ly + 4, "실패 시 1회 수정", 11, "Semi Bold", C["navy"], anchor_center=True)
+    p.text((x4 + x5) / 2, ly + 4, "고쳐 쓰기 (원고 최대 3개)", 11, "Semi Bold", C["navy"], anchor_center=True)
     y = ly + 4 + 11 * LH + 10
-    out = "출력: 策划案 JSON (영상 파이프라인 B 입력) + Markdown 문서 + BiliReport → 팀 총괄"
+    out = "(선택) 사람 승인 → 分镜 → 策划案 JSON·Markdown + BiliReport → 팀 총괄"
     ow = text_w(out, 12, True) + 32
     p.rect(X0 + CW - ow, y, ow, 34, C["white"], rx=6, stroke=C["bili"])
     p.text(X0 + CW - ow / 2, y + 9, out, 12, "Semi Bold", C["ink"], anchor_center=True)
     p.y = y + 34 + 24
 
-    p.subtitle("워커 7개")
-    p.table([150, 300, 214, 160], [
-        ["워커", "하는 일", "코드 도구", "08장 기능"],
-        ["collector", "종합 인기·핫서치·랭킹 스냅샷 수집, 한·중·영 별칭 통일, 새 별칭 후보 제안",
-         "collect_popular_games, collect_trending", "트렌드 수집"],
-        ["trend_radar", "이벤트 레이더, 핫키워드 선행 신호, 공식 활동(mission_id)", "get_event_signals, get_hot_keyword_signals",
-         "이벤트 레이더 · 핫키워드 · 공식 태그"],
-        ["engagement_analyst", "반응률 배수, 길이·유형 분포, 소재 점수 해석", "get_engagement_ranking, score_games",
-         "반응률 정렬 · 길이 제안"],
-        ["title_doctor", "제목 진단(글자 수·【】·《》), 중국어 수정안", "diagnose_title, get_title_benchmark", "제목 진단"],
-        ["localizer", "중국어 제목 → 한국어 해외 트렌드 소재 카드", "get_top_titles", "YouTube 모드 연결"],
-        ["plan_writer", "策划案: 훅 3종 · 구간 스크립트 · 제목 3개 · 썸네일 · 저작권", "get_plan_context, lookup_evidence",
-         "기획안 생성"],
-        ["validator", "규칙 검사 + 의미 검토, 근거를 원본 데이터에서 직접 확인", "run_rule_checks, lookup_evidence", "검증"],
+    p.subtitle("에이전트 6 + 선택 2")
+    p.table([150, 330, 344], [
+        ["에이전트", "하는 일", "코드 · 도구"],
+        ["1 collector", "Aside 수집 결과 읽기, 부족하면 공개 API", "load_aside, collect_popular_games, collect_trending"],
+        ["2 normalizer", "중복·오래된 영상 제외, 별칭 통일, 새 별칭 후보 제안", "normalize_pool(코드), list_unmatched_titles"],
+        ["3 scorer", "Score_bili 계산 (LLM 없음)", "코드만"],
+        ["4 analyst", "이벤트·핫키워드·반응률·길이·제목 해석, 해외 트렌드 카드", "도구 9개, 주장마다 근거"],
+        ["5 planner", "資料 조사 → 작성 ⇄ 硬标准·评审 → 分镜", "LangGraph, web_search · web_fetch, 원문 대조(코드)"],
+        ["6 performance", "업로드 성과 해석, 가중치 보정안 (적용은 사람)", "get_checkpoints, propose_weights"],
+        ["7 human_review", "주제 확인 · 기획안 승인 (선택, LLM 없음)", "로컬 n8n 양식, 내용 SHA-256 대조"],
+        ["8 dissector", "고른 게임의 최근 인기 영상 해부 → 做法手册 (선택)", "Aside 검색, 자막 원문 대조(코드)"],
     ], size=11)
 
     p.subtitle("코드가 막는 것 · 데이터 · 실행 결과")
     p.cards([
-        ("코드 가드레일", "수집 전 분석 · 기획안 없이 검증 · 검증 없이 최종 제출 · 조회수 예측 표현이 든 제출 · "
-                     "기획안 수정 1회 초과 → 모두 코드가 거부합니다."),
-        ("데이터 수집", "종합 인기(게임 카테고리)와 실시간 핫서치는 공개 API, 요청 간 1초. 랭킹 API(ranking/v2)는 "
-                    "봇 차단(-352)이라 자동 수집하지 않고 사람이 저장한 스냅샷만 씁니다."),
-        ("실제 실행 (2026-11-16)", "game_deep_dive 1회 약 $0.60–0.74, LLM 호출 26–30회. 4차 실행에서 검증 워커가 원본 데이터를 "
-                                 "13회 조회했고, 1차 기획안의 문제 3건이 수정본에서 해결됐습니다."),
-        ("모델 · 언어", "전 에이전트 claude-sonnet-5-5. 시스템 프롬프트 8개는 한국어, 策划案 본문은 간체 중국어. "
-                     "오프라인 테스트 22개(가짜 LLM 포함)."),
+        ("코드 가드레일", "앞 단계 없이 실행 · 같은 에이전트 중복 실행 · 원문에 없는 게임 사실 · 조회수 예측 표현이 든 제출 · "
+                     "승인 해시 불일치 → 모두 코드가 거부합니다."),
+        ("데이터 수집", "Aside 크롤러 결과가 1순위, 부족하면 공개 API(종합 인기·핫서치)로 보충합니다. 랭킹 API 의 "
+                    "봇 차단(-352)은 우회하지 않습니다."),
+        ("실제 실행", "실제 실행 예시는 bilibili/docs/example_* 에 있습니다. 資料 조사(researcher)는 오프라인 테스트만 했고 "
+                  "실제 API 로는 아직 돌리지 않았습니다."),
+        ("모델 · 언어", "전 에이전트 claude-sonnet-5-5. 시스템 프롬프트 11개는 한국어, 策划案 본문은 간체 중국어. "
+                     "오프라인 테스트 205개(가짜 LLM 포함)."),
     ])
     p.note("코드: github.com/Garyklay28/game-inspiration-platform/tree/main/bilibili")
     p.save("page_13_bilibili_supervisor.svg")

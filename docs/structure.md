@@ -8,7 +8,7 @@
 0. [그림 읽는 법](#0-그림-읽는-법)
 1. [전체 지도](#1-전체-지도)
 2. [팀 총괄 슈퍼바이저](#2-팀-총괄-슈퍼바이저) — 처리 흐름 · intent 라우팅 · 데이터 계약 · 기획안 공통 보기
-3. [빌리빌리 분기](#3-빌리빌리-분기) — 전체 · 실행 순서 · intent별 경로 · 에이전트 1~6 · 가드레일
+3. [빌리빌리 분기](#3-빌리빌리-분기) — 전체 · 실행 순서 · intent별 경로 · 에이전트 1~8 · 가드레일
 4. [YouTube 분기](#4-youtube-분기) — 전체 · 단계표 · 기획안/검증 · 썸네일 · 영상 생성 · 성과 기록 · 점수 · 가드레일
 5. [TikTok 분기 (예정)](#5-tiktok-분기-예정)
 6. [팀 공용 DB](#6-팀-공용-db)
@@ -53,9 +53,15 @@ flowchart TB
         B2(["2 정규화<br/>normalizer"]):::llm
         B3["3 점수화<br/>scorer · 코드만"]:::code
         B4(["4 분석<br/>analyst"]):::llm
-        B5(["5 기획안<br/>writer + reviewer"]):::llm
+        B5(["5 기획안 (LangGraph)<br/>资料 · 작성 · 评审 · 分镜"]):::llm
         B6(["6 성과 기록<br/>performance"]):::llm
+        B7{"7 사람 승인<br/>human_review · n8n"}:::human
+        B8(["8 영상 해부<br/>dissector · Aside 검색"]):::llm
         BS --> B1 --> B2 --> B3 --> B4 --> B5
+        B4 -.->|"켰을 때: 주제 확인"| B7
+        B7 -.->|"고른 게임"| B8
+        B8 -.->|"做法手册"| B5
+        B5 <-.->|"기획안 승인 · 打回"| B7
         ASIDE --> B1
         BS -.->|"performance_review 일 때만"| B6
     end
@@ -97,7 +103,7 @@ flowchart TB
 | 분기 | 실행 방식 | 에이전트 수 | 결과 형식 | 코드 |
 |---|---|---|---|---|
 | 팀 총괄 | Python 코드 라우터 (LLM 없음) | 0 | `TeamReport` | [`team_supervisor/`](../team_supervisor/) |
-| 빌리빌리 | Python + Anthropic SDK tool-use 루프, 모델 `claude-sonnet-5-5` | 슈퍼바이저 1 + 에이전트 6 (5 기획안은 작성·검토 2개) | `BiliReport` | [`bilibili/bili_agent/`](../bilibili/bili_agent/) |
+| 빌리빌리 | Python + Anthropic SDK tool-use 루프, 모델 `claude-sonnet-5-5` | 슈퍼바이저 1 + 에이전트 8 (7 사람 승인·8 영상 해부는 기본 꺼짐, 5 기획안은 资料·작성·评审·分镜 4개 담당) | `BiliReport` | [`bilibili/bili_agent/`](../bilibili/bili_agent/) |
 | YouTube | Claude Code 스킬 + 서브에이전트 + Python 코드 단계 | 서브에이전트 6 | `YouTubeReport` (`runs/<id>/report.json`) | [`youtube/yt_pipeline/`](../youtube/yt_pipeline/), [`youtube/.claude/`](../youtube/.claude/) |
 | TikTok | 조사 후 확정 | — | (같은 계약을 따를 예정) | — |
 
@@ -136,7 +142,7 @@ flowchart TB
 flowchart TB
     S4[("status = ok 인 플랫폼 보고서<br/>BiliReport · YouTubeReport")]:::store
     S4 --> SM{{"YouTube 샘플 데이터면<br/>경고 추가"}}:::guard
-    S4 --> NP["plan_adapter.normalize_plan<br/>plan-v1 → team-plan-view-v1"]:::code
+    S4 --> NP["plan_adapter.normalize_plan<br/>plan-v1 · plan-v2 → team-plan-view-v1"]:::code
     S4 --> OP["_opportunities<br/>플랫폼 표시를 붙여 합침<br/>점수 기준이 달라 서로 정렬하지 않음"]:::code
     S4 --> CP["_cross_platform<br/>빌리빌리 overseas_trend_cards<br/>→ YouTube 참고"]:::code
     NP --> NW{{"모르는 라벨 → unknown:이름 + 경고<br/>status ≠ validated → 검증 미통과 경고"}}:::guard
@@ -222,7 +228,10 @@ classDiagram
         +list alias_candidates
         +dict plan
         +dict plan_validation
+        +dict playbook
         +dict performance
+        +list human_reviews
+        +str resume_from
         +dict agent_stages
         +list data_sources
         +list agent_trace
@@ -263,11 +272,11 @@ classDiagram
 
 ### 2-4. 기획안 공통 보기 (`team-plan-view-v1`)
 
-두 분기의 기획안(plan-v1)은 언어와 라벨이 다릅니다. [plan_adapter.py](../team_supervisor/plan_adapter.py) 가 같은 ID 로 맞춥니다.
+두 분기의 기획안(빌리빌리 plan-v2, YouTube plan-v1)은 언어와 라벨이 다릅니다. plan-v2 는 plan-v1 의 필드를 그대로 두고 새 필드만 더했으므로 같은 어댑터로 읽고, 새 필드는 `extras` 에 남습니다. [plan_adapter.py](../team_supervisor/plan_adapter.py) 가 같은 ID 로 맞춥니다.
 
 ```mermaid
 flowchart LR
-    BP[("빌리빌리 plan-v1<br/>간체 중국어 · 필드명 *_zh")]:::store
+    BP[("빌리빌리 plan-v2<br/>간체 중국어 · 필드명 *_zh")]:::store
     YP[("YouTube plan-v1<br/>한국어")]:::store
     BP --> N["normalize_plan<br/>원본은 바꾸지 않음"]:::code
     YP --> N
@@ -286,14 +295,14 @@ flowchart LR
 
 ## 3. 빌리빌리 분기
 
-기획안 12장 「에이전트 6개 구조도」를 **수직(계층형) Supervisor** 구조로 구현했습니다. 에이전트끼리는 직접 대화하지 않고, 지시는 슈퍼바이저가, 데이터는 공유 작업 공간(Workspace)이 전달합니다.
+기획안 12장 「에이전트 6개 구조도」를 **수직(계층형) Supervisor** 구조로 구현하고, 선택 단계 두 개(7 사람 승인, 8 영상 해부)를 더했습니다. 둘 다 기본은 꺼져 있고(`BILI_HUMAN_REVIEW`, `BILI_LIVE_DISSECT`), 끄면 6개 흐름 그대로입니다. 에이전트끼리는 직접 대화하지 않고, 지시는 슈퍼바이저가, 데이터는 공유 작업 공간(Workspace)이 전달합니다.
 
 ### 3-1. 전체 구조
 
 ```mermaid
 flowchart TB
     IN["BiliTask<br/>intent · game · user_title"]:::code --> SUP
-    SUP(["빌리빌리 서브 슈퍼바이저 · Claude<br/>prompts/supervisor.md · 최대 12단계<br/>도구: delegate · submit_report"]):::llm
+    SUP(["빌리빌리 서브 슈퍼바이저 · Claude<br/>prompts/supervisor.md · 최대 14단계<br/>도구: delegate · submit_report"]):::llm
 
     SUP -->|"delegate(worker, instruction)"| GATE
     subgraph GATE["delegate 관문 (코드)"]
@@ -301,14 +310,17 @@ flowchart TB
         G1{{"requires 체인<br/>앞 단계가 끝나야 실행"}}:::guard
         G2{{"수집 영상 0개면<br/>뒤 단계 진행 금지"}}:::guard
         G3{{"같은 에이전트<br/>중복 실행 금지"}}:::guard
+        G5{{"켜져 있으면<br/>주제 확인 · 영상 해부 먼저"}}:::guard
     end
 
     GATE --> W1(["1 수집 collector<br/>w1_collector.md"]):::llm
     GATE --> W2(["2 정규화 normalizer<br/>w2_normalizer.md"]):::llm
     GATE --> W3["3 점수화 scorer<br/>코드만 (run_code)"]:::code
     GATE --> W4(["4 분석 analyst<br/>w4_analyst.md"]):::llm
-    GATE --> W5(["5 기획안 planner<br/>w5_plan_writer.md · w5_plan_reviewer.md"]):::llm
+    GATE --> W5(["5 기획안 planner · LangGraph<br/>w5_researcher · w5_plan_writer<br/>w5_plan_evaluator · w5_storyboard"]):::llm
     GATE --> W6(["6 성과 기록 performance<br/>w6_performance.md"]):::llm
+    GATE -.-> W7{"7 사람 승인 human_review<br/>LLM 없음 · n8n 양식"}:::human
+    GATE -.-> W8(["8 영상 해부 dissector<br/>w8_dissector.md · w8_playbook.md"]):::llm
 
     WS[("공유 작업 공간 Workspace<br/>raw_videos · videos · keywords · aside_events<br/>data_sources · findings · cache · trace")]:::store
     W1 <--> WS
@@ -317,6 +329,8 @@ flowchart TB
     W4 <--> WS
     W5 <--> WS
     W6 <--> WS
+    W7 <--> WS
+    W8 <--> WS
 
     SUP -->|"submit_report(summary_ko, warnings)"| G4{{"예측 표현 정규식 검사<br/>check_report_submission"}}:::guard
     G4 -->|"걸림 → 다시 쓰게 함"| SUP
@@ -338,8 +352,10 @@ flowchart TB
 | 2 정규화 | [w2_normalizer.py](../bilibili/bili_agent/agents/workers/w2_normalizer.py) | ✅ (+코드 pre_run) | collector | `list_unmatched_titles`, `resolve_game` | `summary_ko`, `alias_candidates`, `data_quality_notes` | videos, game_aliases(사람 검토 후) |
 | 3 점수화 | [w3_scorer.py](../bilibili/bili_agent/agents/workers/w3_scorer.py) | ❌ | normalizer | (없음, 코드가 바로 계산) | — | topic_scores |
 | 4 분석 | [w4_analyst.py](../bilibili/bili_agent/agents/workers/w4_analyst.py) | ✅ | scorer | 9개 (아래 3-7) | `opportunities`, `events`, `duration_advice`, `title_review`, `overseas_trend_cards`, `claims` | analyses |
-| 5 기획안 | [w5_planner.py](../bilibili/bili_agent/agents/workers/w5_planner.py) | ✅ ×2 | analyst | 작성: `get_plan_context`, `lookup_evidence` / 검토: `get_plan`, `run_rule_checks`, `lookup_evidence` | plan-v1 / `passed`, `issues` | plans |
+| 5 기획안 | [w5_planner.py](../bilibili/bili_agent/agents/workers/w5_planner.py), [w5_researcher.py](../bilibili/bili_agent/agents/workers/w5_researcher.py), [w5_evaluator.py](../bilibili/bili_agent/agents/workers/w5_evaluator.py), [plan_graph.py](../bilibili/bili_agent/agents/plan_graph.py) | ✅ ×4 | analyst | 资料: `web_search`, `web_fetch` / 작성: `get_plan_context`, `lookup_evidence` / 评审·分镜: 도구 없음 | plan-v2, 게임 사실, 7개 항목 점수, 分镜 | plans |
 | 6 성과 기록 | [w6_performance.py](../bilibili/bili_agent/agents/workers/w6_performance.py) | ✅ | — (별도 경로) | `list_uploads`, `get_checkpoints`, `propose_weights` | `per_video`, `next_actions_ko`, `weight_note_ko` | uploads, performance, score_weights |
+| 7 사람 승인 (선택) | [w7_human_review.py](../bilibili/bili_agent/agents/workers/w7_human_review.py) | ❌ (사람) | analyst | — (n8n 양식) | `approve` / `rewrite` + 의견 / `stop` | (아직 없음) |
+| 8 영상 해부 (선택) | [w8_dissector.py](../bilibili/bili_agent/agents/workers/w8_dissector.py) | ✅ ×2 | analyst | — (Aside 검색은 코드) | 영상별 구조, 做法手册 | (아직 없음) |
 
 ### 3-2. 실행 순서 (trend_scan · game_deep_dive)
 
@@ -352,6 +368,8 @@ sequenceDiagram
     participant N as 2 정규화
     participant SC as 3 점수화 (코드)
     participant A as 4 분석
+    participant H as 7 사람 승인 (선택)
+    participant D as 8 영상 해부 (선택)
     participant P as 5 기획안
     participant WS as 작업 공간
 
@@ -369,11 +387,25 @@ sequenceDiagram
     S->>A: delegate(analyst)
     A->>WS: 도구 9개로 근거 조회, claims 마다 근거
     A-->>S: opportunities, events, duration_advice, overseas_trend_cards
+    opt BILI_HUMAN_REVIEW=1 이고 게임을 고르지 않은 작업
+        S->>H: delegate(human_review) 주제 확인
+        H-->>S: 사람이 고른 게임 (안 고르면 종료)
+    end
+    opt BILI_LIVE_DISSECT=1
+        S->>D: delegate(dissector)
+        D->>WS: Aside 검색·해부 → 做法手册
+        D-->>S: 手册 요약
+    end
     S->>P: delegate(planner)
-    loop 최대 2회 (첫 작성 + 수정 1회)
-        P->>P: plan_writer 작성 → check_plan(코드) → plan_reviewer 검토
+    P->>P: 资料 조사 (웹 검색, 원문 대조)
+    loop 최대 3개 원고
+        P->>P: 작성 → 硬标准(코드) → 评审
     end
     P-->>S: plan_id, status (validated / needs_review)
+    opt BILI_HUMAN_REVIEW=1
+        S->>H: delegate(human_review) 기획안 승인
+        H-->>S: 批准 → 分镜 작성 / 打回 → 资料부터 다시 (최대 2회) / 放弃
+    end
     S->>S: submit_report (예측 표현 검사 통과해야 종료)
     S-->>T: BiliReport (점수는 코드 값)
 ```
@@ -386,7 +418,8 @@ sequenceDiagram
 flowchart TB
     subgraph P1["trend_scan · game_deep_dive"]
         direction LR
-        a1["1 수집"] --> a2["2 정규화"] --> a3["3 점수화"] --> a4["4 분석"] --> a5["5 기획안"]
+        a1["1 수집"] --> a2["2 정규화"] --> a3["3 점수화"] --> a4["4 분석"] -.-> a7["7 주제 확인<br/>(선택)"] -.-> a8["8 영상 해부<br/>(선택)"] -.-> a5["5 기획안"] -.-> a9["7 기획안 승인<br/>(선택)"]
+        a4 --> a5
     end
     subgraph P2["title_check · event_watch"]
         direction LR
@@ -533,21 +566,32 @@ flowchart TB
     classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
 ```
 
-### 3-8. 5 기획안 (planner: 작성 + 검토)
+### 3-8. 5 기획안 (planner, LangGraph)
+
+LangGraph 로 된 구간입니다([plan_graph.py](../bilibili/bili_agent/agents/plan_graph.py)). 상태는 SQLite 에 저장해 사람을 기다리며 멈췄다가 이어 갑니다.
 
 ```mermaid
 flowchart TB
-    CTX["get_plan_context (코드)<br/>점수 · 공식 활동 · 길이 분포 · 제목 벤치마크<br/>상위 제목 · 분석 결과 · 이전 검증 실패 내용"]:::code
-    CTX --> WR(["plan_writer (Claude)<br/>w5_plan_writer.md<br/>근거는 lookup_evidence 로 확인"]):::llm
-    WR --> DR["초안 plan-v1 (간체 중국어)<br/>plan_id = bili-run_id-game_id-vN<br/>점수·데이터 출처는 코드가 채움"]:::code
-    DR --> RC{{"check_plan (코드 규칙 검사)<br/>· 내용 유형 4종 중 하나<br/>· 훅 3종 각 1개 + 선택 훅<br/>· 제목 3개 서로 다름<br/>· 구간 순서 开场→问题→正文→CTA→结尾, 시간 빈틈·겹침 없음<br/>· 썸네일 비율 16:9 / 4:3 / 9:16<br/>· 저작권 필수 항목 · 仅供排序参考<br/>· 조회수 예측 표현 금지"}}:::guard
-    RC --> RV(["plan_reviewer (Claude)<br/>w5_plan_reviewer.md<br/>get_plan · run_rule_checks · lookup_evidence"]):::llm
-    RV --> J{"규칙 통과<br/>AND 검토 통과?"}:::code
-    J -->|"예"| OK["status = validated"]:::code
-    J -->|"아니오 · 1회차"| RE["previous_validation_failed 를 넘겨<br/>다시 작성 (MAX_REVISIONS = 1)"]:::code
-    RE --> WR
-    J -->|"아니오 · 수정 후에도"| NR{"status = needs_review<br/>사람 검토"}:::human
-    OK --> OUT[("DB plans<br/>outputs/*_plan.json · *_plan.md")]:::store
+    R(["资料 researcher (Claude)<br/>w5_researcher.md · web_search · web_fetch<br/>선제 방향 + 게임 사실"]):::llm
+    R --> RC{{"사실마다 원문 인용 대조 (코드)<br/>읽은 페이지에 그 문장과 숫자가 있어야 함<br/>한 번 고칠 기회, 그래도 틀리면 버림"}}:::guard
+    RC -->|"확인된 사실만 (없으면 경고)"| WR
+    CTX["get_plan_context (코드)<br/>점수 · 做法手册 · 공식 활동 · 분석 · 게임 사실"]:::code --> WR
+    WR(["작성 plan_writer (Claude)<br/>w5_plan_writer.md · 내용만 쓴다"]):::llm
+    WR --> HC{{"硬标准 check (코드)<br/>占位话 · 길이 구간 · 사실 출처 · 참고 영상 · 제목<br/>저작권 · 예측 표현 · 게임 사실 2건 이상(H14)"}}:::guard
+    HC -->|"통과"| EV(["评审 plan_evaluator (Claude)<br/>w5_plan_evaluator.md · 내용 기획 관점 7개 항목 1–5점<br/>모두 4점 이상 + 원문 인용 확인"]):::llm
+    HC -->|"실패"| D
+    EV --> D{"판단 (코드)<br/>가장 좋은 원고를 남김"}:::code
+    D -->|"고친 필드만 다시 작성<br/>첫 단계 최대 3개 · 작업당 2달러<br/>나아지지 않으면 중단"| WR
+    D -->|"통과 또는 한도"| HO["handoff"]:::code
+    HO -->|"승인 켜짐 ⏸"| H{"7 사람 승인"}:::human
+    H -->|"打回 + 의견 (최대 2회, 원고 2개씩)"| R
+    H -->|"放弃"| NR["status = needs_review"]:::code
+    H -->|"批准"| SB
+    HO -->|"승인 꺼짐 + 통과"| SB
+    HO -->|"승인 꺼짐 + 불합격"| NR
+    SB(["分镜 storyboard (Claude)<br/>w5_storyboard.md · 승인된 내용은 못 바꿈"]):::llm
+    SB --> OK["status = validated"]:::code
+    OK --> OUT[("DB plans · outputs (plan-v2)")]:::store
     NR --> OUT
 
     classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
@@ -556,6 +600,13 @@ flowchart TB
     classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
     classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
 ```
+
+| 항목 | 내용 |
+|---|---|
+| plan-v2 | plan-v1 필드 + `audience_promise_zh`, `reference_videos`, `facts`, `interaction_points`, 批准 뒤 `shots`·`assets_needed`·`ai_use` |
+| 评审 7개 항목 | ① 选题价值 ② 内容含量 ③ 差异化 ④ 内容推进 ⑤ 标题和封面 ⑥ 社区感 ⑦ 依据和风险. 分镜·镜头 이어짐은 보지 않는다 |
+| 원고 한도 | 첫 단계 3개 + 打回 마다 2개 × 최대 2회 = 최대 7개 |
+| 아직 안 한 것 | 사람 점수와 맞추는 校准, 资料 조사의 실제 API 실행 |
 
 ### 3-9. 6 성과 기록 (performance)
 
@@ -582,7 +633,57 @@ flowchart TB
     classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
 ```
 
-### 3-10. 빌리빌리 가드레일 모음
+### 3-10. 7 사람 승인 (human_review, 선택)
+
+`BILI_HUMAN_REVIEW=1` 일 때만 켜집니다. 승인은 사람만 할 수 있고, LLM 에게는 승인 도구가 없습니다.
+
+```mermaid
+flowchart LR
+    A4["4 분석"]:::code -->|"게임을 고르지 않은 작업만"| T{"주제 확인<br/>사람"}:::human
+    T -->|"게임 선택"| A5["5 기획안"]:::code
+    T -->|"都不选"| E1["종료, 기획안 없음"]:::code
+    A5 --> RQ["승인 요청 (코드)<br/>내용 SHA-256 을 함께 보냄<br/>검사 미통과면 批准 선택지 없음"]:::code
+    RQ --> N8[("로컬 n8n 양식<br/>bili_review_submit · status")]:::store
+    N8 --> P{"기획안 승인<br/>사람"}:::human
+    P --> CK{{"답의 해시 = 지금 기획안의 해시<br/>단계 · 선택지 · 만료 검사<br/>어긋나면 승인 아님"}}:::guard
+    CK -->|"批准"| OK["分镜 작성 → validated"]:::code
+    CK -->|"打回 + 의견, 최대 2회"| A5
+    CK -->|"放弃 · 72시간 초과"| NR["needs_review"]:::code
+    N8 -.->|"30분 안에 답 없음"| SV[("outputs/pending 저장<br/>main.py resume 으로 이어서")]:::store
+
+    classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
+    classDef llm fill:#fff1e0,stroke:#e07b00,color:#111
+    classDef human fill:#ffe5e5,stroke:#d33,color:#111
+    classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
+    classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
+```
+
+### 3-11. 8 영상 해부 (dissector, 선택)
+
+`BILI_LIVE_DISSECT=1` 일 때 5 기획안 앞에서 한 번 합니다. 고른 게임의 최근 인기 영상으로 「做法手册」를 만듭니다.
+
+```mermaid
+flowchart LR
+    G["고른 게임<br/>(사전에 없는 이름도 가능)"]:::code --> S["Aside 검색 (코드)<br/>최근 14일, 부족하면 30일"]:::code
+    S --> F{{"거르기 (코드)<br/>다른 게임 · 60분 초과 · 공식 계정<br/>같은 UP 主 3번째부터 제외"}}:::guard
+    F --> D["영상 상세 (Aside)<br/>자막 · 첫 1·3·5초 화면"]:::code
+    D --> L(["video_dissector (Claude)<br/>영상 하나씩 구조 해부"]):::llm
+    L -->|"무관한 영상이면 다음 후보"| D
+    L --> C{{"자막 원문 대조 (코드)<br/>없는 말을 인용하면 거부"}}:::guard
+    C -->|"다시"| L
+    C --> W(["playbook_writer (Claude)<br/>手册 결론"]):::llm
+    W --> K{{"근거 영상 · 숫자 확인 (코드)<br/>2개 이상 共性, 1개 单例, 0개 폐기"}}:::guard
+    K --> PB[("做法手册 → 5 기획안")]:::store
+    S -.->|"Aside 없음 · 막힘 · 결과 없음"| NO["手册 없이 진행 + 경고<br/>(우회하지 않음)"]:::code
+
+    classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
+    classDef llm fill:#fff1e0,stroke:#e07b00,color:#111
+    classDef human fill:#ffe5e5,stroke:#d33,color:#111
+    classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
+    classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
+```
+
+### 3-12. 빌리빌리 가드레일 모음
 
 | 상황 | 막는 곳 (코드) |
 |---|---|
@@ -592,9 +693,12 @@ flowchart TB
 | 오래된 데이터(랭킹 2025-04 고정 등) 사용 | `load_aside` 신선도(48시간), `normalize_pool` 30일 필터 + API 보충 |
 | 보고서·기획안의 조회수 예측 표현 (중·한) | `plan_rules.PREDICTION_PATTERNS` → `check_report_submission`, `check_plan` |
 | LLM 이 점수를 잘못 옮김 | `build_report`·`assemble_plan` 이 코드 계산값을 덮어씀 |
-| 검증 실패한 기획안을 통과로 표시 | 규칙 검사 AND 검토 둘 다 통과해야 `validated`, 수정 1회 상한 |
+| 검증 실패한 기획안을 통과로 표시 | 硬标准 AND 评审 둘 다 통과해야 `validated`, 원고 최대 7개·작업당 2달러 상한 |
+| 근거 없는 게임 기능·수치 | 资料 의 원문 대조(`w5_researcher`), 硬标准 H14, 评审 ⑦ |
+| 사람 승인을 건너뛰거나 위조 | `supervisor._check_human_gate`, 승인 해시 대조(`w7_human_review`) — 어긋나면 승인 아님 |
+| 승인한 내용을 分镜 단계에서 바꿈 | 分镜 은 내용 필드를 못 바꾸고, 승인 해시는 分镜 을 빼고 계산 |
 | 가중치 자동 변경 | 보정안은 파일로만, 적용은 사람 |
-| 무한 루프·비용 폭주 | 슈퍼바이저 최대 12단계, 에이전트 최대 6단계, 호출별 토큰·비용 기록(`usage`) |
+| 무한 루프·비용 폭주 | 슈퍼바이저 최대 14단계, 에이전트 최대 6단계, 호출별 토큰·비용 기록(`usage`) |
 | 봇 차단 우회 | 하지 않음: 차단된 API 는 Aside 수집·사람 저장 스냅샷으로 대체 |
 
 ---
@@ -891,7 +995,7 @@ erDiagram
         text run_id
         text platform
         text game_id
-        jsonb plan "plan-v1"
+        jsonb plan "plan-v1 / plan-v2"
         text status "draft validated needs_review"
     }
     thumbnails {
