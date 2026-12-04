@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><canvas id="c" width="1920" height="1080"></canvas><script>
+const TL=__TL__;
+const c=document.getElementById('c'),g=c.getContext('2d');
+const K={bg:'#f3e9d6',ink:'#23262f',red:'#d2402a',teal:'#1d7685',gold:'#dea02a',pale:'#e4d6ba',white:'#fffaf0'};
+const F='"PingFang SC","Hiragino Sans GB",sans-serif';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=cl(u);return u*u*(3-2*u)},out=u=>1-Math.pow(1-cl(u),3),back=u=>{u=cl(u);const s=1.7;return 1+(s+1)*Math.pow(u-1,3)+s*Math.pow(u-1,2)};
+// 挥剑一个周期 u∈[0,1]：起手 0–.35，落地 .35–.5，收招(僵直) .5–.85，复位
+function pose(u){u=((u%1)+1)%1;
+ if(u<.35)return{a:lerp(50,-75,ease(u/.35)),lean:lerp(0,-.12,ease(u/.35)),ph:0};
+ if(u<.5){const v=Math.pow((u-.35)/.15,2);return{a:lerp(-75,112,v),lean:lerp(-.12,.22,v),ph:1};}
+ if(u<.85)return{a:112,lean:.22,ph:2};
+ const v=ease((u-.85)/.15);return{a:lerp(112,50,v),lean:lerp(.22,0,v),ph:3};}
+const PH=['起手','落地','收招','收招'];
+function text(s,x,y,size,col=K.ink,al='center',w=700,stroke){g.font=`${w} ${size}px ${F}`;g.textAlign=al;g.textBaseline='middle';if(stroke){g.lineWidth=size*.16;g.strokeStyle=stroke;g.lineJoin='round';g.strokeText(s,x,y);}g.fillStyle=col;g.fillText(s,x,y);}
+function rr(x,y,w,h,r,fill,stroke,lw=6){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();}}
+function pop(u,x,y,fn){const s=back(u);if(u<=0)return;g.save();g.translate(x,y);g.scale(s,s);fn();g.restore();}
+function bg(t){g.fillStyle=K.bg;g.fillRect(0,0,1920,1080);g.fillStyle=K.pale;g.beginPath();g.moveTo(0,790);g.lineTo(0,600);for(let x=0;x<=1920;x+=240)g.lineTo(x,560+((x/240*83)%3)*50-((x/240)%2)*70);g.lineTo(1920,790);g.fill();g.fillStyle='#d3c19c';g.fillRect(0,790,1920,290);g.fillStyle=K.ink;g.fillRect(0,786,1920,6);}
+function fighter(x,y,s,p,o={}){g.save();g.translate(x,y);g.scale(s,s);const col=o.col||K.teal;
+ g.lineCap='round';g.lineJoin='round';const L=p.lean;
+ g.strokeStyle=K.ink;g.lineWidth=26;g.beginPath();g.moveTo(-8,-120);g.lineTo(-44,0);g.moveTo(8,-120);g.lineTo(48+L*60,0);g.stroke();
+ g.save();g.translate(0,-120);g.rotate(L);
+ g.fillStyle=col;g.beginPath();g.moveTo(-46,-118);g.lineTo(46,-118);g.lineTo(38,12);g.lineTo(-38,12);g.closePath();g.fill();
+ g.fillStyle=K.ink;g.beginPath();g.arc(0,-168,46,0,7);g.fill();g.fillStyle=K.white;g.beginPath();g.arc(16,-164,27,0,7);g.fill();g.fillStyle=K.ink;g.beginPath();g.arc(28,-166,5,0,7);g.fill();
+ const a=p.a*Math.PI/180,hx=20+52*Math.sin(a),hy=-92-52*Math.cos(a);
+ const sl=o.len||300,sw=o.w||46;
+ g.save();g.translate(hx,hy);g.rotate(a);
+ g.fillStyle=o.sword||'#8c93a0';g.beginPath();g.moveTo(-sw/2,-30);g.lineTo(-sw/2,-sl+50);g.lineTo(0,-sl);g.lineTo(sw/2,-sl+50);g.lineTo(sw/2,-30);g.closePath();g.fill();g.strokeStyle=K.ink;g.lineWidth=6;g.stroke();
+ g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-sw/2+8,-sl+60,8,sl-100);
+ g.fillStyle=K.gold;g.fillRect(-sw*.9,-36,sw*1.8,16);g.fillStyle=K.ink;g.fillRect(-7,-24,14,56);g.restore();
+ g.strokeStyle=col;g.lineWidth=24;g.beginPath();g.moveTo(-30,-100);g.lineTo(hx,hy+6);g.moveTo(34,-100);g.lineTo(hx,hy-6);g.stroke();
+ g.restore();g.restore();}
+function dust(x,y,u){if(u<0||u>1)return;g.globalAlpha=1-u;g.fillStyle='#a98f62';for(let i=0;i<9;i++){const d=(i-4)*34*out(u)*1.5;g.beginPath();g.arc(x+d,y-Math.abs(4-Math.abs(i-4))*14*out(u),22*(1-u*.5),0,7);g.fill();}g.globalAlpha=1;}
+function shake(u){if(u>=0&&u<1){g.translate(Math.sin(u*40)*14*(1-u),Math.cos(u*33)*10*(1-u));}}
+function head(s,u,col=K.ink){pop(u*2.2,960,110,()=>{g.font=`800 72px ${F}`;const w=g.measureText(s).width+110;rr(-w/2,-70,w,140,18,col);text(s,0,4,78,K.white,'center',800);});}
+function box(x,y,w,h,u,lab){const p=ease(u);g.setLineDash([26,16]);g.strokeStyle=K.red;g.lineWidth=9;g.globalAlpha=p;g.strokeRect(x,y,w,h);g.setLineDash([]);if(lab){rr(x,y-70,lab.length*52+40,62,8,K.red);text(lab,x+20+lab.length*26,y-38,46,K.white);}g.globalAlpha=1;}
+function foe(x,y,s,hit){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#7d4a8c';g.beginPath();g.arc(0,-70,80,Math.PI,0);g.lineTo(80,0);for(let i=4;i>=-4;i--)g.lineTo(i*20,i%2?0:-18);g.closePath();g.fill();g.fillStyle=K.white;g.beginPath();g.arc(-34,-80,16,0,7);g.arc(8,-80,16,0,7);g.fill();g.fillStyle=K.ink;g.beginPath();g.arc(-38,-80,7,0,7);g.arc(4,-80,7,0,7);g.fill();g.restore();}
+const cyc=(t,per,hold=0)=>pose((t%per)/per);
+const S=[
+(t,L,s)=>{const u=cl(t/2.4)*.85,p=pose(u),it=t-1.2;g.save();shake(it/.5);fighter(760,790,1.35,p);dust(1200,780,it/.8);g.restore();head(s,t/1.0);},
+(t,L,s)=>{fighter(330,790,1.4,pose(.6));g.fillStyle='rgba(29,118,133,.10)';g.fillRect(0,0,960,1080);g.fillStyle=K.ink;g.fillRect(956,0,8,786);
+ pop(t*2,1440,300,()=>text('我的看法',0,0,64,K.ink));pop((t-.5)*2,1440,440,()=>{rr(-230,-75,460,150,20,K.red);text('爽感',0,4,92,K.white,'center',800)});pop((t-1.1)*2,1440,565,()=>text('>',0,0,84,K.ink,'center',800));pop((t-1.5)*2,1440,680,()=>{rr(-190,-58,380,116,20,'#9a9384');text('物理',0,3,68,K.white)});},
+(t,L,s)=>{const per=3,n=t%per/per,p=pose(n);const it=(n-.5)*per;g.save();shake(it/.4);fighter(760,790,1.35,p);dust(1200,780,it/.7);g.restore();if(p.ph==2)box(640,320,620,480,it/.25,'收招僵直');head(s,t);},
+(t,L,s)=>{const per=8,n=cl(t/per)*.86,p=pose(n);fighter(760,790,1.35,p);dust(1200,780,(n-.5)*per/2.2);text('慢放 ×1/4',1620,290,60,K.teal);
+ const x0=260,w=1400,y=822,seg=[[0,.35,'起手',K.teal],[.35,.5,'落地',K.gold],[.5,.85,'收招',K.red]];for(const[a,b,l,col]of seg){const on=n>=a;g.globalAlpha=on?1:.25;rr(x0+a/.85*w,y,(b-a)/.85*w-8,58,8,col);text(l,x0+(a+b)/2/.85*w-4,y+30,40,K.white);g.globalAlpha=1;}
+ const hx=x0+cl(n/.85)*w;g.fillStyle=K.ink;g.fillRect(hx-4,y-16,8,90);head(s,t);},
+(t,L,s)=>{g.fillStyle=K.bg;g.fillRect(0,0,1920,1080);g.fillStyle='#dfeaea';g.fillRect(0,0,960,1080);
+ pop(t*1.6,480,250,()=>text('游戏大剑',0,0,84,K.teal,'center',800));pop((t-.8)*1.6,480,590,()=>{g.rotate(.35);g.fillStyle='#8c93a0';g.strokeStyle=K.ink;g.lineWidth=8;g.beginPath();g.moveTo(-70,150);g.lineTo(-70,-180);g.lineTo(0,-260);g.lineTo(70,-180);g.lineTo(70,150);g.closePath();g.fill();g.stroke();g.fillStyle=K.gold;g.fillRect(-130,150,260,34);g.fillStyle=K.ink;g.fillRect(-16,184,32,110)});
+ pop((t-2.2)*1.6,1440,250,()=>text('现实双手剑',0,0,84,K.ink,'center',800));pop((t-3)*1.6,1440,540,()=>{g.rotate(.35);g.fillStyle='#b9bfc9';g.strokeStyle=K.ink;g.lineWidth=6;g.beginPath();g.moveTo(-17,150);g.lineTo(-17,-200);g.lineTo(0,-235);g.lineTo(17,-200);g.lineTo(17,150);g.closePath();g.fill();g.stroke();g.fillStyle=K.gold;g.fillRect(-80,150,160,18);g.fillStyle=K.ink;g.fillRect(-9,168,18,90)});
+ pop((t-4)*1.6,1440,770,()=>{rr(-230,-62,460,124,18,K.red);text('两三斤',0,3,84,K.white,'center',800)});if(t>4.6)text('据 BV19KysznE7U 解说',1440,868,38,'#6b655a');},
+(t,L,s)=>{fighter(340,790,1.35,{a:112+Math.sin(t*2)*2,lean:.1+Math.sin(t*2)*.02});pop(t*1.5,1300,420,()=>{rr(-520,-170,1040,340,26,K.white,K.ink,8);text('你觉得原神里',0,-60,84,K.ink,'center',800);text('哪把武器最夸张？',0,60,96,K.red,'center',800)});},
+(t,L,s)=>{const set=[[430,240,40,K.teal,'#8c93a0'],[960,330,64,K.red,'#c8894e'],[1490,400,96,'#5a5f94','#6f7fae']];set.forEach(([x,l,w,col,sw],i)=>{const u=cl((t-i*1.6)*1.5);if(u>0){g.globalAlpha=u;fighter(x-90,790,1.12,cyc(t+i*.8,3.2),{len:l,w,col,sword:sw});g.globalAlpha=1;}});head(s,t);},
+(t,L,s)=>{const per=6,n=(t%per)/per,p=pose(n);const hit=(n-.62)*per,fx=n<.5?1660:lerp(1660,1180,ease((n-.5)/.12));g.save();shake(hit/.6);fighter(640,790,1.35,p);foe(n>.85?lerp(1180,1660,(n-.85)/.15):fx,786,1.5);g.restore();if(n>.6&&n<.85){box(520,320,480,480,(n-.6)*10,'破绽');g.save();g.translate(1080,520);g.rotate(.2);text('砰！',0,0,110*back(cl(hit*3+.2)),K.gold,'center',900,K.ink);g.restore();}head(s,t);},
+(t,L,s)=>{const per=3.4,k=Math.min(2,Math.floor(t/per)),n=k==2&&t>=per*3?.86:(t-k*per)/per,p=pose(Math.min(n,.999)),it=(n-.5)*per;g.save();shake(it/.4);fighter(620,790,1.35,p);dust(1060,780,it/.7);g.restore();
+ for(let i=0;i<3;i++){const on=t>per*i+per*.5;pop(on?(t-per*i-per*.5)*3:0,1560,390+i*130,()=>{rr(-190,-52,380,104,16,on&&i==k?K.red:K.ink);text('第 '+(i+1)+' 下 停顿',0,2,52,K.white)});}head(s,t);},
+(t,L,s)=>{fighter(400,790,1.35,cyc(t,3.2));const it=['点赞','投币','收藏','关注'],cs=[K.red,K.gold,K.teal,'#5a5f94'];it.forEach((x,i)=>pop((t-1.5-i*.6)*2,1150+(i%2)*340,390+Math.floor(i/2)*250,()=>{rr(-140,-95,280,190,28,cs[i]);text(x,0,4,76,K.white,'center',800)}));},
+(t,L,s)=>{fighter(520,790,1.35,{a:112,lean:.1});pop(t*1.6,1300,400,()=>{text('答案留弹幕',0,-50,108,K.ink,'center',900);text('下期见',0,80,108,K.red,'center',900)});}];
+window.render=function(T){g.setTransform(1,0,0,1,0,0);let s=TL.shots[0];for(const x of TL.shots)if(T>=x.t0)s=x;const t=T-s.t0;bg(T);g.save();S[s.i-1](t,s.len,s.screen);g.restore();
+ g.fillStyle='rgba(35,38,47,.92)';g.fillRect(0,930,1920,150);for(const[a,b,x]of s.caps)if(t>=a&&t<b)text(x.replace(/[，。]$/,''),960,1002,62,K.white,'center',600);
+ text('预演 · 示意动画＋合成配音，正式版换成自录实机',40,1060,26,'#b9b2a4','left',400);text('镜头 '+s.i+'/'+TL.shots.length,1880,1060,26,'#b9b2a4','right',400);
+ g.fillStyle=K.red;g.fillRect(0,924,1920*T/TL.total,6);};
+window.frame=T=>{render(T);return c.toDataURL('image/jpeg',.9)};
+</script>

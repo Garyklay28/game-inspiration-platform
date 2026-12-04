@@ -16,6 +16,7 @@
 | 시스템 프롬프트 | 빌리빌리 12개 [`bilibili/bili_agent/prompts/`](bilibili/bili_agent/prompts/) · YouTube 6개 [`youtube/.claude/agents/`](youtube/.claude/agents/) |
 | 실제 실행 결과 | [`bilibili/docs/example_*`](bilibili/docs/) (Claude API 실제 호출 보고서·기획안) |
 | 에이전트별 PoC 데모 · 1차 결과물 | 빌리빌리 [`bilibili/docs/agent_outputs.md`](bilibili/docs/agent_outputs.md) (`cd bilibili && python demo_agents.py --agent <이름>`) |
+| 기획안 → 예연(预演) 영상 | 빌리빌리 원신 대검 [`docs/demo/bilibili_genshin_greatsword/`](docs/demo/bilibili_genshin_greatsword/) (101초 mp4 · 원본 기획안 · 만든 스크립트) |
 | 팀 공용 DB 스키마 (기획안 13장) | [`youtube/db/schema.sql`](youtube/db/schema.sql) — 두 파트가 같은 테이블에 저장 (YouTube [`yt_pipeline/db.py`](youtube/yt_pipeline/db.py), 빌리빌리 [`team_db.py`](bilibili/bili_agent/tools/team_db.py), `platform` 열로 구분) |
 | 점수 기준 | 빌리빌리 [`bilibili/docs/architecture.md`](bilibili/docs/architecture.md) · YouTube [`youtube/docs/scoring.md`](youtube/docs/scoring.md) |
 
