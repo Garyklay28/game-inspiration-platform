@@ -1,6 +1,6 @@
 # 팀 아키텍처 — 총괄 슈퍼바이저 + 플랫폼별 서브 슈퍼바이저
 
-> 분기·에이전트 하나하나까지 내려간 그림은 [structure.md](structure.md) (상세 구조도 27개)에 있습니다.
+> 분기·에이전트 하나하나까지 내려간 그림은 [structure.md](structure.md) (상세 구조도 28개)에 있습니다.
 
 ## 1. 계층
 
@@ -9,7 +9,7 @@ flowchart TD
     U[크리에이터 / Next.js 화면] -->|TeamTask| TS[팀 총괄 슈퍼바이저<br/>team_supervisor · 코드 라우터]
     TS -->|BiliTask| BS[빌리빌리 서브 슈퍼바이저<br/>bilibili/ · Claude API]
     TS -->|YouTubeTask 대응 intent| YT[YouTube 파이프라인<br/>youtube/ · Claude Code]
-    BS --> BW["1 수집 · 2 정규화 · 3 점수화 코드만 ·<br/>4 분석 · 5 기획안 LangGraph · 6 성과 기록 ·<br/>7 사람 승인·8 영상 해부 선택"]
+    BS --> BW["1 수집 · 2 정규화 · 3 점수화 코드만 ·<br/>4 분석 · 5 기획안 LangGraph · 6 성과 기록 ·<br/>7 사람 승인·8 영상 해부 선택 · 장기 기억 data/wiki"]
     ASIDE["Aside 브라우저 수집 JSON·CSV"] --> BS
     YT --> YW[trend-analyst · plan-writer · plan-validator ·<br/>script-writer · qa-reviewer · performance-analyst]
     BS -->|BiliReport| TS

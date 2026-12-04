@@ -1,13 +1,13 @@
 # 상세 구조도 — Figma 용 보드
 
-[docs/structure.md](../../structure.md) 의 Mermaid 그림 27개를 장(章)별 보드 8장으로 묶은 파일입니다.
+[docs/structure.md](../../structure.md) 의 Mermaid 그림 28개를 장(章)별 보드 8장으로 묶은 파일입니다.
 
 | 파일 | 내용 | 그림 수 |
 |---|---|---|
 | `board0_legend` | 그림 읽는 법 (범례 · 공통 원칙) | 1 |
 | `board1_overview` | 전체 지도 | 1 |
 | `board2_team_supervisor` | 팀 총괄 슈퍼바이저 (처리 흐름 ①② · intent 라우팅 · 데이터 계약 · 기획안 공통 보기) | 5 |
-| `board3_bilibili` | 빌리빌리 분기 (전체 · 실행 순서 · intent별 경로 · 에이전트 1~8) | 11 |
+| `board3_bilibili` | 빌리빌리 분기 (전체 · 실행 순서 · intent별 경로 · 에이전트 1~8 · 장기 기억) | 12 |
 | `board4_youtube` | YouTube 분기 (전체 · 기획안/검증 · 썸네일 · 영상 생성 · 성과 기록 · 점수) | 6 |
 | `board5_tiktok` | TikTok 분기 (예정) | 1 |
 | `board6_team_db` | 팀 공용 DB (ER 다이어그램) | 1 |

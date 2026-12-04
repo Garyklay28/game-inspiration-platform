@@ -8,7 +8,7 @@
 0. [그림 읽는 법](#0-그림-읽는-법)
 1. [전체 지도](#1-전체-지도)
 2. [팀 총괄 슈퍼바이저](#2-팀-총괄-슈퍼바이저) — 처리 흐름 · intent 라우팅 · 데이터 계약 · 기획안 공통 보기
-3. [빌리빌리 분기](#3-빌리빌리-분기) — 전체 · 실행 순서 · intent별 경로 · 에이전트 1~8 · 가드레일
+3. [빌리빌리 분기](#3-빌리빌리-분기) — 전체 · 실행 순서 · intent별 경로 · 에이전트 1~8 · 장기 기억 · 가드레일
 4. [YouTube 분기](#4-youtube-분기) — 전체 · 단계표 · 기획안/검증 · 썸네일 · 영상 생성 · 성과 기록 · 점수 · 가드레일
 5. [TikTok 분기 (예정)](#5-tiktok-분기-예정)
 6. [팀 공용 DB](#6-팀-공용-db)
@@ -337,6 +337,11 @@ flowchart TB
     G4 -->|"통과"| BR["build_report (코드)<br/>점수·구성 요소는 코드 계산값을 붙임"]:::code
     BR --> OUT[("BiliReport → 총괄")]:::store
     WS -->|"team_db.build_rows"| DB[("팀 공용 DB<br/>--db-export / --db-push")]:::store
+    WK[("장기 기억 data/wiki<br/>做法 共性 · 게임 사실 · 复盘经验 · 编辑规范<br/>실행이 끝나도 남음 (3-12)")]:::store
+    W8 -.->|"共性"| WK
+    W6 -.->|"经验"| WK
+    W7 -.->|"의견 → 규범"| WK
+    WK -.->|"인용 [做法#c001]"| W5
 
     classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
     classDef llm fill:#fff1e0,stroke:#e07b00,color:#111
@@ -356,6 +361,7 @@ flowchart TB
 | 6 성과 기록 | [w6_performance.py](../bilibili/bili_agent/agents/workers/w6_performance.py) | ✅ | — (별도 경로) | `list_uploads`, `get_checkpoints`, `propose_weights` | `per_video`, `next_actions_ko`, `weight_note_ko` | uploads, performance, score_weights |
 | 7 사람 승인 (선택) | [w7_human_review.py](../bilibili/bili_agent/agents/workers/w7_human_review.py) | ❌ (사람) | analyst | — (n8n 양식) | `approve` / `rewrite` + 의견 / `stop` | (아직 없음) |
 | 8 영상 해부 (선택) | [w8_dissector.py](../bilibili/bili_agent/agents/workers/w8_dissector.py) | ✅ ×2 | analyst | — (Aside 검색은 코드) | 영상별 구조, 做法手册 | (아직 없음) |
+| 장기 기억 | [wiki.py](../bilibili/bili_agent/tools/wiki.py), [wiki_review.py](../bilibili/bili_agent/tools/wiki_review.py), [wiki_lint.py](../bilibili/bili_agent/tools/wiki_lint.py) | 요약만 (7 의견 정리 ✅) | — | — (코드가 쌓음) | — | `data/wiki/` 파일 (git) |
 
 ### 3-2. 실행 순서 (trend_scan · game_deep_dive)
 
@@ -683,7 +689,45 @@ flowchart LR
     classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
 ```
 
-### 3-12. 빌리빌리 가드레일 모음
+### 3-12. 장기 기억 (LLM Wiki)
+
+작업 공간은 실행이 끝나면 비워집니다. 실행을 넘어 남길 지식은 `data/wiki/` 에 게임별 페이지로 쌓습니다(git 으로 관리, 기본 켜짐 `BILI_WIKI`). 쌓기·검사는 **코드**가 하고, LLM 은 요약하고 기존 번호(`same_as`·`alternative_to`)를 댈 뿐입니다. 번호가 있는지·주제가 같은지·근거가 있는지는 코드가 확인합니다.
+
+```mermaid
+flowchart LR
+    W8(["8 영상 해부<br/>playbook_writer"]):::llm -->|"做法 共性·单例 c001<br/>same_as · alternative_to"| IN1{{"wiki.ingest_playbook<br/>근거 영상 확인 · 같은 영상 한 번만<br/>번호 · 주제 확인"}}:::guard
+    R5(["5 资料 researcher"]):::llm -->|"원문 대조한 사실 f001"| IN2{{"wiki.ingest_facts<br/>인용 200자까지<br/>같은 페이지·같은 원문은 한 번"}}:::guard
+    W6(["6 성과 기록"]):::llm -->|"复盘经验 l001"| IN3{{"wiki_review.check_lessons<br/>성과 있는 등록 업로드만<br/>데이터에 있는 숫자만 · 예측 금지"}}:::guard
+    W7{"7 사람 승인<br/>打回 · 放弃 · 附言"}:::human -->|"판정 뒤"| ED(["editorial (Claude, effort low)<br/>w7_editorial.md · 의견 → 규범"]):::llm
+    ED --> IN4{{"wiki_review.editorial_problems<br/>의견마다 규범 또는 건너뛴 이유<br/>원문 · 승인자는 저장 안 함"}}:::guard
+    IN1 --> G[("games/&lt;game_id&gt;.json → .md<br/>做法 · 사실 · 复盘经验")]:::store
+    IN2 --> G
+    IN3 --> G
+    IN4 --> E[("editorial.json → .md<br/>编辑规范 r001")]:::store
+    G -->|"过期 아닌 做法 · 经验"| P(["5 기획안 작성<br/>[做法#c001] · [经验#l001] 인용"]):::llm
+    G -->|"过期 아닌 사실"| R5
+    E --> P
+    E --> V(["5 评审<br/>어기면 막는 문제"]):::llm
+    P --> H15{{"H15 · rule_check<br/>번호 있음 · 过期 아님 · 二选一 은 하나만"}}:::guard
+    L["main.py wiki --lint (코드)<br/>오류면 종료 코드 1 · 테스트에서도 검사"]:::code -.-> G
+    L -.-> E
+
+    classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
+    classDef llm fill:#fff1e0,stroke:#e07b00,color:#111
+    classDef human fill:#ffe5e5,stroke:#d33,color:#111
+    classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
+    classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
+```
+
+| 층 | 들어오는 곳 | 기한 | 쓰는 곳 |
+|---|---|---|---|
+| 做法 共性 · 单例 | 8 영상 해부 (근거 영상 2개 이상 共性, 1개 单例) | 60일 동안 새 영상으로 확인 안 되면 过期, 다시 확인되면 복귀. 근거 영상이 다시 인기 목록에 있으면 '최근 확인' 만 새로 | 5 기획안 작성(H15), 다음 해부의 `same_as` |
+| 해부 재사용 | 8 영상 해부 (`outputs/live/dissections/`, 저장소 밖) | 30일 | 인기 영상 8개를 모두 해부했으면 LLM 호출 없이 wiki 결론 사용 |
+| 게임 사실 | 5 资料 조사 (원문 대조 통과분) | 30일 → 过期 이면 다시 찾음 | 5 资料 조사(`wiki_id` 로 그대로 인용, AI 가 고치지 못함) |
+| 编辑规范 | 7 사람 승인 의견 → LLM 1회 요약 | 없음 (사람이 `--retire-rule` 로 내림) | 5 기획안 작성 · 评审 |
+| 复盘经验 | 6 성과 기록 제출 (추가 호출 없음) | 없음 | 5 기획안 작성(H15) |
+
+### 3-13. 빌리빌리 가드레일 모음
 
 | 상황 | 막는 곳 (코드) |
 |---|---|
@@ -698,6 +742,8 @@ flowchart LR
 | 사람 승인을 건너뛰거나 위조 | `supervisor._check_human_gate`, 승인 해시 대조(`w7_human_review`) — 어긋나면 승인 아님 |
 | 승인한 내용을 分镜 단계에서 바꿈 | 分镜 은 내용 필드를 못 바꾸고, 승인 해시는 分镜 을 빼고 계산 |
 | 가중치 자동 변경 | 보정안은 파일로만, 적용은 사람 |
+| 없는·过期 된 做法, 없는 经验 인용 / 二选一 을 함께 씀 | 硬标准 H15 (`wiki.ref_problems`) |
+| wiki 에 근거 없는 결론·숫자·의견 원문이 들어감 | `wiki.ingest_*`·`wiki_review` 입력 검사, `wiki --lint` |
 | 무한 루프·비용 폭주 | 슈퍼바이저 최대 14단계, 에이전트 최대 6단계, 호출별 토큰·비용 기록(`usage`) |
 | 봇 차단 우회 | 하지 않음: 차단된 API 는 Aside 수집·사람 저장 스냅샷으로 대체 |
 
