@@ -92,7 +92,7 @@ python -m team_supervisor --intent deep_dive --platforms youtube --youtube-run <
 
 ```bash
 python -m pytest -q tests_team                 # 총괄: 라우팅·어댑터 (11)
-(cd bilibili && python -m pytest -q)           # 빌리빌리 (249, Python 3.10+)
+(cd bilibili && python -m pytest -q)           # 빌리빌리 (254, Python 3.10+)
 (cd youtube && python -m pytest -q)            # YouTube (17, 렌더·썸네일 테스트 2개는 libass·drawtext 포함 ffmpeg 필요)
 ```
 
