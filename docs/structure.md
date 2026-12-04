@@ -57,6 +57,7 @@ flowchart TB
         B6(["6 성과 기록<br/>performance"]):::llm
         B7{"7 사람 승인<br/>human_review · n8n"}:::human
         B8(["8 영상 해부<br/>dissector · Aside 검색"]):::llm
+        BW[("장기 기억 LLM Wiki<br/>data/wiki · 실행이 끝나도 남음 (3-12)")]:::store
         BS --> B1 --> B2 --> B3 --> B4 --> B5
         B4 -.->|"켰을 때: 주제 확인"| B7
         B7 -.->|"고른 게임"| B8
@@ -64,6 +65,10 @@ flowchart TB
         B5 <-.->|"기획안 승인 · 打回"| B7
         ASIDE --> B1
         BS -.->|"performance_review 일 때만"| B6
+        B8 -.->|"做法 共性"| BW
+        B7 -.->|"编辑规范"| BW
+        B6 -.->|"复盘经验"| BW
+        BW -.->|"做法·事实·经验 인용"| B5
     end
 
     subgraph YT["YouTube 분기 (장유림)"]
