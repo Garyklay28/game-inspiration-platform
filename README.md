@@ -17,7 +17,7 @@
 | 실제 실행 결과 | [`bilibili/docs/example_*`](bilibili/docs/) (Claude API 실제 호출 보고서·기획안) |
 | 에이전트별 PoC 데모 · 1차 결과물 | 빌리빌리 [`bilibili/docs/agent_outputs.md`](bilibili/docs/agent_outputs.md) (`cd bilibili && python demo_agents.py --agent <이름>`) |
 | 기획안 → 예연(预演) 영상 | 빌리빌리 원신 대검 [`docs/demo/bilibili_genshin_greatsword/`](docs/demo/bilibili_genshin_greatsword/) (101초 mp4 · 원본 기획안 · 만든 스크립트) |
-| 팀 공용 DB 스키마 (기획안 13장) | [`youtube/db/schema.sql`](youtube/db/schema.sql) — 두 파트가 같은 테이블에 저장 (YouTube [`yt_pipeline/db.py`](youtube/yt_pipeline/db.py), 빌리빌리 [`team_db.py`](bilibili/bili_agent/tools/team_db.py), `platform` 열로 구분) |
+| 팀 공용 DB 스키마 (기획안 13장) | [`youtube/db/schema.sql`](youtube/db/schema.sql) — 두 파트가 같은 테이블에 저장하는 설계 (YouTube [`yt_pipeline/db.py`](youtube/yt_pipeline/db.py), 빌리빌리 [`team_db.py`](bilibili/bili_agent/tools/team_db.py), `platform` 열로 구분). **현재 상태(2026-12-08)**: 12/4 지도교수 피드백 이후 당장은 적용하지 않고 두 파트가 각자 Supabase를 따로 씀 — 유튜브 결제/크레딧 스키마는 별도로 [`youtube/web/supabase/credit_schema.sql`](youtube/web/supabase/credit_schema.sql) 참고 |
 | 점수 기준 | 빌리빌리 [`bilibili/docs/architecture.md`](bilibili/docs/architecture.md) · YouTube [`youtube/docs/scoring.md`](youtube/docs/scoring.md) |
 
 ### 구조 선택: 계층형 Supervisor
