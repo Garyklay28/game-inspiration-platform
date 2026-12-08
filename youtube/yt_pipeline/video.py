@@ -186,11 +186,68 @@ def _edit_draft(run_id: str, caps: List[Dict], total: float, has_voice: bool) ->
     except FileNotFoundError:
         plan_id = None
     d = vdir(run_id)
-    return {"plan_id": plan_id, "output": {"size": vcfg["final"]["size"], "fps": vcfg["final"]["fps"]},
-            "timeline": timeline, "captions": rel(d / "subs.ass"),
-            "voice": rel(d / "voice.wav") if has_voice else None, "clip_audio": 0.0,
-            "bgm": None, "_note": "clip 의 in/out 을 실제 장면에 맞춰 고친다. out−in 합계가 timing 의 total 과 같아야 한다. "
-                                  "BGM 은 {\"file\":\"audio/xxx.mp3\",\"volume\":0.25,\"fade_out\":1.0,\"duck\":true} 형식, 출처는 CREDITS.txt"}
+    out = {"plan_id": plan_id, "output": {"size": vcfg["final"]["size"], "fps": vcfg["final"]["fps"]},
+           "timeline": timeline, "captions": rel(d / "subs.ass"),
+           "voice": rel(d / "voice.wav") if has_voice else None, "clip_audio": 0.0,
+           "bgm": None, "_note": "clip 의 in/out 을 실제 장면에 맞춰 고친다. out−in 합계가 timing 의 total 과 같아야 한다. "
+                                 "BGM 은 {\"file\":\"audio/xxx.mp3\",\"volume\":0.25,\"fade_out\":1.0,\"duck\":true} 형식, 출처는 CREDITS.txt"}
+    style_note = _style_tempo_note(run_id, timeline)
+    if style_note:
+        out["_style_brief_note"] = style_note
+    return out
+
+
+def _style_tempo_note(run_id: str, timeline: List[Dict]) -> Optional[str]:
+    """있으면 04_style_brief.json 의 컷 템포와 이 초안의 평균 컷 길이를 비교해 참고용 문구만 남긴다.
+
+    컷 리듬·타이밍의 최종 판단은 사람 몫(AGENTS.md "사람이 정할 것")이므로 timeline 을 고치지 않고,
+    사람이 edit.json 을 다듬을 때 참고할 숫자 비교만 보여 준다.
+    """
+    try:
+        brief = read_stage(run_id, "style_brief")
+    except FileNotFoundError:
+        return None
+    med = (brief.get("cut_tempo") or {}).get("median_avg_cut_sec")
+    if not med or not timeline:
+        return None
+    draft_total = sum(max(0.0, s["out"] - s["in"]) for s in timeline)
+    draft_avg = round(draft_total / len(timeline), 2) if timeline else 0.0
+    return ("참고(결정은 사람 몫): 유행 쇼츠 평균 컷 길이 %.1f초(style_brief.cut_tempo.median_avg_cut_sec, 표본 %d건) "
+            "대비 이 초안의 평균 컷 길이는 %.1f초(샷 %d개). 차이가 크면 장면을 더 쪼개거나 합칠지 검토."
+            % (med, (brief.get("cut_tempo") or {}).get("sample_size", 0), draft_avg, len(timeline)))
+
+
+def shot_frames(run_id: str) -> Dict:
+    """edit.json(없으면 edit.draft.json)의 각 샷에서 중간 지점 프레임을 뽑아 둔다.
+
+    video-producer 에이전트가 crop_x·전환을 제안할 때 실제 화면을 보고 판단하도록 돕는 보조 단계다
+    (코드가 프레임을 뽑고, 에이전트가 내용을 본다 — AGENTS.md 규칙2). 크롭·컷 값을 여기서 정하지 않는다.
+
+    edit.json 이 편집의 유일한 기준이므로(규칙5) 있으면 그걸 우선 쓴다 — edit.draft.json 은 아직
+    사람 승인 전 초안이거나, 이미 edit.json 으로 확정된 뒤에는 클립이 바뀌어도(_v2 등) 갱신되지
+    않는 경우가 있어 오래된 클립을 가리킬 수 있다.
+    """
+    ff.require()
+    d = vdir(run_id)
+    src = d / "edit.json" if (d / "edit.json").exists() else d / "edit.draft.json"
+    if not src.exists():
+        raise FileNotFoundError("edit.draft.json/edit.json 이 없습니다. 먼저 video timing 을 실행하세요.")
+    edit = read_json(src)
+    out_dir = d / "shot_frames"
+    out_dir.mkdir(exist_ok=True)
+    for f in out_dir.glob("*.png"):
+        f.unlink()
+    frames = []
+    for i, s in enumerate(edit.get("timeline") or []):
+        clip = ROOT / s["clip"]
+        mid = (float(s["in"]) + float(s["out"])) / 2
+        shot_name = Path(s["clip"]).stem
+        out = out_dir / ("%02d_%s.png" % (i, shot_name))
+        ff.extract_frame(str(clip), mid, str(out))
+        frames.append({"index": i, "shot": shot_name, "clip": s["clip"], "frame_t": round(mid, 2), "frame": rel(out)})
+    msg = "샷 %d개 중간 프레임 추출(07_video/shot_frames/)" % len(frames)
+    trace(run_id, "video.shot_frames", msg)
+    return {"run_id": run_id, "summary": msg, "frames": frames}
 
 
 # ── edit.json 검사 ─────────────────────────────────────────

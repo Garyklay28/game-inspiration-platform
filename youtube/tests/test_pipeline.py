@@ -10,9 +10,9 @@ import uuid
 
 import pytest
 
-from yt_pipeline import analyze, collect, normalize, performance, qa, score, validate, video
+from yt_pipeline import analyze, collect, gates, normalize, performance, premiere_export, qa, score, style_signals, validate, video
 from yt_pipeline.common import ROOT, RUNS_DIR, load_config, read_json, run_dir, write_json
-from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions
+from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions, resolve_ref
 
 EX = ROOT / "docs" / "examples"
 HAS_FF = shutil.which("ffmpeg") and shutil.which("ffprobe")
@@ -52,6 +52,74 @@ def test_data_stages(rid):
     assert any("샘플" in q for q in ev["data_quality"])
     # 같은 데이터 → 같은 점수 (재현성)
     assert score.score_topics(norm["videos"], normalize.AliasStore(), load_config()["score"]) == scores["topics"]
+
+
+def test_style_signals_collect_file(tmp_path, rid):
+    good = {
+        "style_signals": [
+            {"video_ref": {"video_id": "abc123", "url": "https://youtu.be/abc123"},
+             "evidence_refs": ["vidiq_watch:abc123"],
+             "caption_style": {"position": "하단 중앙", "size_desc": "크게"}},
+        ],
+        "credits_used": 10,
+    }
+    p = tmp_path / "style.json"
+    write_json(p, good)
+    out = style_signals.run(rid, str(p))
+    assert out["count"] == 1
+    saved = read_json(run_dir(rid) / "04_style_signals.json")
+    assert saved["style_signals"][0]["video_ref"]["video_id"] == "abc123"
+    assert saved["credits_used"] == 10
+    brief = read_json(run_dir(rid) / "04_style_brief.json")
+    assert brief["caption_style"]["most_common_position"] == "하단 중앙"
+    assert out["brief"]["sample_size"] == 1
+
+
+@pytest.mark.parametrize("bad,msg", [
+    ({"style_signals": []}, "비어"),
+    ({"style_signals": [{"video_ref": {"video_id": "x"}}]}, "evidence_refs"),
+    ({"style_signals": [{"evidence_refs": ["vidiq_watch:x"]}]}, "video_ref"),
+    ({"style_signals": [{"video_ref": {"video_id": "x"}, "evidence_refs": ["vidiq_watch:x"]}]},
+     "최소 하나"),
+])
+def test_style_signals_rejects_bad_shape(tmp_path, bad, msg):
+    p = tmp_path / "bad.json"
+    write_json(p, bad)
+    with pytest.raises(style_signals.StyleSignalsError, match=msg):
+        style_signals.collect_file(str(p))
+
+
+def test_resolve_ref_style_prefix():
+    assert resolve_ref("style:abc", {}, style_ids={"abc"})
+    assert not resolve_ref("style:abc", {}, style_ids={"xyz"})
+    assert not resolve_ref("style:abc", {})  # style_ids 없으면 항상 False
+
+
+def test_style_signals_summarize():
+    items = [
+        {"video_ref": {"video_id": "a"}, "evidence_refs": ["vidiq_watch:a"],
+         "cut_tempo": {"avg_cut_sec": 1.6}, "caption_style": {"position": "하단 중앙", "size_desc": "크게"}},
+        {"video_ref": {"video_id": "b"}, "evidence_refs": ["vidiq_watch:b"],
+         "cut_tempo": {"avg_cut_sec": 2.0}, "music_style": {"mood_or_genre": "업비트", "has_bgm": True}},
+        {"video_ref": {"video_id": "c"}, "evidence_refs": ["vidiq_watch:c"],
+         "caption_style": {"position": "하단 중앙"}, "music_style": {"has_bgm": False}},
+    ]
+    brief = style_signals.summarize(items)
+    assert brief["sample_size"] == 3
+    assert brief["cut_tempo"]["median_avg_cut_sec"] == 1.8
+    assert brief["cut_tempo"]["sample_size"] == 2
+    assert set(brief["cut_tempo"]["evidence_refs"]) == {"vidiq_watch:a", "vidiq_watch:b"}
+    assert brief["caption_style"]["most_common_position"] == "하단 중앙"
+    assert brief["music_style"]["pct_has_bgm"] == 0.5
+    assert brief["thumbnail_style"]["sample_size"] == 0
+    assert brief["thumbnail_style"]["most_common_composition"] is None
+
+
+def test_resolve_ref_style_brief_prefix():
+    brief = {"cut_tempo": {"median_avg_cut_sec": 1.8}}
+    assert resolve_ref("style_brief.cut_tempo.median_avg_cut_sec", {}, style_brief=brief)
+    assert not resolve_ref("style_brief.cut_tempo.median_avg_cut_sec", {})  # style_brief 없으면 False
+    assert not resolve_ref("style_brief.nope", {}, style_brief=brief)
 
 
 def test_example_plan_passes_rules(rid):
@@ -98,8 +166,8 @@ def test_validation_loop_and_revision_limit(rid):
     write_json(d / "rv.json", {"passed": True, "issues": []})
     validate.merge_review(rid, str(d / "rv.json"))
     assert read_json(d / "06_validation.json")["status"] == "validated"
-    # 실패하는 기획안을 3번(첫 제출 + 수정 2회) 내면 needs_review
-    for i in range(3):
+    # 실패하는 기획안을 (첫 제출 + 수정 MAX_REVISIONS 회) 내면 needs_review
+    for i in range(validate.MAX_REVISIONS + 1):
         bad = dict(plan, titles=["a" * 10, "b" * 10, "c 조회수 %d만 나올 것" % (i + 1)])
         write_json(d / "05_plan.json", bad)
         validate.run(rid)
@@ -153,6 +221,198 @@ def test_video_render_and_qa(rid, tmp_path):
         assert qa.run(rid, f["output"])["failed"] == []
         # 다시 렌더하면 덮어쓰지 않고 버전이 올라간다
         assert video.render(rid, "preview")["output"].endswith("preview_v2.mp4")
+    finally:
+        if created:
+            clip.unlink()
+
+
+def test_gates_pending_h1(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    validate.run(rid)
+    write_json(d / "rv.json", {"passed": True, "issues": []})
+    validate.merge_review(rid, str(d / "rv.json"))
+
+    out = gates.pending(rid)
+    assert any(g["gate"].startswith("기획안 승인") for g in out["pending"])
+
+    vd = video.vdir(rid)
+    vd.mkdir(exist_ok=True)
+    write_json(vd / "script.json", [{"id": "c01", "text": "t", "say": "t", "shot": "s1"}])
+    out2 = gates.pending(rid)
+    assert not any(g["gate"].startswith("기획안 승인") for g in out2["pending"])
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_gates_pending_render_lifecycle(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    validate.run(rid)
+    write_json(d / "rv.json", {"passed": True, "issues": []})
+    validate.merge_review(rid, str(d / "rv.json"))
+
+    vd = video.vdir(rid)
+    script = read_json(EX / "script.example.json")[:4]
+    for l in script:
+        l["shot"] = "pytest_shot_gates"
+    write_json(vd / "script.json", script)
+    video.build_timing(rid)
+    (vd / "voice").mkdir()
+    for c in read_json(vd / "timing.json")["captions"]:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=%.2f" % c["dur"],
+                        str(vd / "voice" / ("%s.wav" % c["id"]))], check=True)
+    video.build_timing(rid)
+
+    clip = ROOT / "clips" / "pytest_shot_gates.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20",
+                        "-c:v", "libx264", "-preset", "ultrafast", str(clip)], check=True)
+    try:
+        edit = read_json(vd / "edit.draft.json")
+        edit.pop("_note")
+        write_json(vd / "edit.json", edit)
+        r = video.render(rid, "preview")
+        q = qa.run(rid, r["output"])
+        assert q["failed"] == []
+
+        out = gates.pending(rid)
+        assert any(g["gate"].startswith("화면 검토") for g in out["pending"])
+
+        write_json(d / "vis.json", {"passed": True, "issues": []})
+        qa.merge_visual(rid, r["output"], str(d / "vis.json"))
+        out2 = gates.pending(rid)
+        assert any(g["gate"].startswith("최종 렌더 승인") for g in out2["pending"])
+        assert not any(g["gate"].startswith("화면 검토") for g in out2["pending"])
+
+        f = video.render(rid, "final")
+        qf = qa.run(rid, f["output"])
+        assert qf["failed"] == []
+        write_json(d / "vis2.json", {"passed": True, "issues": []})
+        qa.merge_visual(rid, f["output"], str(d / "vis2.json"))
+
+        out3 = gates.pending(rid)
+        assert any(g["gate"].startswith("업로드") for g in out3["pending"])
+        assert not any(g["gate"].startswith("최종 렌더 승인") for g in out3["pending"])
+    finally:
+        if created:
+            clip.unlink()
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_shot_frames(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    vd = video.vdir(rid)
+    script = read_json(EX / "script.example.json")[:4]
+    for l in script:
+        l["shot"] = "pytest_shot_sf"
+    write_json(vd / "script.json", script)
+    video.build_timing(rid)
+
+    clip = ROOT / "clips" / "pytest_shot_sf.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20",
+                        "-c:v", "libx264", "-preset", "ultrafast", str(clip)], check=True)
+    try:
+        out = video.shot_frames(rid)
+        assert out["frames"]
+        for f in out["frames"]:
+            assert (ROOT / f["frame"]).exists()
+
+        # edit.json 이 edit.draft.json 보다 나중에(다른 클립으로) 확정된 경우,
+        # shot_frames 는 확정본(edit.json)을 따라가야 한다 — draft 는 사람이 edit.json 을
+        # 승인한 뒤 클립을 바꿔도(_v2 등) 갱신되지 않을 수 있어서다.
+        clip2 = ROOT / "clips" / "pytest_shot_sf_v2.mp4"
+        created2 = not clip2.exists()
+        if created2:
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20",
+                            "-c:v", "libx264", "-preset", "ultrafast", str(clip2)], check=True)
+        try:
+            draft = read_json(vd / "edit.draft.json")
+            final = read_json(vd / "edit.draft.json")  # start from a copy of the draft
+            for t in final["timeline"]:
+                t["clip"] = "clips/pytest_shot_sf_v2.mp4"
+            write_json(vd / "edit.json", final)
+            out2 = video.shot_frames(rid)
+            assert out2["frames"]
+            for f in out2["frames"]:
+                assert f["clip"] == "clips/pytest_shot_sf_v2.mp4"
+        finally:
+            if created2:
+                clip2.unlink()
+            (vd / "edit.json").unlink(missing_ok=True)
+    finally:
+        if created:
+            clip.unlink()
+
+
+def test_edit_draft_style_brief_note(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    write_json(d / "04_style_brief.json", {
+        "generated_at": "2026-01-01T00:00:00+00:00", "sample_size": 3,
+        "cut_tempo": {"median_avg_cut_sec": 1.5, "sample_size": 3, "evidence_refs": ["vidiq_watch:x"]},
+    })
+    vd = video.vdir(rid)
+    script = read_json(EX / "script.example.json")[:4]
+    for l in script:
+        l["shot"] = "pytest_shot"
+    write_json(vd / "script.json", script)
+    t = video.build_timing(rid)
+    assert "추정" in t["summary"]
+    draft = read_json(vd / "edit.draft.json")
+    assert "style_brief.cut_tempo.median_avg_cut_sec" in draft["_style_brief_note"]
+    assert "사람 몫" in draft["_style_brief_note"]
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_export_premiere(rid):
+    _data(rid)
+    d = run_dir(rid)
+    vd = video.vdir(rid)
+    clip = ROOT / "clips" / "pytest_premiere_shot.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=5",
+                        "-c:v", "libx264", "-preset", "ultrafast", str(clip)], check=True)
+    voice = vd / "voice.wav"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=2.5",
+                    str(voice)], check=True)
+    try:
+        edit = {"plan_id": "pytest-plan", "output": {"size": "1080x1920", "fps": 30},
+                "timeline": [{"clip": "clips/pytest_premiere_shot.mp4", "in": 0.0, "out": 1.5,
+                              "crop_x": 0.3, "transition": "fadein"},
+                             {"clip": "clips/pytest_premiere_shot.mp4", "in": 1.5, "out": 2.5,
+                              "crop_x": 0.5, "transition": "cut"}],
+                "captions": None, "voice": video.rel(voice), "clip_audio": 0.0, "bgm": None}
+        write_json(vd / "edit.json", edit)
+        out = premiere_export.export(rid)
+        zip_path = ROOT / out["zip"]
+        assert zip_path.exists()
+        bundle = ROOT / out["bundle"]
+        xml = (bundle / "project.xml").read_text(encoding="utf-8")
+        assert "<xmeml version=\"5\">" in xml
+        assert xml.count("pytest_premiere_shot.mp4") >= 2  # 두 clipitem 모두 참조
+        assert "Basic Motion" in xml and "Opacity" in xml  # crop_x·fadein 반영
+        assert (bundle / "clips" / "pytest_premiere_shot.mp4").exists()
+        assert (bundle / "audio" / "voice.wav").exists()
+        assert (bundle / "README.txt").exists()
+        # 두 번째 내보내기는 버전이 올라간다
+        out2 = premiere_export.export(rid)
+        assert out2["zip"].endswith("premiere_v2.zip")
     finally:
         if created:
             clip.unlink()

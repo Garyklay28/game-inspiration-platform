@@ -3,7 +3,8 @@ import argparse
 import json
 import sys
 
-from . import analyze, collect, db, normalize, performance, qa, report, score, thumbnail, validate, video
+from . import (analyze, collect, db, gates, normalize, performance, premiere_export, qa, report, score,
+               style_signals, thumbnail, validate, video)
 from .common import FILES, latest_run_id, new_run_id, run_dir
 
 STAGES = [("raw", "1 수집", "collect"), ("normalized", "2 정규화", "normalize"), ("scores", "3 점수화", "score"),
@@ -40,8 +41,10 @@ def status(rid: str) -> dict:
             nxt = "사람 최종 확인·업로드 후 8 성과 기록 (perf register)"
         else:
             nxt = "7 영상 생성"
+    style_present = (d / FILES["style"]).exists()
     return {"run_id": rid, "stages": rows, "plan_status": plan_status, "video": vid,
-            "renders": [{"file": n, "qa": qas.get(n)} for n in outs], "next": nxt}
+            "renders": [{"file": n, "qa": qas.get(n)} for n in outs], "next": nxt,
+            "style_signals": style_present}
 
 
 def main(argv=None):
@@ -64,6 +67,8 @@ def main(argv=None):
     for n, h in [("normalize", "2 정규화"), ("score", "3 점수화"), ("analyze", "4a 근거 팩"),
                  ("validate", "6 규칙 검사"), ("status", "진행 상황")]:
         add(n, help=h)
+    sg = add("style", help="4 보조 · 유행 스타일 신호(템포·자막·음악·TTS·썸네일) 저장, 선택 단계")
+    sg.add_argument("--path", required=True, help="vidIQ 등으로 모은 style_signals JSON 경로")
     r = add("review", help="6 plan-validator 검토 합치기")
     r.add_argument("--file", required=True)
     rp = add("report", help="YouTubeReport 생성")
@@ -76,7 +81,7 @@ def main(argv=None):
     dbp.add_argument("action", choices=["export", "push"])
 
     v = add("video", help="7 영상 생성")
-    v.add_argument("action", choices=["timing", "check", "render"])
+    v.add_argument("action", choices=["timing", "check", "render", "export-premiere", "shot-frames"])
     v.add_argument("--final", action="store_true", help="최종 화질(기본은 720p 프리뷰)")
     v.add_argument("--plan-only", action="store_true", help="ffmpeg 명령만 보여 주고 실행하지 않음")
     v.add_argument("--force", action="store_true", help="검증·프리뷰 게이트 무시(테스트용)")
@@ -94,6 +99,8 @@ def main(argv=None):
     pf.add_argument("--comments", type=int, default=0)
     pf.add_argument("--checkpoint", type=int, default=72)
 
+    add("gates", help="지금 사람 승인을 기다리는 지점 나열 (HITL)")
+
     a = p.parse_args(argv)
     kw = lambda: [k.strip() for k in a.keywords.split(",")] if getattr(a, "keywords", None) else None  # noqa: E731
 
@@ -110,12 +117,16 @@ def main(argv=None):
             res = score.run(_rid(a))
         elif a.cmd == "analyze":
             res = analyze.run(_rid(a))
+        elif a.cmd == "style":
+            res = style_signals.run(_rid(a), a.path)
         elif a.cmd == "validate":
             res = validate.run(_rid(a))
         elif a.cmd == "review":
             res = validate.merge_review(_rid(a), a.file)
         elif a.cmd == "status":
             res = status(_rid(a))
+        elif a.cmd == "gates":
+            res = gates.pending(_rid(a))
         elif a.cmd == "report":
             res = report.build(_rid(a), a.intent)
         elif a.cmd == "thumbnail":
@@ -128,6 +139,10 @@ def main(argv=None):
                 res = video.build_timing(rid)
             elif a.action == "check":
                 res = video.check_edit(rid, json.loads((video.vdir(rid) / "edit.json").read_text(encoding="utf-8")))
+            elif a.action == "export-premiere":
+                res = premiere_export.export(rid)
+            elif a.action == "shot-frames":
+                res = video.shot_frames(rid)
             else:
                 res = video.render(rid, "final" if a.final else "preview", a.plan_only, a.force)
         elif a.cmd == "qa":
