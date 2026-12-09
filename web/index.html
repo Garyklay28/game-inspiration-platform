@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUTSCENE | Decoding Trends</title>
+<meta name="description" content="CUTSCENE: a game-video creator inspiration platform. Dissect trending game videos and turn them into plans you can shoot.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23101010'/%3E%3Cpath d='M11.5 4.5H5v7h6.5' fill='none' stroke='%23ff8a3d' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/sometype-mono-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/main.css">
+<script>
+  // 언어를 먼저 정해 깜빡임을 막는다 (저장값 → 브라우저 언어 → 중국어)
+  (function () {
+    var l = localStorage.getItem("cutscene-lang") || ((navigator.language || "").toLowerCase().indexOf("ko") === 0 ? "ko" : "zh");
+    document.documentElement.lang = l === "ko" ? "ko" : "zh-CN";
+    document.documentElement.dataset.lang = l;
+  })();
+</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/ScrambleTextPlugin.min.js" defer></script>
+<script src="vendor/lenis.min.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<!-- 공용 아이콘 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2v11M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></symbol>
+  <symbol id="i-bili" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7.5 3.5 10 6M16.5 3.5 14 6"/><rect x="2.5" y="6" width="19" height="14" rx="3.5"/><path d="M8.5 11.5v2M15.5 11.5v2"/></g></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9v6l5.2-3z" fill="currentColor"/></symbol>
+</svg>
+
+<!-- 로더 -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader__visual">
+    <div class="loader__row"><b>CUTSCENE</b><b class="loader__num" id="loaderNum">0%</b></div>
+    <div class="loader__bar" id="loaderBar"></div>
+    <div class="loader__word" id="loaderWord">BOOTING ...</div>
+  </div>
+</div>
+
+<!-- 고정 메뉴 -->
+<nav class="nav" id="nav">
+  <div class="nav__left">
+    <a class="nav__logo" href="#top" data-anchor="top" data-transition-scramble data-stagger=".04" data-hover-scramble>CUTSCENE</a>
+    <span class="nav__label" data-transition-scramble data-stagger=".0125">FOR GAME<br>VIDEO CREATORS</span>
+  </div>
+  <div class="menu" id="menu">
+    <button class="menu__tab" id="menuTab" aria-expanded="false" aria-controls="menuList">
+      <span class="menu__burger" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span data-transition-scramble data-stagger=".04">MENU</span>
+    </button>
+    <div class="menu__list" id="menuList">
+      <a href="#top" data-anchor="top" class="menu__row"><span>/ HOME</span><span>00</span></a>
+      <a href="#offer" data-anchor="offer" class="menu__row"><span>/ WHAT WE DO</span><span>01</span></a>
+      <a href="#platforms" data-anchor="platforms" class="menu__row"><span>/ CHOOSE PLATFORM</span><span>02</span></a>
+      <a href="#faq" data-anchor="faq" class="menu__row"><span>/ FAQ</span><span>03</span></a>
+      <a href="#" data-platform="bilibili" class="menu__row"><span>/ BILIBILI</span><svg class="ico"><use href="#i-right"/></svg></a>
+      <a href="#" data-platform="youtube" class="menu__row"><span>/ YOUTUBE</span><svg class="ico"><use href="#i-right"/></svg></a>
+    </div>
+  </div>
+  <div class="nav__right">
+    <div class="lang" role="group" aria-label="Language">
+      <button data-set-lang="zh">中</button><span>/</span><button data-set-lang="ko">한</button>
+    </div>
+    <a class="nav__explore" href="#offer" data-anchor="offer" data-hover-scramble><span class="nav__explore-word" data-transition-scramble data-stagger=".03">EXPLORE</span> <svg class="ico"><use href="#i-right"/></svg></a>
+  </div>
+</nav>
+
+<!-- 플랫폼 알약 -->
+<div class="pill" id="pill">
+  <span class="pill__text" data-transition-scramble data-stagger=".0125">CHOOSE PLATFORM:</span>
+  <a href="#" data-platform="bilibili" aria-label="Bilibili"><svg><use href="#i-bili"/></svg></a>
+  <a href="#" data-platform="youtube" aria-label="YouTube"><svg><use href="#i-yt"/></svg></a>
+</div>
+
+<!-- 커서 말풍선 -->
+<div class="bubble" id="bubble" aria-hidden="true"><div class="bubble__inner"><i></i><span id="bubbleText"></span></div></div>
+
+<!-- 1. 히어로 -->
+<header class="home-header" id="hero">
+  <div class="hero-loop" id="heroLoop">
+    <video id="loopVideo" muted loop playsinline autoplay preload="auto"
+      poster="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261204_052643_7d69d62b-d00e-4d3d-b505-11c8a6880ff8.png&w=1920&q=85"
+      src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261204_052837_d9e45929-36e7-4080-b7ae-1d6e0b3612fc.mp4"></video>
+    <div class="grain" aria-hidden="true"></div>
+  </div>
+  <div class="boot" id="boot" aria-hidden="true"></div>
+  <button class="hero-click" id="heroClick" data-cursor-bubble-text="CLICK TO ENTER" aria-label="Enter"></button>
+
+  <div class="dive" id="dive" aria-hidden="true">
+    <video id="diveVideo" muted playsinline preload="auto"
+      src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261204_052900_326755b7-0208-470f-a280-cf6feb400b92.mp4"></video>
+    <video id="returnVideo" muted playsinline preload="none"
+      data-src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/84e0f229-61cf-4457-a722-5f6e53f55f9d.mp4"></video>
+    <div class="dive__shade" id="diveShade"></div>
+  </div>
+
+  <h1 class="hero-title" id="heroTitle">
+    <span class="hero-title__line" data-transition-scramble data-stagger=".075">DECODING</span>
+    <span class="hero-title__line" data-transition-scramble data-stagger=".075">TRENDS</span>
+  </h1>
+  <p class="hero-copy" id="heroCopy" data-i18n="hero.copy" data-transition-scramble data-stagger=".0125"></p>
+  <div class="hero-platforms" id="heroPlatforms">
+    <a href="#" data-platform="bilibili" data-hover-scramble data-transition-scramble data-stagger=".03">BILIBILI <svg class="ico"><use href="#i-right"/></svg></a>
+    <a href="#" data-platform="youtube" data-hover-scramble data-transition-scramble data-stagger=".03">YOUTUBE <svg class="ico"><use href="#i-right"/></svg></a>
+  </div>
+  <a class="hero-skip" id="heroSkip" href="#" data-hover-scramble data-transition-scramble data-stagger=".03">SKIP INTRO <svg class="ico"><use href="#i-right"/></svg></a>
+  <div class="hero-rule" id="heroRule"></div>
+</header>
+
+<main id="top">
+  <!-- 2. CRT 무대 -->
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="crt-bg" aria-hidden="true"></div>
+      <div class="crt-flicker" aria-hidden="true"></div>
+      <div class="about" id="about">
+        <p class="about__text" id="aboutText" data-decode><span class="hl">CUTSCENE</span> <svg class="ico ico--about"><use href="#i-right"/></svg> TURNS TRENDING <svg class="pix" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7zM2 2h1v2H2zM5 2h1v2H5zM2 5h4v1H2z" fill="currentColor"/></svg> GAME VIDEOS <svg class="ico ico--about"><use href="#i-right"/></svg> INTO PLANS YOU CAN SHOOT.</p>
+      </div>
+      <div class="scene" id="scene"><canvas id="sceneCanvas"></canvas></div>
+      <div class="track" id="track"><div class="track__inner" id="trackInner"></div></div>
+    </div>
+    <div class="stage-scroll">
+      <div class="stage-spacer"></div>
+      <section class="how" id="offer">
+        <article class="panel" data-step="1">
+          <p class="panel__label" data-decode data-stagger=".0125">/ WHAT WE DO</p>
+          <div class="panel__bar"><span class="slashes" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+          <button class="panel__down" data-down="1"><span data-decode data-stagger=".03">SCROLL DOWN</span> <svg class="ico"><use href="#i-down"/></svg></button>
+          <div class="panel__line"></div>
+          <div class="panel__grid">
+            <span class="panel__num" data-decode data-stagger=".05">01</span>
+            <div>
+              <h3 class="panel__word" style="--len:4" data-decode data-stagger=".1">SCAN</h3>
+              <p class="panel__copy" data-i18n="offer.1" data-decode data-stagger=".0125"></p>
+            </div>
+          </div>
+        </article>
+        <div class="how__hold"></div>
+        <article class="panel" data-step="2">
+          <p class="panel__label" data-decode data-stagger=".0125">/ WHAT WE DO</p>
+          <div class="panel__bar"><span class="slashes" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+          <button class="panel__down" data-down="2"><span data-decode data-stagger=".03">SCROLL DOWN</span> <svg class="ico"><use href="#i-down"/></svg></button>
+          <div class="panel__line"></div>
+          <div class="panel__grid">
+            <span class="panel__num" data-decode data-stagger=".05">02</span>
+            <div>
+              <h3 class="panel__word" style="--len:7" data-decode data-stagger=".1">DISSECT</h3>
+              <p class="panel__copy" data-i18n="offer.2" data-decode data-stagger=".0125"></p>
+            </div>
+          </div>
+        </article>
+        <article class="panel" data-step="3">
+          <p class="panel__label" data-decode data-stagger=".0125">/ WHAT WE DO</p>
+          <div class="panel__bar"><span class="slashes" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+          <button class="panel__down" data-down="3"><span data-decode data-stagger=".03">SCROLL DOWN</span> <svg class="ico"><use href="#i-down"/></svg></button>
+          <div class="panel__line"></div>
+          <div class="panel__grid">
+            <span class="panel__num" data-decode data-stagger=".05">03</span>
+            <div>
+              <h3 class="panel__word" style="--len:4" data-decode data-stagger=".1">PLAN</h3>
+              <p class="panel__copy" data-i18n="offer.3" data-decode data-stagger=".0125"></p>
+            </div>
+          </div>
+        </article>
+        <article class="panel" data-step="4">
+          <p class="panel__label" data-decode data-stagger=".0125">/ WHAT WE DO</p>
+          <div class="panel__bar"><span class="slashes" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+          <button class="panel__down" data-down="4"><span data-decode data-stagger=".03">SCROLL DOWN</span> <svg class="ico"><use href="#i-down"/></svg></button>
+          <div class="panel__line"></div>
+          <div class="panel__grid">
+            <span class="panel__num" data-decode data-stagger=".05">04</span>
+            <div>
+              <h3 class="panel__word" style="--len:4" data-decode data-stagger=".1">EDIT</h3>
+              <p class="panel__copy" data-i18n="offer.4" data-decode data-stagger=".0125"></p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+  <!-- 3. 플랫폼 선택 -->
+  <section class="choose" id="platforms">
+    <h2 class="choose__title" data-decode data-stagger=".06">CHOOSE PLATFORM</h2>
+    <div class="marquee" id="marquee" aria-label="GAMES WE TRACK">
+      <div class="marquee__strip"><div class="marquee__block"><span class="marquee__item">GENSHIN IMPACT</span><span class="marquee__slash">/</span><span class="marquee__item">HONKAI: STAR RAIL</span><span class="marquee__slash">/</span><span class="marquee__item">LEAGUE OF LEGENDS</span><span class="marquee__slash">/</span><span class="marquee__item">BLACK MYTH: WUKONG</span><span class="marquee__slash">/</span><span class="marquee__item">WUTHERING WAVES</span><span class="marquee__slash">/</span><span class="marquee__item">GROW A GARDEN</span><span class="marquee__slash">/</span><span class="marquee__item">BLOX FRUITS</span><span class="marquee__slash">/</span><span class="marquee__item">DOORS</span><span class="marquee__slash">/</span><span class="marquee__item">99 NIGHTS IN THE FOREST</span><span class="marquee__slash">/</span><span class="marquee__item">DEAD RAILS</span><span class="marquee__slash">/</span></div></div>
+    </div>
+    <div class="carousel" id="carousel">
+      <div class="carousel__view">
+        <div class="cell" data-i="0">
+          <div class="cell__in">
+            <div class="card card--bili" tabindex="0" role="button" aria-label="BILIBILI" data-cursor-bubble-text="SELECT">
+              <div class="card__screen" aria-hidden="true"></div>
+              <div class="card__body">
+                <div class="card__top"><span>/ 01</span><span>TRENDS → PLAN → PREVIEW</span></div>
+                <div class="card__name"><svg class="card__icon"><use href="#i-bili"/></svg><span>BILIBILI</span></div>
+                <p class="card__copy" data-i18n="plat.bili"></p>
+                <a href="#" class="card__enter" data-platform="bilibili" tabindex="-1"><span>ENTER</span> <svg class="ico"><use href="#i-right"/></svg></a>
+              </div>
+            </div>
+            <div class="cell__meta"><span>BILIBILI</span><span>TRENDS → PLAN → PREVIEW</span></div>
+          </div>
+        </div>
+        <div class="cell" data-i="1">
+          <div class="cell__in">
+            <div class="card card--yt" tabindex="0" role="button" aria-label="YOUTUBE" data-cursor-bubble-text="SELECT">
+              <div class="card__screen" aria-hidden="true"></div>
+              <div class="card__body">
+                <div class="card__top"><span>/ 02</span><span>TRENDS → EDIT → THUMBNAIL</span></div>
+                <div class="card__name"><svg class="card__icon"><use href="#i-yt"/></svg><span>YOUTUBE</span></div>
+                <p class="card__copy" data-i18n="plat.yt"></p>
+                <a href="#" class="card__enter" data-platform="youtube" tabindex="-1"><span>ENTER</span> <svg class="ico"><use href="#i-right"/></svg></a>
+              </div>
+            </div>
+            <div class="cell__meta"><span>YOUTUBE</span><span>TRENDS → EDIT → THUMBNAIL</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 자주 묻는 질문 -->
+  <section class="faq" id="faq">
+    <h2 class="faq__title" data-decode data-stagger=".08">FAQ</h2>
+    <div class="faq__list">
+      <div class="faq__item">
+        <button class="faq__q" aria-expanded="false"><span class="faq__num">01</span><span class="faq__qt" data-i18n="faq.q1"></span><span class="faq__plus" aria-hidden="true"></span></button>
+        <div class="faq__a"><p data-i18n="faq.a1"></p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" aria-expanded="false"><span class="faq__num">02</span><span class="faq__qt" data-i18n="faq.q2"></span><span class="faq__plus" aria-hidden="true"></span></button>
+        <div class="faq__a"><p data-i18n="faq.a2"></p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" aria-expanded="false"><span class="faq__num">03</span><span class="faq__qt" data-i18n="faq.q3"></span><span class="faq__plus" aria-hidden="true"></span></button>
+        <div class="faq__a"><p data-i18n="faq.a3"></p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" aria-expanded="false"><span class="faq__num">04</span><span class="faq__qt" data-i18n="faq.q4"></span><span class="faq__plus" aria-hidden="true"></span></button>
+        <div class="faq__a"><p data-i18n="faq.a4"></p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" aria-expanded="false"><span class="faq__num">05</span><span class="faq__qt" data-i18n="faq.q5"></span><span class="faq__plus" aria-hidden="true"></span></button>
+        <div class="faq__a"><p data-i18n="faq.a5"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 바닥글 -->
+  <footer class="foot">
+    <div class="foot__cols">
+      <div class="foot__col">
+        <p class="foot__label">/ PLATFORMS</p>
+        <a href="#" data-platform="bilibili" data-hover-scramble>BILIBILI →</a>
+        <a href="#" data-platform="youtube" data-hover-scramble>YOUTUBE →</a>
+      </div>
+      <div class="foot__col">
+        <p class="foot__label">/ LEGAL</p>
+        <a href="legal/terms.html" data-hover-scramble>TERMS OF SERVICE</a>
+        <a href="legal/privacy.html" data-hover-scramble>PRIVACY POLICY</a>
+        <a href="legal/consumer.html" data-hover-scramble>CONSUMER PROTECTION</a>
+      </div>
+      <div class="foot__col foot__col--end">
+        <a href="#top" data-anchor="top" data-hover-scramble>BACK TO TOP ↑</a>
+      </div>
+    </div>
+    <p class="foot__word" data-decode data-stagger=".05">CUTSCENE</p>
+    <div class="foot__bottom"><span>© 2026 CUTSCENE</span><span data-i18n="foot.note"></span></div>
+  </footer>
+</main>
+
+</body>
+</html>
