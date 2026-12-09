@@ -107,6 +107,7 @@ python main.py wiki --retire-rule r003                       # 편집 규범 하
 ```
 
 목차: [data/wiki/index.md](data/wiki/index.md). 자세한 내용: [docs/architecture.md](docs/architecture.md) 2-4.
+크기·비용·웹사이트 영향(왜 유지하나): [docs/llm_wiki_note.md](docs/llm_wiki_note.md).
 
 ### 기획안 루프를 LangGraph Studio 로 보기
 
