@@ -1,0 +1,700 @@
+{
+ "generated_at": "2026-12-11T15:25:24.078356+00:00",
+ "source": "aside",
+ "source_file": "bilibili_2026-12-11.json",
+ "videos_collected": 50,
+ "videos_matched": 20,
+ "games": [
+  {
+   "id": "arknights_endfield",
+   "zh": "明日方舟：终末地",
+   "ko": "명일방주: 엔드필드",
+   "en": "Arknights: Endfield",
+   "score": 1.289,
+   "components": {
+    "demand": 0.098,
+    "outlier": 0.7814,
+    "freshness": 0.6095,
+    "competition": 0.2
+   },
+   "videos_in_pool": 1,
+   "engagement_multiple": 2.34,
+   "top_videos": [
+    {
+     "bvid": "BV1PVCvzYExS",
+     "title": "已感知数据接触……正在创建频道……",
+     "author": "明日方舟终末地",
+     "view": 993629,
+     "like": 97801,
+     "coin": 16097,
+     "favorite": 13334,
+     "reply": 11736,
+     "danmaku": 4265,
+     "duration_sec": null,
+     "published_at": "2026-12-09T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "arknights",
+   "zh": "明日方舟",
+   "ko": "명일방주",
+   "en": "Arknights",
+   "score": 1.107,
+   "components": {
+    "demand": 0.0781,
+    "outlier": 0.3256,
+    "freshness": 0.9031,
+    "competition": 0.2
+   },
+   "videos_in_pool": 1,
+   "engagement_multiple": 0.98,
+   "top_videos": [
+    {
+     "bvid": "BV1ZEkfzpEUG",
+     "title": "【方舟测评#80】新神已至！满潜专九莫菲丝数据与实战测评",
+     "author": "血狼破军",
+     "view": 931704,
+     "like": 39081,
+     "coin": 10068,
+     "favorite": 6655,
+     "reply": 7335,
+     "danmaku": 4246,
+     "duration_sec": null,
+     "published_at": "2026-12-08T16:04:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "wuthering_waves",
+   "zh": "鸣潮",
+   "ko": "명조: 워더링 웨이브",
+   "en": "Wuthering Waves",
+   "score": 1.088,
+   "components": {
+    "demand": 0.1021,
+    "outlier": 0.3862,
+    "freshness": 1.0,
+    "competition": 0.4
+   },
+   "videos_in_pool": 2,
+   "engagement_multiple": 1.16,
+   "top_videos": [
+    {
+     "bvid": "BV1tgCqzVEuo",
+     "title": "鸣潮的全新机甲！你到底藏着什么底牌！【水无月菌】",
+     "author": "水无月菌",
+     "view": 775792,
+     "like": 50867,
+     "coin": 28543,
+     "favorite": 8889,
+     "reply": 4845,
+     "danmaku": 2057,
+     "duration_sec": null,
+     "published_at": "2026-12-10T13:00:00+00:00"
+    },
+    {
+     "bvid": "BV1bxCLzXEfr",
+     "title": "本来是去试玩鸣潮4.0的，怎么变成啥子试玩我了😭😭😭",
+     "author": "哈娜hanna",
+     "view": 441743,
+     "like": 16195,
+     "coin": 1429,
+     "favorite": 1824,
+     "reply": 708,
+     "danmaku": 331,
+     "duration_sec": null,
+     "published_at": "2026-12-10T13:06:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "honkai_star_rail",
+   "zh": "崩坏：星穹铁道",
+   "ko": "붕괴: 스타레일",
+   "en": "Honkai: Star Rail",
+   "score": 1.02,
+   "components": {
+    "demand": 0.0994,
+    "outlier": 0.5148,
+    "freshness": 0.6053,
+    "competition": 0.2
+   },
+   "videos_in_pool": 1,
+   "engagement_multiple": 1.54,
+   "top_videos": [
+    {
+     "bvid": "BV1LtkSzxEiE",
+     "title": "【阿哈巨献】史上最御VS现代最御，所以是振宇赢了！",
+     "author": "卷心的青菜",
+     "view": 1186099,
+     "like": 91802,
+     "coin": 8326,
+     "favorite": 24399,
+     "reply": 2103,
+     "danmaku": 849,
+     "duration_sec": null,
+     "published_at": "2026-12-07T17:37:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "zenless_zone_zero",
+   "zh": "绝区零",
+   "ko": "젠레스 존 제로",
+   "en": "Zenless Zone Zero",
+   "score": 1.02,
+   "components": {
+    "demand": 0.0994,
+    "outlier": 0.5148,
+    "freshness": 0.6053,
+    "competition": 0.2
+   },
+   "videos_in_pool": 1,
+   "engagement_multiple": 1.54,
+   "top_videos": [
+    {
+     "bvid": "BV1LtkSzxEiE",
+     "title": "【阿哈巨献】史上最御VS现代最御，所以是振宇赢了！",
+     "author": "卷心的青菜",
+     "view": 1186099,
+     "like": 91802,
+     "coin": 8326,
+     "favorite": 24399,
+     "reply": 2103,
+     "danmaku": 849,
+     "duration_sec": null,
+     "published_at": "2026-12-07T17:37:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "genshin_impact",
+   "zh": "原神",
+   "ko": "원신",
+   "en": "Genshin Impact",
+   "score": 0.984,
+   "components": {
+    "demand": 0.5,
+    "outlier": 0.509,
+    "freshness": 0.9754,
+    "competition": 1.0
+   },
+   "videos_in_pool": 5,
+   "engagement_multiple": 1.53,
+   "top_videos": [
+    {
+     "bvid": "BV15dCizXEmN",
+     "title": "《原神》安娜丝塔夏角色PV——「一夜安眠」",
+     "author": "原神",
+     "view": 2288126,
+     "like": 217733,
+     "coin": 130824,
+     "favorite": 50333,
+     "reply": 21135,
+     "danmaku": 25169,
+     "duration_sec": null,
+     "published_at": "2026-12-10T13:00:00+00:00"
+    },
+    {
+     "bvid": "BV1sgCczqEZx",
+     "title": "《原神》达妮卡角色PV——「冰锋海」",
+     "author": "原神",
+     "view": 1858579,
+     "like": 201829,
+     "coin": 48680,
+     "favorite": 30813,
+     "reply": 10867,
+     "danmaku": 9993,
+     "duration_sec": null,
+     "published_at": "2026-12-09T13:00:00+00:00"
+    },
+    {
+     "bvid": "BV1J2CBzqEo8",
+     "title": "【原神】冰之女皇安娜丝塔夏综合测评：至冬女皇！冰神降临！武器对比+技能解读+圣遗物选择+命座提升！",
+     "author": "卡特亚",
+     "view": 683339,
+     "like": 38185,
+     "coin": 13213,
+     "favorite": 7384,
+     "reply": 6159,
+     "danmaku": 8187,
+     "duration_sec": null,
+     "published_at": "2026-12-10T13:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "delta_force",
+   "zh": "三角洲行动",
+   "ko": "델타포스",
+   "en": "Delta Force",
+   "score": 0.873,
+   "components": {
+    "demand": 0.2109,
+    "outlier": 0.3822,
+    "freshness": 0.88,
+    "competition": 0.6
+   },
+   "videos_in_pool": 3,
+   "engagement_multiple": 1.15,
+   "top_videos": [
+    {
+     "bvid": "BV1KwkfzNErX",
+     "title": "手雷浮力逆天焚决",
+     "author": "小怂弟",
+     "view": 1249096,
+     "like": 70856,
+     "coin": 645,
+     "favorite": 21777,
+     "reply": 1462,
+     "danmaku": 183,
+     "duration_sec": null,
+     "published_at": "2026-12-08T15:24:00+00:00"
+    },
+    {
+     "bvid": "BV1XkCqznEAK",
+     "title": "野火大改！牢太加强！5听头登顶！季中更新终于来啦！",
+     "author": "Key725",
+     "view": 827045,
+     "like": 27052,
+     "coin": 1148,
+     "favorite": 5192,
+     "reply": 3046,
+     "danmaku": 1813,
+     "duration_sec": null,
+     "published_at": "2026-12-09T23:22:00+00:00"
+    },
+    {
+     "bvid": "BV1zhCjzME4y",
+     "title": "我实力这么强了吗现在",
+     "author": "杨齐家_",
+     "view": 439626,
+     "like": 38012,
+     "coin": 5856,
+     "favorite": 6577,
+     "reply": 1782,
+     "danmaku": 5111,
+     "duration_sec": null,
+     "published_at": "2026-12-10T18:56:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "minecraft",
+   "zh": "我的世界",
+   "ko": "마인크래프트",
+   "en": "Minecraft",
+   "score": 0.853,
+   "components": {
+    "demand": 0.3675,
+    "outlier": 0.5562,
+    "freshness": 0.529,
+    "competition": 0.6
+   },
+   "videos_in_pool": 3,
+   "engagement_multiple": 1.67,
+   "top_videos": [
+    {
+     "bvid": "BV1W3kSzTE4c",
+     "title": "这个建筑花了我生命中的7秒",
+     "author": "Go1denApple",
+     "view": 3296037,
+     "like": 305556,
+     "coin": 14814,
+     "favorite": 77138,
+     "reply": 2914,
+     "danmaku": 471,
+     "duration_sec": null,
+     "published_at": "2026-12-07T10:46:00+00:00"
+    },
+    {
+     "bvid": "BV1dnCbzYEPZ",
+     "title": "这个逼真的蜘蛛模组把我吓得裤子都拉了",
+     "author": "ThatMobTeam",
+     "view": 570989,
+     "like": 40544,
+     "coin": 4922,
+     "favorite": 12181,
+     "reply": 1929,
+     "danmaku": 2781,
+     "duration_sec": null,
+     "published_at": "2026-12-09T02:12:00+00:00"
+    },
+    {
+     "bvid": "BV19uCFzEEdk",
+     "title": "【MC世界魔法】分割世界，跨越存档，创造星辰 （自制mod）",
+     "author": "太空巫师",
+     "view": 517319,
+     "like": 50913,
+     "coin": 5518,
+     "favorite": 21972,
+     "reply": 1434,
+     "danmaku": 435,
+     "duration_sec": null,
+     "published_at": "2026-12-08T21:17:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "honor_of_kings",
+   "zh": "王者荣耀",
+   "ko": "왕자영요",
+   "en": "Honor of Kings",
+   "score": 0.848,
+   "components": {
+    "demand": 0.1893,
+    "outlier": 0.2583,
+    "freshness": 1.0,
+    "competition": 0.6
+   },
+   "videos_in_pool": 3,
+   "engagement_multiple": 0.77,
+   "top_videos": [
+    {
+     "bvid": "BV1AYC3zaEXM",
+     "title": "我约到了【两只沈梦溪】",
+     "author": "爱鸽manaka",
+     "view": 1316978,
+     "like": 37849,
+     "coin": 3175,
+     "favorite": 3865,
+     "reply": 2533,
+     "danmaku": 733,
+     "duration_sec": null,
+     "published_at": "2026-12-06T20:55:00+00:00"
+    },
+    {
+     "bvid": "BV1SuCjzpEqD",
+     "title": "玩亚连后再玩把哪吒以为自己开挂了",
+     "author": "流夜一动不动",
+     "view": 552539,
+     "like": 29492,
+     "coin": 576,
+     "favorite": 946,
+     "reply": 672,
+     "danmaku": 355,
+     "duration_sec": null,
+     "published_at": "2026-12-10T10:59:00+00:00"
+    },
+    {
+     "bvid": "BV1nzCFzZEtL",
+     "title": "落后对面牢玩家7000经济，我们牢玩家被当野怪刷了",
+     "author": "磊哥游戏",
+     "view": 388788,
+     "like": 27234,
+     "coin": 1010,
+     "favorite": 687,
+     "reply": 971,
+     "danmaku": 259,
+     "duration_sec": null,
+     "published_at": "2026-12-10T10:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "gta6",
+   "zh": "侠盗猎车手6",
+   "ko": "GTA 6",
+   "en": "Grand Theft Auto VI",
+   "score": 0.55,
+   "components": {
+    "demand": 0.0711,
+    "outlier": 0.1611,
+    "freshness": 0.5175,
+    "competition": 0.2
+   },
+   "videos_in_pool": 1,
+   "engagement_multiple": 0.48,
+   "top_videos": [
+    {
+     "bvid": "BV1gqkfz3Eto",
+     "title": "【GTA6】当我把主角拳头的威力改为9999999会怎么样？",
+     "author": "爱玩游戏的小黄鸭",
+     "view": 848058,
+     "like": 23055,
+     "coin": 573,
+     "favorite": 4316,
+     "reply": 1557,
+     "danmaku": 1120,
+     "duration_sec": null,
+     "published_at": "2026-12-08T19:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "league_of_legends",
+   "zh": "英雄联盟",
+   "ko": "리그 오브 레전드",
+   "en": "League of Legends",
+   "score": 0.5,
+   "components": {
+    "demand": 0.5,
+    "outlier": 0.0,
+    "freshness": 0.0,
+    "competition": 0.0
+   },
+   "videos_in_pool": 0,
+   "engagement_multiple": 0.0,
+   "top_videos": []
+  },
+  {
+   "id": "game_for_peace",
+   "zh": "和平精英",
+   "ko": "화평정영",
+   "en": "Game for Peace",
+   "score": 0.015,
+   "components": {
+    "demand": 0.0147,
+    "outlier": 0.0,
+    "freshness": 0.0,
+    "competition": 0.0
+   },
+   "videos_in_pool": 0,
+   "engagement_multiple": 0.0,
+   "top_videos": []
+  },
+  {
+   "id": "valorant",
+   "zh": "无畏契约",
+   "ko": "발로란트",
+   "en": "VALORANT",
+   "score": 0.015,
+   "components": {
+    "demand": 0.0147,
+    "outlier": 0.0,
+    "freshness": 0.0,
+    "competition": 0.0
+   },
+   "videos_in_pool": 0,
+   "engagement_multiple": 0.0,
+   "top_videos": []
+  }
+ ],
+ "keywords": [
+  {
+   "keyword": "如何评价LOL中韩赛区转会期操作",
+   "show_name": "如何评价LOL中韩赛区转会期操作",
+   "heat_score": 927235,
+   "rank": 1,
+   "aside_is_game": true,
+   "game_ids": [
+    "league_of_legends"
+   ]
+  },
+  {
+   "keyword": "英伟达RTX3070TI或将回归",
+   "show_name": "英伟达RTX3070TI或将回归",
+   "heat_score": 474202,
+   "rank": 2,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "航展军歌合唱现场太燃了",
+   "show_name": "航展军歌合唱现场太燃了",
+   "heat_score": 442623,
+   "rank": 3,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "OpenAI数学团队为何被曝解散",
+   "show_name": "OpenAI数学团队为何被曝解散",
+   "heat_score": 433320,
+   "rank": 4,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "剧版哈利波特终极预告解析",
+   "show_name": "剧版哈利波特终极预告解析",
+   "heat_score": 336963,
+   "rank": 5,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "流浪地球3片段藏了MOSS哪些计划",
+   "show_name": "流浪地球3片段藏了MOSS哪些计划",
+   "heat_score": 336836,
+   "rank": 6,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "假如大肥鱼进入宝可梦世界",
+   "show_name": "假如大肥鱼进入宝可梦世界",
+   "heat_score": 335890,
+   "rank": 7,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "崇太长江隧道贯通高铁2分钟过江",
+   "show_name": "崇太长江隧道贯通高铁2分钟过江",
+   "heat_score": 334620,
+   "rank": 8,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "流浪地球3预告藏了多少细节",
+   "show_name": "流浪地球3预告藏了多少细节",
+   "heat_score": 288930,
+   "rank": 9,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "复联5首映礼片段有多燃",
+   "show_name": "复联5首映礼片段有多燃",
+   "heat_score": 285924,
+   "rank": 10,
+   "aside_is_game": false,
+   "game_ids": []
+  },
+  {
+   "keyword": "2026年度热梗盲盒上线",
+   "show_name": "2026年度热梗盲盒上线",
+   "heat_score": 14368594,
+   "rank": 11,
+   "game_ids": []
+  },
+  {
+   "keyword": "RTX5090D跌幅有多猛",
+   "show_name": "RTX5090D跌幅有多猛",
+   "heat_score": 13138802,
+   "rank": 12,
+   "game_ids": []
+  },
+  {
+   "keyword": "南方暴雪来了",
+   "show_name": "南方暴雪来了",
+   "heat_score": 9038781,
+   "rank": 13,
+   "game_ids": []
+  },
+  {
+   "keyword": "如何看热火50分大胜骑士",
+   "show_name": "如何看热火50分大胜骑士",
+   "heat_score": 3950416,
+   "rank": 14,
+   "game_ids": []
+  },
+  {
+   "keyword": "OpenAI在我国设立全资子公司",
+   "show_name": "OpenAI在我国设立全资子公司",
+   "heat_score": 3050247,
+   "rank": 15,
+   "game_ids": []
+  },
+  {
+   "keyword": "丝之歌DLC试玩",
+   "show_name": "丝之歌DLC试玩",
+   "heat_score": 2999335,
+   "rank": 16,
+   "game_ids": []
+  },
+  {
+   "keyword": "羊年拜年纪预约正式启动",
+   "show_name": "羊年拜年纪预约正式启动",
+   "heat_score": 2422103,
+   "rank": 17,
+   "game_ids": []
+  },
+  {
+   "keyword": "在甲板上看航展是什么体验",
+   "show_name": "在甲板上看航展是什么体验",
+   "heat_score": 1632930,
+   "rank": 18,
+   "game_ids": []
+  },
+  {
+   "keyword": "解放西男子徒手攀28楼找前任",
+   "show_name": "解放西男子徒手攀28楼找前任",
+   "heat_score": 1563310,
+   "rank": 19,
+   "game_ids": []
+  },
+  {
+   "keyword": "FURIA Spirit",
+   "show_name": "FURIA vs Spirit 新加坡Major",
+   "heat_score": 1563309,
+   "rank": 20,
+   "game_ids": []
+  },
+  {
+   "keyword": "星铁无名底片PV",
+   "show_name": "星铁无名底片PV",
+   "heat_score": 1563307,
+   "rank": 21,
+   "game_ids": []
+  },
+  {
+   "keyword": "考前一晚速通四六级",
+   "show_name": "考前一晚速通四六级",
+   "heat_score": 1563306,
+   "rank": 22,
+   "game_ids": []
+  },
+  {
+   "keyword": "镇魂街",
+   "show_name": "镇魂街第五季今日开播",
+   "heat_score": 1563305,
+   "rank": 23,
+   "game_ids": []
+  },
+  {
+   "keyword": "燕云十六声获TGA最佳移动游戏奖",
+   "show_name": "燕云十六声获TGA最佳移动游戏奖",
+   "heat_score": 1563304,
+   "rank": 24,
+   "game_ids": []
+  },
+  {
+   "keyword": "2233冬日曲",
+   "show_name": "2233冬日曲",
+   "heat_score": 1563303,
+   "rank": 25,
+   "game_ids": []
+  },
+  {
+   "keyword": "刘力扬成许飞厉娜最佳嘴替",
+   "show_name": "刘力扬成许飞厉娜最佳嘴替",
+   "heat_score": 1563303,
+   "rank": 26,
+   "game_ids": []
+  },
+  {
+   "keyword": "英雄联盟获TGA最佳电竞游戏奖",
+   "show_name": "英雄联盟获TGA最佳电竞游戏奖",
+   "heat_score": 1563302,
+   "rank": 27,
+   "game_ids": [
+    "league_of_legends"
+   ]
+  },
+  {
+   "keyword": "刘晓艳25分钟速通四六级",
+   "show_name": "刘晓艳25分钟速通四六级",
+   "heat_score": 1563131,
+   "rank": 28,
+   "game_ids": []
+  },
+  {
+   "keyword": "利维坦深度解析球3片段",
+   "show_name": "利维坦深度解析球3片段",
+   "heat_score": 1562751,
+   "rank": 29,
+   "game_ids": []
+  },
+  {
+   "keyword": "复联5观影前必补剧情",
+   "show_name": "复联5观影前必补剧情",
+   "heat_score": 1562188,
+   "rank": 30,
+   "game_ids": []
+  }
+ ]
+}
