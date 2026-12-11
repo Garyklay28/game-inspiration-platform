@@ -1,68 +1,160 @@
 <!doctype html>
-<html lang="ko">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>개인정보 처리방침 (초안) | CUTSCENE</title>
-<meta name="robots" content="noindex">
+<title>PRIVACY POLICY | CUTSCENE</title>
+<script>
+  (function () {
+    var l = localStorage.getItem("cutscene-lang") || ((navigator.language || "").toLowerCase().indexOf("ko") === 0 ? "ko" : "zh");
+    document.documentElement.lang = l === "ko" ? "ko" : "zh-CN";
+    document.documentElement.dataset.lang = l;
+  })();
+</script>
 <style>
 @font-face { font-family: "Sometype Mono"; src: url("../fonts/sometype-mono-latin-wght.woff2") format("woff2"); font-weight: 400 700; }
-:root { --bg: #101010; --text: #f2ede6; --dim: rgba(242,237,230,.72); --line: rgba(242,237,230,.2); --accent: #ff8a3d; }
+:root { --bg: #101010; --text: #f2ede6; --dim: rgba(242,237,230,.74); --line: rgba(242,237,230,.2); --accent: #ff8a3d; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.8 "Sometype Mono", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", monospace; }
-header, main, footer { max-width: 820px; margin: 0 auto; padding: 0 22px; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 26px; padding-bottom: 26px; border-bottom: 1px solid var(--line); font-size: 12px; letter-spacing: .08em; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.85 "Sometype Mono", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", monospace; }
+html[data-lang="zh"] body { font-family: "Sometype Mono", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace; }
+header, main, footer { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 20px; padding-top: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); font-size: 12px; letter-spacing: .08em; }
 header a.logo { font-weight: 700; font-size: 16px; letter-spacing: .02em; }
-nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 16px; flex: 1; justify-content: flex-end; }
 a { color: inherit; } nav a, header a.logo { text-decoration: none; } nav a:hover, nav a.on { color: var(--accent); }
+.lang { display: flex; gap: 10px; align-items: center; }
+.lang button { display: block; line-height: 0; padding: 0; border: 0; background: none; cursor: pointer; opacity: .45; filter: saturate(.55); transition: opacity .25s, filter .25s; }
+.lang button:hover { opacity: .85; filter: none; }
+.lang button.on { opacity: 1; filter: none; }
+.flag { display: block; width: 27px; height: 18px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(231,229,219,.35); }
+.lang button.on .flag { box-shadow: 0 0 0 1.5px var(--text), 0 0 0 3.5px rgba(231,229,219,.12); }
+html[data-lang="ko"] article[data-l="zh"], html[data-lang="zh"] article[data-l="ko"] { display: none; }
 main { padding-top: 40px; padding-bottom: 80px; }
-h1 { font-size: 28px; line-height: 1.3; margin: 0 0 20px; }
+h1 { font-size: 28px; line-height: 1.3; margin: 0 0 22px; }
 h2 { font-size: 19px; margin: 44px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
 h3 { font-size: 16px; margin: 26px 0 6px; }
 p, li { color: var(--dim); } strong { color: var(--text); }
 blockquote { margin: 0 0 24px; padding: 14px 18px; border-left: 2px solid var(--accent); background: rgba(255,138,61,.08); color: var(--text); }
-.table { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; } th { background: rgba(242,237,230,.06); }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+.table { overflow-x: auto; margin: 12px 0; } table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; } th { background: rgba(242,237,230,.06); white-space: nowrap; }
+td a { word-break: break-all; }
+tr > td:first-child:nth-last-child(2) { white-space: nowrap; }  /* 2열 표의 항목 이름은 줄바꿈하지 않는다 */
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0 16px; }
 footer { padding-bottom: 40px; color: var(--dim); font-size: 12px; letter-spacing: .06em; }
 </style>
 </head>
 <body>
-<header><a class="logo" href="../index.html">← CUTSCENE</a><nav><a href="terms.html">TERMS OF SERVICE</a><a href="privacy.html" class=on>PRIVACY POLICY</a><a href="consumer.html">CONSUMER PROTECTION</a></nav></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="f-cn" viewBox="0 0 30 20"><rect width="30" height="20" fill="#EE1C25"/><g fill="#FFDE00"><polygon points="5,2 5.674,4.073 7.853,4.073 6.09,5.354 6.763,7.427 5,6.146 3.237,7.427 3.91,5.354 2.147,4.073 4.326,4.073"/><polygon points="9.143,2.514 9.62,1.966 9.246,1.343 9.914,1.628 10.391,1.08 10.328,1.803 10.996,2.088 10.288,2.251 10.224,2.975 9.851,2.352"/><polygon points="11.01,4.141 11.662,3.821 11.56,3.102 12.065,3.624 12.718,3.304 12.378,3.946 12.884,4.467 12.168,4.343 11.829,4.985 11.726,4.266"/><polygon points="11.038,6.725 11.765,6.699 11.964,6.001 12.213,6.683 12.939,6.657 12.367,7.105 12.616,7.787 12.014,7.382 11.442,7.83 11.641,7.131"/><polygon points="9.219,8.375 9.899,8.632 10.353,8.064 10.319,8.79 10.999,9.046 10.298,9.239 10.265,9.964 9.865,9.357 9.165,9.55 9.618,8.982"/></g></symbol>
+<symbol id="f-kr" viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><circle cx="18" cy="12" r="6" fill="#0047A0"/><path fill="#CD2E3A" d="M13.008,8.672 A6,6 0 0 1 22.992,15.328 A3,3 0 0 0 18,12 A3,3 0 0 1 13.008,8.672Z"/><path fill="#000" d="M8.847,9.504 L8.015,8.949 L11.344,3.957 L12.176,4.512ZM7.599,8.672 L6.767,8.117 L10.096,3.125 L10.928,3.679ZM6.351,7.84 L5.519,7.285 L8.847,2.293 L9.679,2.847ZM27.153,14.496 L27.985,15.051 L26.459,17.339 L25.627,16.784ZM25.35,17.2 L26.182,17.755 L24.656,20.043 L23.824,19.488ZM28.401,15.328 L29.233,15.883 L27.707,18.171 L26.875,17.616ZM26.598,18.032 L27.43,18.587 L25.904,20.875 L25.072,20.321ZM29.649,16.16 L30.481,16.715 L28.955,19.003 L28.123,18.448ZM27.846,18.864 L28.678,19.419 L27.153,21.707 L26.321,21.153ZM23.824,4.512 L24.656,3.957 L26.182,6.245 L25.35,6.8ZM25.627,7.216 L26.459,6.661 L27.985,8.949 L27.153,9.504ZM25.072,3.679 L25.904,3.125 L29.233,8.117 L28.401,8.672ZM26.321,2.847 L27.153,2.293 L28.678,4.581 L27.846,5.136ZM28.123,5.552 L28.955,4.997 L30.481,7.285 L29.649,7.84ZM12.176,19.488 L11.344,20.043 L8.015,15.051 L8.847,14.496ZM10.928,20.321 L10.096,20.875 L8.57,18.587 L9.402,18.032ZM9.125,17.616 L8.293,18.171 L6.767,15.883 L7.599,15.328ZM9.679,21.153 L8.847,21.707 L5.519,16.715 L6.351,16.16Z"/></symbol>
+</svg>
+<header>
+  <a class="logo" href="../index.html">← CUTSCENE</a>
+  <nav><a href="terms.html">TERMS OF SERVICE</a><a href="privacy.html" class=on>PRIVACY POLICY</a><a href="consumer.html">CONSUMER PROTECTION</a></nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-set-lang="zh" aria-label="中文" title="中文"><svg class="flag"><use href="#f-cn"/></svg></button><button data-set-lang="ko" aria-label="한국어" title="한국어"><svg class="flag"><use href="#f-kr"/></svg></button>
+  </div>
+</header>
 <main>
-<h1>개인정보 처리방침 (초안)</h1>
-<blockquote><strong>주의</strong>: 이 문서는 기말프로젝트 제출용 프로토타입 초안입니다. 실제 서비스로 전환하기 전 개인정보보호법 및 관련 고시에 따른 변호사·개인정보보호책임자 검토가 필요합니다.</blockquote>
-<p>[회사명/팀명](이하 "회사")은 「개인정보 보호법」 등 관련 법령상의 개인정보보호 규정을 준수하며, 이용자의 개인정보 보호에 최선을 다하고 있습니다. 회사는 개인정보 처리방침을 통해 이용자가 제공하는 개인정보가 어떤 용도와 방식으로 이용되고 있으며, 개인정보 보호를 위해 어떠한 조치가 취해지고 있는지 알려드립니다.</p>
-<h2>1. 수집하는 개인정보 항목 및 수집 방법</h2>
-<h3>가. 수집 항목</h3>
-<div class="table"><table><thead><tr><th>구분</th><th>항목</th><th>목적</th></tr></thead><tbody><tr><td>필수</td><td>이메일, 비밀번호(암호화), 닉네임</td><td>회원가입 및 로그인</td></tr><tr><td>필수(유료 결제 시)</td><td>결제수단 토큰(카드사·PG사 발급), 결제 승인번호, 결제 금액 및 일시</td><td>유료 서비스 결제·환불 처리</td></tr><tr><td>선택</td><td>유튜브/틱톡 등 채널 URL</td><td>성과 분석 서비스 제공</td></tr><tr><td>자동 수집</td><td>접속 IP, 쿠키, 서비스 이용 기록, 기기 정보</td><td>부정 이용 방지, 서비스 개선</td></tr></tbody></table></div>
-<p>회사는 이용자의 카드번호 전체, CVC, 카드 비밀번호 등 결제 민감정보를 직접 수집·저장하지 않으며, 이는 전자지급결제대행업체(PG사)가 처리합니다.</p>
-<h3>나. 수집 방법</h3>
-<ul><li>회원가입, 서비스 이용 과정에서 이용자가 직접 입력</li><li>유료 서비스 결제 과정에서 PG사로부터 결제 결과 전달</li><li>서비스 이용 과정에서 자동으로 생성되어 수집</li></ul>
-<h2>2. 개인정보의 처리 목적</h2>
-<ol><li>회원 가입 의사 확인, 본인 식별·인증, 회원자격 유지·관리</li><li>유료 서비스 계약 이행, 요금 결제, 크레딧 충전 및 환불 처리</li><li>서비스 제공(트렌드 분석, 기획안 생성, 성과 분석 결과 제공)</li><li>불량회원의 부정 이용 방지, 서비스 개선 및 통계 분석</li></ol>
-<h2>3. 개인정보의 보유 및 이용 기간</h2>
-<p>회사는 법령에 따른 보존 기간 또는 이용자로부터 동의받은 기간 내에서 개인정보를 보유·이용합니다. 회원 탈퇴 시 지체 없이 파기하되, 다음의 정보는 관련 법령에 따라 아래 기간 동안 보존합니다.</p>
+<article data-l="ko" lang="ko">
+<h1>개인정보 처리방침</h1>
+<p>CUTSCENE 운영팀(이하 "운영자")는 「개인정보 보호법」 등 관계 법령을 지키며, 이용자의 개인정보를 보호하기 위해 이 처리방침을 둡니다. 이 처리방침은 CUTSCENE 메인 사이트와 B站 버전, YouTube 버전(이하 "서비스")에 적용됩니다.</p>
+<h2>1. 처리하는 개인정보 항목과 목적</h2>
+<div class="table"><table><thead><tr><th>구분</th><th>항목</th><th>처리 목적</th></tr></thead><tbody><tr><td>사이트 접속 (자동)</td><td>접속 IP, 브라우저·기기 정보, 접속 일시</td><td>사이트 제공, 장애·부정 접속 대응</td></tr><tr><td>회원가입 (필수)</td><td>이메일, 비밀번호(암호화 저장), 닉네임</td><td>회원 식별, 로그인, 공지 전달</td></tr><tr><td>유료 결제 (필수)</td><td>결제 승인번호, 결제 금액·일시, 결제수단 토큰(PG사 발급)</td><td>결제·환불 처리, 거래 기록 보존</td></tr><tr><td>서비스 이용 (필수)</td><td>이용자가 입력한 요청(게임명, 기획 요청 등), 생성한 결과물, 크레딧 사용 내역</td><td>트렌드 분석·기획안·편집 결과 제공</td></tr><tr><td>성과 분석 (선택)</td><td>이용자의 채널 주소, 업로드한 영상의 공개 정보</td><td>성과 기록 및 분석</td></tr></tbody></table></div>
+<ol><li>운영자는 카드번호, CVC, 카드 비밀번호 등 결제수단 정보를 직접 수집하거나 저장하지 않으며, 이 정보는 전자지급결제대행업체(PG사)가 처리합니다.</li><li>메인 사이트는 회원가입이 없고 쿠키를 사용하지 않습니다. 언어 설정은 이용자의 브라우저에만 저장되며 서버로 전송되지 않습니다.</li><li>메인 사이트의 일부 이미지·영상·3D 모델은 외부 콘텐츠 전송망(CDN)에서 불러오며, 이 과정에서 이용자의 접속 IP가 해당 CDN 운영사에 전달될 수 있습니다.</li></ol>
+<h2>2. 수집 방법</h2>
+<ol><li>회원가입과 서비스 이용 과정에서 이용자가 직접 입력</li><li>유료 결제 과정에서 PG사로부터 결제 결과를 전달받음</li><li>서비스 이용 과정에서 자동으로 생성되어 수집</li></ol>
+<h2>3. 보유 및 이용 기간</h2>
+<p>운영자는 회원 탈퇴 또는 처리 목적이 달성되면 개인정보를 지체 없이 파기합니다. 다만 다음 정보는 관계 법령에 따라 아래 기간 동안 보존합니다.</p>
 <div class="table"><table><thead><tr><th>보존 항목</th><th>보존 기간</th><th>근거 법령</th></tr></thead><tbody><tr><td>계약 또는 청약철회 등에 관한 기록</td><td>5년</td><td>전자상거래 등에서의 소비자보호에 관한 법률</td></tr><tr><td>대금결제 및 재화 등의 공급에 관한 기록</td><td>5년</td><td>전자상거래 등에서의 소비자보호에 관한 법률</td></tr><tr><td>소비자의 불만 또는 분쟁처리에 관한 기록</td><td>3년</td><td>전자상거래 등에서의 소비자보호에 관한 법률</td></tr><tr><td>접속에 관한 기록(로그인 기록 등)</td><td>3개월</td><td>통신비밀보호법</td></tr></tbody></table></div>
-<h2>4. 개인정보의 제3자 제공</h2>
-<p>회사는 이용자의 개인정보를 원칙적으로 외부에 제공하지 않습니다. 다만 다음의 경우는 예외로 합니다.</p>
-<ol><li>이용자가 사전에 동의한 경우</li><li>결제 처리를 위해 전자지급결제대행업체(PG사)에 결제에 필요한 최소한의 정보를 제공하는 경우</li><li>법령의 규정에 의거하거나, 수사 목적으로 법령에 정해진 절차와 방법에 따라 수사기관의 요구가 있는 경우</li></ol>
-<h2>5. 개인정보 처리의 위탁</h2>
-<p>회사는 서비스 운영을 위해 아래와 같이 개인정보 처리업무를 위탁할 수 있습니다.</p>
-<div class="table"><table><thead><tr><th>수탁업체</th><th>위탁업무 내용</th></tr></thead><tbody><tr><td>[PG사명 — 결정 후 기재]</td><td>결제 처리, 결제수단 토큰 발급·관리</td></tr><tr><td>[클라우드 호스팅사 — 결정 후 기재]</td><td>데이터 저장 및 서버 운영</td></tr></tbody></table></div>
-<h2>6. 이용자의 권리와 행사 방법</h2>
-<p>이용자는 언제든지 자신의 개인정보를 조회·수정할 수 있으며, 회원 탈퇴를 통해 수집·이용 동의를 철회할 수 있습니다. 개인정보 열람·정정·삭제·처리정지를 요구하는 경우 서비스 내 문의 채널 또는 아래 연락처로 요청할 수 있습니다.</p>
-<h2>7. 개인정보의 안전성 확보조치</h2>
-<p>회사는 개인정보보호법 제29조에 따라 다음과 같은 안전성 확보조치를 취하고 있습니다.</p>
-<ol><li>비밀번호 등 민감한 정보의 암호화 저장</li><li>개인정보에 대한 접근 권한 제한 및 접근 기록 보관</li><li>결제 민감정보(카드번호 등)는 PG사를 통해서만 처리하고 자체 서버에 저장하지 않음</li><li>해킹 등에 대비한 보안 프로그램의 설치 및 주기적 갱신·점검</li></ol>
-<h2>8. 개인정보 보호책임자</h2>
-<div class="table"><table><thead><tr><th>구분</th><th>내용</th></tr></thead><tbody><tr><td>성명</td><td>[배포 시 기재]</td></tr><tr><td>연락처</td><td>[배포 시 기재]</td></tr></tbody></table></div>
-<p>이용자는 서비스를 이용하며 발생한 모든 개인정보 보호 관련 문의를 개인정보 보호책임자에게 문의할 수 있습니다.</p>
-<h2>9. 고지의 의무</h2>
-<p>이 개인정보 처리방침의 내용 추가, 삭제 및 수정이 있을 경우 시행 최소 7일 전에 서비스 내 공지사항을 통해 고지합니다.</p>
+<h2>4. 파기 절차 및 방법</h2>
+<ol><li>보존 기간이 지나거나 처리 목적이 달성된 개인정보는 지체 없이 파기합니다.</li><li>전자적 파일은 복구할 수 없는 방법으로 삭제하며, 법령에 따라 보존하는 정보는 다른 정보와 분리하여 보관합니다.</li></ol>
+<h2>5. 개인정보의 제3자 제공</h2>
+<p>운영자는 이용자의 개인정보를 제1항의 목적 범위 안에서만 처리하며, 다음의 경우를 제외하고 제3자에게 제공하지 않습니다.</p>
+<ol><li>이용자가 사전에 동의한 경우</li><li>법령에 특별한 규정이 있거나, 수사기관이 법령에 정해진 절차에 따라 요구하는 경우</li></ol>
+<h2>6. 개인정보 처리의 위탁</h2>
+<p>운영자는 서비스 제공을 위해 다음과 같이 개인정보 처리업무를 위탁합니다.</p>
+<div class="table"><table><thead><tr><th>수탁자</th><th>위탁 업무</th></tr></thead><tbody><tr><td>Vercel Inc.</td><td>웹사이트 호스팅 및 서버 운영</td></tr><tr><td>Supabase, Inc.</td><td>회원·서비스 데이터 저장, 로그인 인증</td></tr><tr><td>Anthropic, PBC</td><td>AI 분석·기획안 생성(이용자가 입력한 요청과 분석 대상 공개 데이터의 처리)</td></tr><tr><td>OpenAI OpCo, LLC</td><td>썸네일 이미지 생성(YouTube 버전에서 해당 기능을 사용하는 경우)</td></tr></tbody></table></div>
+<p>유료 결제를 시작하거나 수탁자가 바뀌는 경우 이 표를 고치고 시행 7일 전에 공지합니다.</p>
+<h2>7. 개인정보의 국외 이전</h2>
+<p>운영자는 서비스 제공(계약의 이행)을 위해 다음과 같이 개인정보를 국외로 이전하여 처리를 위탁합니다.</p>
+<div class="table"><table><thead><tr><th>이전받는 자</th><th>국가</th><th>이전 항목</th><th>이전 목적</th><th>보유 기간</th></tr></thead><tbody><tr><td>Vercel Inc. (<a href="https://vercel.com/legal/privacy-policy" rel="noopener" target="_blank">문의처</a>)</td><td>미국</td><td>접속 IP, 브라우저 정보, 접속 일시</td><td>웹사이트 호스팅</td><td>위탁계약 종료 시까지</td></tr><tr><td>Supabase, Inc. (<a href="https://supabase.com/privacy" rel="noopener" target="_blank">문의처</a>)</td><td>미국</td><td>회원 정보, 서비스 이용 기록, 결과물</td><td>데이터 저장, 로그인 인증</td><td>회원 탈퇴 또는 위탁계약 종료 시까지</td></tr><tr><td>Anthropic, PBC (<a href="https://www.anthropic.com/legal/privacy" rel="noopener" target="_blank">문의처</a>)</td><td>미국</td><td>이용자가 입력한 요청, 분석 대상 공개 데이터</td><td>AI 분석·기획안 생성</td><td>처리 후 수탁자의 정책에 따라 삭제</td></tr><tr><td>OpenAI OpCo, LLC (<a href="https://openai.com/policies/privacy-policy" rel="noopener" target="_blank">문의처</a>)</td><td>미국</td><td>썸네일 생성 요청 내용</td><td>썸네일 이미지 생성</td><td>처리 후 수탁자의 정책에 따라 삭제</td></tr></tbody></table></div>
+<ol><li>이전 일시와 방법: 서비스를 이용할 때마다 암호화된 통신(HTTPS)으로 전송합니다.</li><li>이용자는 국외 이전을 거부할 수 있습니다. 다만 위 처리는 서비스 제공에 필수적이므로, 거부하는 경우 회원가입과 서비스 이용이 제한됩니다. 거부는 회원 탈퇴 또는 아래 문의처를 통해 할 수 있습니다.</li></ol>
+<h2>8. 이용자와 법정대리인의 권리</h2>
+<ol><li>이용자는 언제든지 자신의 개인정보 열람·정정·삭제·처리정지를 요구하고, 동의를 철회(회원 탈퇴)할 수 있습니다.</li><li>권리 행사는 서비스의 설정 메뉴 또는 아래 문의처를 통해 할 수 있으며, 운영자는 지체 없이 조치합니다.</li><li>만 14세 미만 아동의 개인정보는 법정대리인의 동의를 받아 처리하며, 법정대리인은 아동의 개인정보에 대해 같은 권리를 행사할 수 있습니다.</li></ol>
+<h2>9. 자동 수집 장치의 설치·운영 및 거부</h2>
+<ol><li>메인 사이트는 쿠키를 사용하지 않습니다.</li><li>플랫폼 버전은 로그인 상태 유지에 필요한 쿠키와 브라우저 저장소만 사용하며, 광고·추적 목적의 쿠키는 사용하지 않습니다.</li><li>이용자는 브라우저 설정에서 쿠키 저장을 거부할 수 있습니다. 이 경우 로그인이 필요한 기능을 이용할 수 없습니다.</li></ol>
+<h2>10. 안전성 확보조치</h2>
+<p>운영자는 「개인정보 보호법」 제29조에 따라 다음 조치를 하고 있습니다.</p>
+<ol><li>비밀번호의 일방향 암호화 저장, 전 구간 암호화 통신(HTTPS)</li><li>개인정보 접근 권한의 최소화와 접근 기록 보관</li><li>결제수단 정보는 PG사를 통해서만 처리하고 자체 서버에 저장하지 않음</li><li>서버 비밀키의 분리 보관과 정기 점검</li></ol>
+<h2>11. 개인정보 보호책임자</h2>
+<div class="table"><table><thead><tr><th>구분</th><th>내용</th></tr></thead><tbody><tr><td>담당</td><td>CUTSCENE 운영팀 개인정보 보호 담당</td></tr><tr><td>문의처</td><td>각 플랫폼 버전(B站 버전·YouTube 버전) 사이트의 고객센터</td></tr></tbody></table></div>
+<p>이용자는 서비스를 이용하며 생긴 개인정보 보호 관련 문의, 불만 처리, 피해 구제를 위 문의처로 요청할 수 있습니다.</p>
+<h2>12. 권익침해 구제 방법</h2>
+<p>개인정보 침해로 인한 구제를 받으려면 다음 기관에 분쟁 조정이나 상담을 신청할 수 있습니다.</p>
+<div class="table"><table><thead><tr><th>기관</th><th>연락처</th></tr></thead><tbody><tr><td>개인정보분쟁조정위원회</td><td>1833-6972 (<a href="https://www.kopico.go.kr" rel="noopener" target="_blank">www.kopico.go.kr</a>)</td></tr><tr><td>개인정보침해신고센터</td><td>118 (<a href="https://privacy.kisa.or.kr" rel="noopener" target="_blank">privacy.kisa.or.kr</a>)</td></tr><tr><td>대검찰청</td><td>1301 (<a href="https://www.spo.go.kr" rel="noopener" target="_blank">www.spo.go.kr</a>)</td></tr><tr><td>경찰청</td><td>182 (<a href="https://ecrm.police.go.kr" rel="noopener" target="_blank">ecrm.police.go.kr</a>)</td></tr></tbody></table></div>
+<h2>13. 처리방침의 변경</h2>
+<p>이 처리방침의 내용이 추가·삭제·수정되는 경우 시행 7일 전에 서비스 화면을 통해 공지합니다.</p>
 <hr>
-<p>시행일자: [배포 시 기재]</p>
+<p>부칙: 이 처리방침은 2026년 12월 12일부터 시행합니다. 이 처리방침은 한국어와 중국어로 작성되며, 두 본의 내용이 다른 경우 한국어본을 우선합니다.</p>
+</article>
+<article data-l="zh" lang="zh-CN">
+<h1>隐私政策</h1>
+<p>CUTSCENE 运营团队（以下简称"运营方"）遵守大韩民国《个人信息保护法》等相关法律法规，并制定本隐私政策以保护用户的个人信息。本政策适用于 CUTSCENE 主站、B站版和 YouTube 版（以下简称"本服务"）。对于位于中华人民共和国境内的用户，运营方同时遵守《中华人民共和国个人信息保护法》的相关规定。</p>
+<h2>一、个人信息处理者</h2>
+<div class="table"><table><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody><tr><td>名称</td><td>CUTSCENE 运营团队</td></tr><tr><td>所在地</td><td>大韩民国</td></tr><tr><td>联系方式</td><td>各平台版本（B站版、YouTube 版）网站的客服</td></tr></tbody></table></div>
+<h2>二、我们处理的个人信息及目的</h2>
+<div class="table"><table><thead><tr><th>类别</th><th>个人信息</th><th>处理目的</th></tr></thead><tbody><tr><td>访问网站（自动）</td><td>访问 IP、浏览器和设备信息、访问时间</td><td>提供网站服务，处理故障和异常访问</td></tr><tr><td>注册（必需）</td><td>电子邮箱、密码（加密保存）、昵称</td><td>识别会员、登录、发送通知</td></tr><tr><td>付费（必需）</td><td>支付流水号、支付金额和时间、支付凭证（由支付服务机构签发）</td><td>处理支付和退款，保存交易记录</td></tr><tr><td>使用服务（必需）</td><td>用户输入的请求（游戏名、策划需求等）、生成内容、积分使用记录</td><td>提供趋势分析、策划案和剪辑结果</td></tr><tr><td>表现分析（可选）</td><td>用户的频道地址、已发布视频的公开信息</td><td>记录并分析视频表现</td></tr></tbody></table></div>
+<ol><li>运营方不直接收集或保存银行卡号、安全码、支付密码等支付信息，这些信息由支付服务机构处理。</li><li>主站不提供注册，也不使用 Cookie。语言设置只保存在用户的浏览器中，不会发送到服务器。</li><li>主站的部分图片、视频和 3D 模型从外部内容分发网络（CDN）加载，在此过程中用户的访问 IP 可能会提供给相应的 CDN 运营方。</li><li>我们不会处理与上述目的无关的个人信息。</li></ol>
+<h2>三、收集方式</h2>
+<ol><li>用户在注册和使用服务时自行填写</li><li>付费过程中由支付服务机构传回支付结果</li><li>使用服务过程中自动生成并收集</li></ol>
+<h2>四、保存期限</h2>
+<p>会员注销账号或处理目的实现后，运营方将及时删除个人信息。但以下信息依照法律规定保存相应期限：</p>
+<div class="table"><table><thead><tr><th>保存项目</th><th>保存期限</th><th>依据</th></tr></thead><tbody><tr><td>合同或撤回等相关记录</td><td>5 年</td><td>大韩民国《电子商务等消费者保护法》</td></tr><tr><td>价款支付及商品供应相关记录</td><td>5 年</td><td>大韩民国《电子商务等消费者保护法》</td></tr><tr><td>消费者投诉或纠纷处理记录</td><td>3 年</td><td>大韩民国《电子商务等消费者保护法》</td></tr><tr><td>访问记录（登录记录等）</td><td>3 个月</td><td>大韩民国《通信秘密保护法》</td></tr></tbody></table></div>
+<p>保存期限届满或处理目的实现后，电子文件将以无法恢复的方式删除；依法保存的信息与其他信息分开保管。</p>
+<h2>五、对外提供</h2>
+<p>运营方仅在本政策第二条所述目的范围内处理您的个人信息，除下列情形外，不向第三方提供：</p>
+<ol><li>事先取得您的单独同意的</li><li>法律法规另有规定，或司法、执法机关依照法定程序要求的</li></ol>
+<h2>六、委托处理</h2>
+<p>为提供本服务，运营方委托以下机构处理个人信息：</p>
+<div class="table"><table><thead><tr><th>受托方</th><th>委托事项</th></tr></thead><tbody><tr><td>Vercel Inc.</td><td>网站托管和服务器运营</td></tr><tr><td>Supabase, Inc.</td><td>会员和服务数据存储、登录认证</td></tr><tr><td>Anthropic, PBC</td><td>AI 分析和策划案生成（处理用户输入的请求和用于分析的公开数据）</td></tr><tr><td>OpenAI OpCo, LLC</td><td>封面图片生成（在 YouTube 版使用该功能时）</td></tr></tbody></table></div>
+<p>开始收费或受托方发生变化时，我们将更新此表，并在生效日前 7 日公告。</p>
+<h2>七、个人信息的跨境传输</h2>
+<p>运营方位于大韩民国。为了向您提供本服务，您的个人信息将被传输至大韩民国和美国进行处理。对于位于中华人民共和国境内的用户，我们会在注册时就跨境传输取得您的<strong>单独同意</strong>。</p>
+<div class="table"><table><thead><tr><th>境外接收方</th><th>所在国家</th><th>传输的个人信息</th><th>目的</th><th>保存期限</th></tr></thead><tbody><tr><td>CUTSCENE 运营团队</td><td>大韩民国</td><td>本政策第二条所列信息</td><td>运营本服务</td><td>依本政策第四条</td></tr><tr><td>Vercel Inc.（<a href="https://vercel.com/legal/privacy-policy" rel="noopener" target="_blank">联系方式</a>）</td><td>美国</td><td>访问 IP、浏览器信息、访问时间</td><td>网站托管</td><td>委托合同终止前</td></tr><tr><td>Supabase, Inc.（<a href="https://supabase.com/privacy" rel="noopener" target="_blank">联系方式</a>）</td><td>美国</td><td>会员信息、服务使用记录、生成内容</td><td>数据存储、登录认证</td><td>注销账号或委托合同终止前</td></tr><tr><td>Anthropic, PBC（<a href="https://www.anthropic.com/legal/privacy" rel="noopener" target="_blank">联系方式</a>）</td><td>美国</td><td>用户输入的请求、用于分析的公开数据</td><td>AI 分析和策划案生成</td><td>处理后依受托方政策删除</td></tr><tr><td>OpenAI OpCo, LLC（<a href="https://openai.com/policies/privacy-policy" rel="noopener" target="_blank">联系方式</a>）</td><td>美国</td><td>封面生成请求内容</td><td>封面图片生成</td><td>处理后依受托方政策删除</td></tr></tbody></table></div>
+<ol><li>传输方式：每次使用服务时通过加密连接（HTTPS）传输。</li><li>您可以通过本政策第八条所述方式，向境外接收方行使查阅、复制、更正、删除等权利。</li><li>您可以拒绝跨境传输。但上述处理是提供本服务所必需的，拒绝后将无法注册和使用本服务。</li></ol>
+<h2>八、您的权利</h2>
+<ol><li>您有权查阅、复制、更正、补充、删除您的个人信息，有权限制或拒绝我们处理您的个人信息，有权撤回同意，并有权要求我们对处理规则进行解释说明。</li><li>在符合法律规定的条件下，您可以请求将您的个人信息转移至您指定的个人信息处理者。</li><li>您可以随时在设置菜单中注销账号。注销后，除依法需要保存的信息外，我们将删除您的个人信息。</li><li>您可以通过服务的设置菜单或本政策第一条的联系方式行使上述权利，我们将在 15 个工作日内答复。</li></ol>
+<h2>九、未成年人的个人信息</h2>
+<ol><li>不满十四周岁未成年人的个人信息属于敏感个人信息。处理此类信息时，我们将取得其父母或其他监护人的同意。</li><li>监护人可以就未成年人的个人信息行使本政策第八条所列的权利。</li></ol>
+<h2>十、Cookie 及同类技术</h2>
+<ol><li>主站不使用 Cookie。</li><li>平台版本仅使用保持登录状态所必需的 Cookie 和浏览器存储，不使用广告或追踪类 Cookie。</li><li>您可以在浏览器设置中拒绝 Cookie，但需要登录的功能将无法使用。</li></ol>
+<h2>十一、安全措施</h2>
+<ol><li>密码单向加密保存，全程使用加密连接（HTTPS）</li><li>最小化个人信息访问权限，并保存访问记录</li><li>支付信息仅通过支付服务机构处理，不保存在自有服务器</li><li>服务器密钥分开保管，并定期检查</li></ol>
+<h2>十二、个人信息保护负责人</h2>
+<div class="table"><table><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody><tr><td>负责人</td><td>CUTSCENE 运营团队 个人信息保护负责人</td></tr><tr><td>联系方式</td><td>各平台版本（B站版、YouTube 版）网站的客服</td></tr></tbody></table></div>
+<p>如对个人信息保护有任何疑问、投诉或需要救济，可通过上述联系方式与我们联系。您也可以向您所在地履行个人信息保护职责的部门投诉、举报；位于大韩民国的用户可以向个人信息纠纷调解委员会（1833-6972，<a href="https://www.kopico.go.kr" rel="noopener" target="_blank">www.kopico.go.kr</a>）或个人信息侵害举报中心（118，<a href="https://privacy.kisa.or.kr" rel="noopener" target="_blank">privacy.kisa.or.kr</a>）申请调解或咨询。</p>
+<h2>十三、政策的变更</h2>
+<p>本政策内容增加、删除或修改时，我们将在生效日前 7 日通过服务页面公告；涉及处理目的、方式或个人信息种类等重要变更的，将重新取得您的同意。</p>
+<hr>
+<p>附则：本政策自2026年12月12日起施行。本政策以韩文和中文两种文字写成，两种文本内容如有不一致，以韩文文本为准；但对于位于中华人民共和国境内的用户，不影响其依照《中华人民共和国个人信息保护法》享有的权利。</p>
+</article>
 </main>
-<footer>© 2026 CUTSCENE · 기말 프로젝트 프로토타입</footer>
+<footer>© 2026 CUTSCENE · ALL RIGHTS RESERVED</footer>
+<script>
+  (function () {
+    var root = document.documentElement, btns = document.querySelectorAll("[data-set-lang]");
+    function mark() { btns.forEach(function (b) { b.classList.toggle("on", b.dataset.setLang === root.dataset.lang); }); }
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        root.dataset.lang = b.dataset.setLang;
+        root.lang = b.dataset.setLang === "ko" ? "ko" : "zh-CN";
+        localStorage.setItem("cutscene-lang", b.dataset.setLang);
+        mark();
+      });
+    });
+    mark();
+  })();
+</script>
 </body>
 </html>

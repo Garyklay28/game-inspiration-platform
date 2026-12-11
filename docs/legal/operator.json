@@ -1,0 +1,20 @@
+{
+  "_comment": "법률 문서 세 개에 공통으로 들어가는 운영자 정보. 문서 본문의 {{키}} 자리에 들어간다. 값을 바꾼 뒤 python3 docs/legal/build_html.py 를 실행한다. 비어 있는 business 항목과 contact_email 은 페이지에 표시하지 않는다.",
+  "service": "CUTSCENE",
+  "operator": { "ko": "CUTSCENE 운영팀", "zh": "CUTSCENE 运营团队" },
+  "country": { "ko": "대한민국", "zh": "大韩民国" },
+  "privacy_officer": { "ko": "CUTSCENE 운영팀 개인정보 보호 담당", "zh": "CUTSCENE 运营团队 个人信息保护负责人" },
+  "contact_email": "",
+  "contact_fallback": {
+    "ko": "각 플랫폼 버전(B站 버전·YouTube 버전) 사이트의 고객센터",
+    "zh": "各平台版本（B站版、YouTube 版）网站的客服"
+  },
+  "effective_date": { "ko": "2026년 12월 12일", "zh": "2026年12月12日" },
+  "business": {
+    "representative": "",
+    "registration_no": "",
+    "mail_order_no": "",
+    "address": "",
+    "phone": ""
+  }
+}
