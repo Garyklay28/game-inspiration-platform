@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MAIN_URL } from "@/lib/site";
+import { AccountLink } from "./AccountLink";
 import { T } from "./T";
 
 type Lang = "zh" | "ko";
 
-/** 메인 사이트와 같은 고정 메뉴: 왼쪽 로고, 가운데 MENU 탭, 오른쪽 국기 전환 */
+/** 메인 사이트와 같은 고정 메뉴: 왼쪽 로고, 가운데 MENU 탭, 오른쪽 국기 전환 + 로그인/크레딧 */
 export function Nav() {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<Lang>("zh");
@@ -41,6 +42,7 @@ export function Nav() {
   const rows = [
     { href: "/", label: "/ HOME", n: "01" },
     { href: "/trends", label: "/ TRENDS", n: "02" },
+    { href: "/account", label: "/ ACCOUNT", n: "03" },
   ];
 
   return (
@@ -92,9 +94,7 @@ export function Nav() {
             </svg>
           </button>
         </div>
-        <Link href="/trends" className="nav__cta">
-          <span className="nav__cta-word">TRENDS</span> →
-        </Link>
+        <AccountLink />
       </div>
     </header>
   );

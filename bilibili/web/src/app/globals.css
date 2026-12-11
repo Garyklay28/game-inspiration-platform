@@ -477,6 +477,65 @@ html[data-lang="ko"] .sb__seg:hover::after, html[data-lang="ko"] .sb__neg:hover:
   font-size: var(--small); letter-spacing: .06em; color: var(--dim);
 }
 
+/* ---------- 로그인·계정 ---------- */
+.nav__acct {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px;
+  white-space: nowrap; transition: border-color .25s, color .25s;
+}
+.nav__acct:hover { border-color: var(--pink); color: var(--pink); }
+.nav__acct-dot { color: var(--pink); font-size: .8em; }
+.nav__acct-word { color: var(--dim); }
+
+.page--narrow .page-head__title { font-size: 11vw; }
+.auth-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px clamp(30px, 6vw, 110px); padding-top: clamp(36px, 4vw, 60px); }
+.auth-wrap__lead { font-size: clamp(14px, 1.3vw, 19px); line-height: 1.75; color: var(--dim); text-transform: none; max-width: 30em; }
+.auth { display: flex; flex-direction: column; gap: 18px; }
+.auth__tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+.auth__tabs button { padding: 11px 0; border-radius: 7px; color: var(--faint); transition: color .2s, background .2s; }
+.auth__tabs button:hover { color: var(--text); }
+.auth__tabs button.on { background: rgba(251, 114, 153, .14); color: var(--pink); }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field__label { display: flex; justify-content: space-between; font-size: var(--small); letter-spacing: .04em; color: var(--dim); }
+.field__label em { font-style: normal; color: var(--faint); text-transform: none; }
+.field input {
+  width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+  color: var(--text); font: inherit; font-size: 15px; text-transform: none; outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.field input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(251, 114, 153, .18); }
+.auth__agree { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; color: var(--dim); text-transform: none; cursor: pointer; }
+.auth__agree input { margin-top: 4px; accent-color: var(--pink); width: 15px; height: 15px; flex: none; }
+.auth__agree a { color: var(--text); text-decoration: underline; text-decoration-color: var(--pink); text-underline-offset: 3px; }
+.auth__msg { padding: 11px 13px; border-radius: 8px; font-size: 13px; line-height: 1.6; text-transform: none; }
+.auth__msg--err { border: 1px solid rgba(251, 114, 153, .5); color: #ffc2d3; background: rgba(251, 114, 153, .08); }
+.auth__msg--ok { border: 1px solid rgba(92, 200, 255, .45); color: var(--glow); background: rgba(92, 200, 255, .07); }
+.auth__go {
+  padding: 15px 0; border-radius: 8px; background: var(--pink); color: #101010; font-weight: 700; letter-spacing: .06em;
+  transition: filter .2s, opacity .2s;
+}
+.auth__go:hover { filter: brightness(1.08); }
+.auth__go:disabled { opacity: .55; cursor: progress; }
+.auth__note { font-size: 13px; line-height: 1.6; color: var(--faint); text-transform: none; }
+
+.acct__email { text-transform: none; color: var(--text); }
+.acct__out { margin-top: 6px; color: var(--faint); letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+.acct__out:hover { color: var(--pink); border-color: var(--pink); }
+.acct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 30px clamp(30px, 6vw, 110px); padding: clamp(36px, 4vw, 60px) 0; border-bottom: 1px solid var(--line); }
+.acct__label { font-size: var(--small); letter-spacing: .06em; color: var(--dim); }
+.acct__num { margin-top: 10px; font-size: clamp(84px, 13vw, 210px); font-weight: 700; line-height: .85; letter-spacing: -.06em; color: var(--text); text-shadow: 0 0 .25em rgba(251, 114, 153, .35); }
+.acct__hint { margin-top: 18px; font-size: 13px; color: var(--faint); text-transform: none; }
+.acct__prices { margin-top: 12px; border-top: 1px solid var(--line); }
+.acct__prices li { display: flex; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.acct__prices li span:last-child { color: var(--dim); }
+.acct__soon { margin-top: 18px; font-size: var(--small); letter-spacing: .05em; color: var(--faint); }
+.ledger { padding-top: clamp(36px, 4vw, 60px); }
+.ledger__title { font-size: var(--small); letter-spacing: .06em; font-weight: 400; color: var(--dim); }
+.ledger__table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 13px; text-transform: none; }
+.ledger__table th { text-align: left; font-weight: 400; color: var(--faint); font-size: var(--small); letter-spacing: .04em; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+.ledger__table td { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--dim); }
+.ledger__table th:nth-child(n+3), .ledger__table td:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+.ledger__table td.plus { color: var(--pink); }
+.ledger__table td.minus { color: var(--text); }
+
 /* ---------- 태블릿·모바일 ---------- */
 @media (max-width: 990px) {
   .nav__label, .nav__cta-word { display: none; }
@@ -513,6 +572,9 @@ html[data-lang="ko"] .sb__seg:hover::after, html[data-lang="ko"] .sb__neg:hover:
   .hot__list { columns: 1; }
   .foot__cols { grid-template-columns: 1fr 1fr; row-gap: 28px; }
   .foot__col--end { grid-column: 1 / -1; align-items: flex-start; }
+  .nav__acct-word { display: none; }
+  .page--narrow .page-head__title { font-size: 22vw; }
+  .auth-wrap, .acct { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .hero-title { font-size: 16vw; }
@@ -523,6 +585,11 @@ html[data-lang="ko"] .sb__seg:hover::after, html[data-lang="ko"] .sb__neg:hover:
   .tip + .tip { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
   .parts { grid-template-columns: repeat(2, 1fr); }
   .row__body { padding-left: 0; }
+  /* 휴대폰: 국기·로그인 칸이 가운데 MENU 탭에 겹치지 않게 조금 줄인다 */
+  .nav__right { gap: 8px; }
+  .lang { gap: 6px; }
+  .flag { width: 22px; height: 15px; }
+  .nav__acct { padding: 5px 8px; gap: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
