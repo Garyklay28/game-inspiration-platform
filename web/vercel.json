@@ -1,0 +1,10 @@
+{
+  "regions": [
+    "icn1"
+  ],
+  "functions": {
+    "api/marquee.js": {
+      "maxDuration": 10
+    }
+  }
+}

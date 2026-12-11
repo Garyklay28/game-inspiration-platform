@@ -74,10 +74,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .nav__right { display: flex; align-items: center; gap: 22px; padding-top: 22px; font-size: var(--small); letter-spacing: .04em; }
 .nav__explore:hover { color: var(--accent); }
-.lang { display: flex; gap: 6px; color: var(--dim); }
-.lang button { color: var(--dim); }
-.lang button.on { color: var(--accent); }
-.lang button:hover { color: var(--text); }
+.lang { display: flex; gap: 10px; align-items: center; }
+.lang button { display: block; line-height: 0; padding: 0; opacity: .45; filter: saturate(.55); transition: opacity .25s, filter .25s, transform .25s; }
+.lang button:hover { opacity: .85; filter: none; }
+.lang button.on { opacity: 1; filter: none; }
+.flag {
+  display: block; width: 27px; height: 18px; border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(231, 229, 219, .35);   /* 묘변: 어두운 배경에서도 국기 윤곽이 보이도록 */
+  transition: box-shadow .25s;
+}
+.lang button.on .flag { box-shadow: 0 0 0 1.5px var(--text), 0 0 0 3.5px rgba(231, 229, 219, .12); }
 
 .menu { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
 .menu__tab {
@@ -368,7 +374,6 @@ html[data-lang="zh"] .panel__copy, html[data-lang="ko"] .panel__copy { line-heig
   display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 26px;
   font-size: var(--small); letter-spacing: .06em; color: var(--dim);
 }
-.foot__bottom > span:last-child { text-transform: none; }
 
 /* ---------- 태블릿·모바일 ---------- */
 @media (max-width: 990px) {

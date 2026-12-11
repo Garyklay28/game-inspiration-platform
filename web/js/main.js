@@ -457,6 +457,27 @@ lenis.on("scroll", (l) => { if (l.direction && l.direction !== mqDir) { mqDir = 
 gsap.fromTo(mqStrip, { x: () => innerWidth * 0.1 }, { x: () => -innerWidth * 0.1, ease: "none",
   scrollTrigger: { trigger: mq, start: "top bottom", end: "bottom top", scrub: 0, invalidateOnRefresh: true } });
 
+// 실시간 순위: /api/marquee(Vercel 함수, CDN 1시간 캐시)가 B站·Roblox 인기 순위에서 우리가 다룰 수 있는 게임만 골라 준다.
+// 받지 못하면(로컬 미리보기, 오류) HTML 에 적힌 기본 목록을 그대로 쓴다.
+fetch("api/marquee")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => {
+    const items = (d && Array.isArray(d.items) ? d.items : []).filter((i) => i && typeof i.name === "string");
+    if (items.length < 6) return;
+    mqBlocks.forEach((block) => {
+      block.replaceChildren(...items.flatMap((i) => {
+        const item = document.createElement("span"), slash = document.createElement("span");
+        item.className = "marquee__item";
+        item.textContent = ((i.platform === "roblox" ? "ROBLOX · " : "") + i.name).toUpperCase();
+        slash.className = "marquee__slash";
+        slash.textContent = "/";
+        return [item, slash];
+      }));
+    });
+    buildMarquee();
+  })
+  .catch(() => {});
+
 // 카드 회전 목마 (Flickity 대신 직접): 가운데에서 멀수록 scale 1→0.5, rotateY 0→±45°
 const car = $("#carousel"), cells = $$(".cell", car), cards = $$(".card", car);
 const CARD_NAME = ["BILIBILI", "YOUTUBE"];
