@@ -1,0 +1,129 @@
+// 작업(기획안 생성) 공통 타입과 문구. 상태는 supabase/002_jobs.sql 의 jobs 표와 같다.
+import type { Shot } from "./showcase";
+
+export type Text = { zh: string; ko: string };
+export type Status = "queued" | "running" | "awaiting" | "done" | "stopped" | "failed" | "cancelled";
+export type Action = "approve" | "rewrite" | "stop";
+
+export type Plan = {
+  content_type?: string;
+  target_duration_sec?: number;
+  audience_promise_zh?: string;
+  titles?: string[];
+  hooks?: { type: string; line_zh: string }[];
+  selected_hook?: string;
+  script_sections?: { section: string; start_sec: number; end_sec: number; points_zh: string }[];
+  rationale_zh?: string;
+  reference_videos?: { bvid: string; learned_zh: string; not_copied_zh: string }[];
+  facts?: { id: string; claim_zh: string; source_kind: string; source_ref: string; url?: string; quote?: string }[];
+  interaction_points?: { kind: string; line_zh: string }[];
+  thumbnail_brief?: { aspect_ratio?: string; text_zh?: string; style_zh?: string };
+  copyright_checklist?: string[];
+  platform_extras?: { tags_zh?: string[] };
+  shots?: Shot[];
+  assets_needed?: { asset_zh: string; source: string; how_to_get_zh: string; license_zh?: string }[];
+  ai_use?: { disclosure_zh?: string };
+};
+
+export type Review = {
+  review_id: string;
+  passed?: boolean; // AI 评审까지 모두 통과했는가 (점수만 낮으면 false 여도 승인할 수 있다)
+  can_approve: boolean;
+  can_rewrite: boolean;
+  rewrites_left: number;
+  drafts: number;
+  scores: { name: string; score: number | null; reason_zh: string | null }[];
+  problems: { where: string | null; problem: string | null }[];
+  minor: string[];
+};
+
+export type Job = {
+  id: string;
+  game_id: string;
+  idea: string;
+  status: Status;
+  progress: string[];
+  plan: Plan | null;
+  review: Review | null;
+  decision: { action: Action; comment: string } | null;
+  error: string | null;
+  created_at: string;
+  games: { zh: string; ko: string } | null;
+};
+
+export const JOB_COLUMNS = "id, game_id, idea, status, progress, plan, review, decision, error, created_at, games(zh, ko)";
+
+/** 검사용 내부 표시((G1), [做法#c009], get_plan_context… )는 창작자에게 뜻이 없으므로 화면에서만 지운다 */
+const clean = (s: string) =>
+  s
+    .replace(/\s*\[(?:做法|复盘)#[^\]]*\]\s*/g, "")
+    .replace(/[（(][^（()）]*(?:get_\w+|playbook|lessons)[^（()）]*[）)]/g, "")
+    .replace(/[（(]\s*G\d+(?:\s*[、,，/–~-]\s*G?\d+)*\s*[）)]/g, "")
+    .replace(/game_research/g, "查到的游戏资料");
+
+export const cleanPlan = (p: Plan): Plan => JSON.parse(JSON.stringify(p), (_, v) => (typeof v === "string" ? clean(v) : v));
+
+/** 화면이 스스로 새로 고쳐야 하는 상태 */
+export const isLive = (s: Status) => s === "queued" || s === "running";
+
+export const STATUS: Record<Status, Text> = {
+  queued: { zh: "排队中", ko: "대기 중" },
+  running: { zh: "生成中", ko: "생성 중" },
+  awaiting: { zh: "等你决定", ko: "결정 대기" },
+  done: { zh: "已完成", ko: "완료" },
+  stopped: { zh: "已放弃", ko: "포기함" },
+  failed: { zh: "失败", ko: "실패" },
+  cancelled: { zh: "已取消", ko: "취소됨" },
+};
+
+/** 작업자가 보내는 단계 이름(site_worker.py stages) → 화면 문구 */
+export const STAGE: Record<string, Text> = {
+  collect: { zh: "收集 B站数据", ko: "B站 데이터 수집" },
+  score: { zh: "给游戏打分", ko: "게임 점수 계산" },
+  analyze: { zh: "分析热门视频", ko: "인기 영상 분석" },
+  research: { zh: "查游戏资料", ko: "게임 자료 조사" },
+  write: { zh: "写策划案", ko: "기획안 작성" },
+  check: { zh: "检查和评审", ko: "기준 검사·평가" },
+  storyboard: { zh: "写分镜", ko: "콘티 작성" },
+};
+
+/** 이번 실행에서 거칠 단계: 처음 / 打回 뒤 / 批准 뒤 */
+export function stepsFor(action: Action | undefined): string[] {
+  if (action === "approve") return ["storyboard"];
+  if (action === "rewrite") return ["research", "write", "check"];
+  return ["collect", "score", "analyze", "research", "write", "check"];
+}
+
+/** 작업자가 1분 30초 넘게 신호가 없으면 꺼진 것으로 본다 */
+export const workerOffline = (seen: string | null | undefined) => !seen || Date.now() - new Date(seen).getTime() > 90_000;
+
+/** DB 함수가 돌려주는 오류 코드 → 문구 */
+const ERRORS: Record<string, Text> = {
+  not_signed_in: { zh: "登录已过期，请重新登录。", ko: "로그인이 만료되었습니다. 다시 로그인해 주세요." },
+  insufficient_credits: { zh: "积分不够。", ko: "크레딧이 부족합니다." },
+  generation_stopped: { zh: "生成功能暂时关闭，请稍后再来。", ko: "생성 기능을 잠시 닫았습니다. 나중에 다시 와 주세요." },
+  daily_limit: { zh: "今天的生成名额用完了，明天再来。没有扣积分。", ko: "오늘 만들 수 있는 양을 다 썼습니다. 내일 다시 와 주세요. 크레딧은 차감되지 않았습니다." },
+  job_in_progress: { zh: "你已经有一份在生成，等它写完再开始下一份。", ko: "이미 생성 중인 기획안이 있습니다. 끝난 뒤에 다음 것을 시작해 주세요." },
+  idea_too_long: { zh: "想法最多 200 字。", ko: "방향은 200자까지입니다." },
+  comment_required: { zh: "打回时请写明要改什么。", ko: "돌려보낼 때는 무엇을 고칠지 적어 주세요." },
+  comment_too_long: { zh: "意见最多 500 字。", ko: "의견은 500자까지입니다." },
+  stale_review: { zh: "这份策划案已经更新，请看最新版本再决定。", ko: "기획안이 이미 바뀌었습니다. 최신 버전을 보고 결정해 주세요." },
+  already_started: { zh: "已经开始生成，不能取消了。", ko: "이미 생성을 시작해 취소할 수 없습니다." },
+};
+
+export function errorText(message: string | undefined): Text {
+  const code = Object.keys(ERRORS).find((k) => message?.includes(k));
+  return code ? ERRORS[code] : { zh: "操作没有成功，请稍后再试。", ko: "처리하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+}
+
+/** 실패한 작업에 보일 설명 (환불은 DB 가 이미 했다) */
+export function failText(error: string | null): Text {
+  if (error === "worker_lost" || error === "worker_stopped")
+    return { zh: "生成服务中途断开，积分已退回。", ko: "생성 서버가 도중에 끊겼습니다. 크레딧은 돌려드렸습니다." };
+  if (error === "rewrite_failed")
+    return { zh: "按意见重写没有成功，积分已退回。下面是重写前的版本。", ko: "의견대로 다시 쓰지 못했습니다. 크레딧은 돌려드렸습니다. 아래는 고치기 전 버전입니다." };
+  return { zh: "这次没有写成，积分已退回，可以重新生成。", ko: "이번에는 완성하지 못했습니다. 크레딧은 돌려드렸으니 다시 만들 수 있습니다." };
+}
+
+/** 크레딧이 바뀌면 메뉴의 숫자도 다시 읽게 한다 */
+export const creditsChanged = () => window.dispatchEvent(new Event("cutscene:credits"));

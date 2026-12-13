@@ -42,7 +42,8 @@ export function Nav() {
   const rows = [
     { href: "/", label: "/ HOME", n: "01" },
     { href: "/trends", label: "/ TRENDS", n: "02" },
-    { href: "/account", label: "/ ACCOUNT", n: "03" },
+    { href: "/plan", label: "/ PLAN", n: "03" },
+    { href: "/account", label: "/ ACCOUNT", n: "04" },
   ];
 
   return (

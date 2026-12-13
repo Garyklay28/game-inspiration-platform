@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Decode } from "@/components/Decode";
 import { SignOut } from "@/components/SignOut";
 import { T } from "@/components/T";
+import { STATUS, type Status } from "@/lib/jobs";
 import { serverSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -10,12 +12,13 @@ export const metadata: Metadata = {
 };
 
 type Row = { id: number; delta: number; balance_after: number; reason: string; created_at: string };
+type JobRow = { id: string; status: Status; created_at: string; title: string | null; games: { zh: string; ko: string } | null };
 type Price = { kind: string; credits: number; label_zh: string; label_ko: string };
 
 const REASON: Record<string, { zh: string; ko: string }> = {
   signup_bonus: { zh: "注册赠送", ko: "가입 선물" },
   job: { zh: "生成扣除", ko: "생성 차감" },
-  refund: { zh: "失败退回", ko: "실패 환불" },
+  refund: { zh: "退回积分", ko: "크레딧 환불" },
   topup: { zh: "充值", ko: "충전" },
   admin: { zh: "调整", ko: "조정" },
 };
@@ -31,11 +34,13 @@ export default async function AccountPage() {
   const claims = data?.claims;
   if (!claims) redirect("/login");
 
-  const [{ data: profile }, { data: ledger }, { data: prices }] = await Promise.all([
+  const [{ data: profile }, { data: ledger }, { data: prices }, { data: jobRows }] = await Promise.all([
     supabase.from("profiles").select("credits, created_at").eq("id", claims.sub).maybeSingle(),
     supabase.from("credit_ledger").select("id, delta, balance_after, reason, created_at").order("created_at", { ascending: false }).limit(30),
     supabase.from("pricing").select("kind, credits, label_zh, label_ko").order("credits", { ascending: false }),
+    supabase.from("jobs").select("id, status, created_at, title:plan->titles->>0, games(zh, ko)").order("created_at", { ascending: false }).limit(20),
   ]);
+  const jobs = (jobRows ?? []) as unknown as JobRow[];
   const credits = profile?.credits ?? 0;
   const rows = (ledger ?? []) as Row[];
   const list = (prices ?? []) as Price[];
@@ -83,10 +88,38 @@ export default async function AccountPage() {
               </li>
             ))}
           </ul>
-          <p className="acct__soon">
-            NEW PLAN · <T zh="下一步上线" ko="다음 단계에서 열림" />
-          </p>
+          <Link className="auth__go acct__new" href="/plan">
+            NEW PLAN →
+          </Link>
         </div>
+      </section>
+
+      <section className="ledger">
+        <h2 className="ledger__title">
+          <T zh="我的策划案" ko="내 기획안" />
+        </h2>
+        {jobs.length === 0 ? (
+          <p className="empty">
+            <T zh="还没有生成过策划案。" ko="아직 만든 기획안이 없습니다." />
+          </p>
+        ) : (
+          <ul className="jobs">
+            {jobs.map((j) => (
+              <li key={j.id}>
+                <Link href={`/plan/${j.id}`}>
+                  <span>{when(j.created_at)}</span>
+                  <b>
+                    <T zh={j.games?.zh} ko={j.games?.ko} />
+                    {j.title && <small>{j.title}</small>}
+                  </b>
+                  <em className={"job__status job__status--" + j.status}>
+                    <T {...STATUS[j.status]} />
+                  </em>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="ledger">

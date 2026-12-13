@@ -3,6 +3,7 @@ import { Boot } from "@/components/Boot";
 import { Decode } from "@/components/Decode";
 import { Faq } from "@/components/Faq";
 import { Loader } from "@/components/Loader";
+import { Shots } from "@/components/Shots";
 import { T } from "@/components/T";
 import { bigNumber } from "@/lib/site";
 import { mmss, showcase } from "@/lib/showcase";
@@ -16,8 +17,8 @@ const STEPS = [
   },
   {
     word: "PLAN",
-    zh: "选一款游戏，代理先拆解它最近的热门视频，再查资料写策划案，经过硬标准检查和评审，最后由你批准。",
-    ko: "게임을 고르면 에이전트가 최근 인기 영상을 해부하고, 자료를 찾아 기획안을 쓴 뒤 기준 검사와 평가를 거쳐 사람이 승인합니다.",
+    zh: "选一款游戏，代理分析它的热门视频数据，查资料写策划案，经过硬标准检查和评审，最后由你批准。",
+    ko: "게임을 고르면 에이전트가 인기 영상 데이터를 분석하고, 자료를 찾아 기획안을 쓴 뒤 기준 검사와 평가를 거쳐 사람이 승인합니다.",
   },
   {
     word: "PREVIEW",
@@ -49,8 +50,8 @@ const FAQ = [
     q: <T zh="策划案是谁写的？" ko="기획안은 누가 쓰나요?" />,
     a: (
       <T
-        zh="由多个 AI 代理分工完成：拆解热门视频、查资料、写策划案、用代码检查硬标准、评审打分。最后必须经过你批准，才会生成分镜。"
-        ko="여러 AI 에이전트가 나눠서 합니다. 인기 영상 해부, 자료 조사, 기획안 작성, 코드로 기준 검사, 평가까지 거친 뒤 사람이 승인해야 콘티를 만듭니다."
+        zh="由多个 AI 代理分工完成：分析热门视频数据、查资料、写策划案、用代码检查硬标准、评审打分。最后必须经过你批准，才会生成分镜。"
+        ko="여러 AI 에이전트가 나눠서 합니다. 인기 영상 데이터 분석, 자료 조사, 기획안 작성, 코드로 기준 검사, 평가까지 거친 뒤 사람이 승인해야 콘티를 만듭니다."
       />
     ),
   },
@@ -58,8 +59,8 @@ const FAQ = [
     q: <T zh="怎么收费？" ko="요금은 어떻게 되나요?" />,
     a: (
       <T
-        zh="按积分计费，生成策划案会消耗积分，分为免费和付费套餐，价格在开放注册时公布。B站版的账号和积分与 YouTube 版分开。"
-        ko="크레딧제입니다. 기획안을 만들 때 크레딧이 차감되며, 무료와 유료 요금제가 있고 가격은 가입을 열 때 공개합니다. B站 버전의 계정과 크레딧은 YouTube 버전과 따로입니다."
+        zh="按积分计费：注册送 30 积分，一份策划案 10 积分，批准后写分镜再扣 5 积分，没写成会退回。目前还不能充值。B站版的账号和积分与 YouTube 版分开。"
+        ko="크레딧제입니다. 가입하면 30 크레딧을 드리고, 기획안 하나에 10, 승인 뒤 콘티에 5 크레딧이 차감되며 완성하지 못하면 돌려드립니다. 충전은 아직 없습니다. B站 버전의 계정과 크레딧은 YouTube 버전과 따로입니다."
       />
     ),
   },
@@ -127,9 +128,9 @@ export default function Home() {
           <Link href="/trends" className="hero-actions__go">
             TODAY&apos;S TRENDS →
           </Link>
-          <span className="hero-actions__soon">
-            PLAN · <T zh="即将上线" ko="준비 중" />
-          </span>
+          <Link href="/plan" className="hero-actions__go">
+            MAKE A PLAN →
+          </Link>
         </div>
         <div className="hero-rule" aria-hidden="true" />
       </section>
@@ -317,26 +318,7 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="shots" tabIndex={0} aria-label="Storyboard">
-          {sb.shots.map((s) => (
-            <article className="shot" key={s.no}>
-              <div className="shot__screen">
-                <span className="shot__no">#{String(s.no).padStart(2, "0")}</span>
-                <span className="shot__src">{s.source}</span>
-                {s.screen_text_zh && <span className="shot__cap">{s.screen_text_zh}</span>}
-              </div>
-              <p className="shot__time">
-                {mmss(s.start_sec)}–{mmss(s.end_sec)}
-              </p>
-              <p className="shot__visual">{s.visual_zh}</p>
-              <p className="shot__line">“{s.line_zh}”</p>
-              {s.audio_zh && <p className="shot__audio">♪ {s.audio_zh}</p>}
-            </article>
-          ))}
-        </div>
-        <p className="shots__hint">
-          <T zh={`← 左右滑动查看全部 ${sb.shots.length} 个镜头 →`} ko={`← 옆으로 넘겨 컷 ${sb.shots.length}개 모두 보기 →`} />
-        </p>
+        <Shots shots={sb.shots} />
       </section>
 
       {/* 6. 자주 묻는 질문 */}

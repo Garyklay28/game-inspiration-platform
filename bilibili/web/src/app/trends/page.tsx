@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Decode } from "@/components/Decode";
 import { NEG_PART, POS_PARTS, ScoreBar, ScoreLegend } from "@/components/ScoreBar";
 import { T } from "@/components/T";
@@ -91,6 +92,14 @@ function Videos({ videos }: { videos: Video[] }) {
   );
 }
 
+function Make({ g }: { g: Game }) {
+  return (
+    <Link href={`/plan?game=${g.id}`} className="make-link">
+      <T zh="用这款游戏生成策划案 →" ko="이 게임으로 기획안 만들기 →" />
+    </Link>
+  );
+}
+
 function Name({ g }: { g: Game }) {
   return (
     <>
@@ -155,6 +164,7 @@ export default function TrendsPage() {
             <Parts g={g} />
             <Facts g={g} />
             <Videos videos={g.top_videos} />
+            <Make g={g} />
           </article>
         ))}
       </section>
@@ -186,6 +196,7 @@ export default function TrendsPage() {
               <div>
                 <Parts g={g} />
                 <Facts g={g} />
+                <Make g={g} />
               </div>
               <Videos videos={g.top_videos} />
             </div>

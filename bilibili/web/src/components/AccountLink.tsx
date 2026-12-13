@@ -36,8 +36,10 @@ export function AccountLink() {
     const { data: sub } = sb.auth.onAuthStateChange(() => {
       setTimeout(load, 0);
     });
+    window.addEventListener("cutscene:credits", load); // 같은 화면에서 크레딧이 바뀌었을 때 (lib/jobs.ts creditsChanged)
     return () => {
       alive = false;
+      window.removeEventListener("cutscene:credits", load);
       sub.subscription.unsubscribe();
     };
   }, [path]); // 페이지를 옮길 때마다 잔액을 다시 읽는다 (생성 후 줄어든 값)
