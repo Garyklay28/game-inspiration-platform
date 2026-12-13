@@ -8,6 +8,7 @@ import {
 } from "@/lib/jobs";
 import { browserSupabase } from "@/lib/supabase/client";
 import { PlanDoc } from "./PlanDoc";
+import { Research } from "./Research";
 import { T } from "./T";
 
 const POLL_MS = 4000;
@@ -219,6 +220,7 @@ export function JobView({ first, seen, storyboardPrice }: { first: Job; seen: st
           </Link>
         </p>
       )}
+      {!live && job.review?.research && <Research data={job.review.research} gameId={job.game_id} stopped={job.error === "no_material"} />}
       {job.plan && <PlanDoc plan={job.plan} />}
     </>
   );

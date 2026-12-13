@@ -1,4 +1,4 @@
-// 002_jobs.sql 을 로컬 PGlite(브라우저용 Postgres)에서 확인한다. 네트워크·실제 DB 를 쓰지 않는다.
+// 002_jobs.sql 과 003_research.sql 을 로컬 PGlite(브라우저용 Postgres)에서 확인한다. 네트워크·실제 DB 를 쓰지 않는다.
 //   npm i --no-save @electric-sql/pglite && node supabase/002_jobs.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,6 +16,8 @@ await db.exec(`
 await db.exec(file("./001_accounts.sql"));
 await db.exec(file("./002_jobs.sql"));
 await db.exec(file("./002_jobs.sql")); // 다시 돌려도 안전
+await db.exec(file("./003_research.sql"));
+await db.exec(file("./003_research.sql"));
 
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 const as = async (role, uid, fn) => {
@@ -93,7 +95,8 @@ await fails(decide(a, j1, "r2", "rewrite", "再改"), "cannot_rewrite");
 await decide(a, j1, "r2", "approve");
 assert.equal(await credits(a), 15);
 const c3 = await claim();
-await finish(c3.run, "failed", { error: "boom" });
+await finish(c3.run, "failed", { error: "boom", review: { research: null } });
+assert.equal((await job(j1)).review.review_id, "r2");
 assert.equal(await credits(a), 20);
 assert.equal((await job(j1)).status, "awaiting");
 assert.equal((await job(j1)).error, "storyboard_failed");
@@ -111,6 +114,15 @@ assert.equal(await credits(b), 30);
 const j3 = await create(b);
 await as("authenticated", b, () => q("select cancel_job($1)", [j3]));
 assert.equal(await credits(b), 30);
+
+// 방향의 자료가 없어 멈춤 → 전액 환불하고 조사 기록은 남는다. 分镜 실패 때는 승인 화면을 덮어쓰지 않는다
+const j7 = await create(b, "gta6", "第三章怎么健身");
+await finish((await claim()).run, "failed", { error: "no_material", review: { research: { facts: 0, searches: ["gym"] } } });
+assert.equal((await job(j7)).status, "failed");
+assert.equal((await job(j7)).error, "no_material");
+assert.deepEqual((await job(j7)).review.research.searches, ["gym"]);
+assert.equal(await credits(b), 30);
+await as("authenticated", a, () => q("select * from jobs")).then((rows) => assert.ok(rows.every((x) => x.id !== j7)));
 
 // 검사를 통과하지 못한 원고는 批准 할 수 없고, 放弃 하면 환불. 통과한 원고를 放弃 하면 환불 없음
 const j4 = await create(b);
@@ -151,4 +163,4 @@ assert.equal((await q("select count(*)::int as n from jobs where user_id=$1", [a
 await db.exec(`update profiles set credits = 15 where id = '${a}'`);
 for (const u of [a, b]) assert.equal((await q("select sum(delta)::int as s from credit_ledger where user_id=$1", [u]))[0].s, await credits(u));
 
-console.log("002_jobs.sql: 모두 통과");
+console.log("002_jobs.sql + 003_research.sql: 모두 통과");

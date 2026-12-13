@@ -9,13 +9,13 @@ import { T } from "./T";
 export type GameOption = { id: string; zh: string; ko: string; rank: number | null };
 const MAX_IDEA = 200;
 
-type Props = { games: GameOption[]; price: number; credits: number; picked: string | null; trendsDate: string };
+type Props = { games: GameOption[]; price: number; credits: number; picked: string | null; firstIdea: string; trendsDate: string };
 
 /** 게임 고르기 + 방향 한 줄 → create_job → 진행 화면으로 */
-export function PlanForm({ games, price, credits, picked, trendsDate }: Props) {
+export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate }: Props) {
   const router = useRouter();
   const [game, setGame] = useState(picked ?? "");
-  const [idea, setIdea] = useState("");
+  const [idea, setIdea] = useState(firstIdea.slice(0, MAX_IDEA));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Text | null>(null);
   const short = credits < price;
@@ -74,7 +74,10 @@ export function PlanForm({ games, price, credits, picked, trendsDate }: Props) {
         </span>
         <textarea rows={3} maxLength={MAX_IDEA} value={idea} onChange={(e) => setIdea(e.target.value)} />
         <span className="make__note">
-          <T zh="例：想做新手向的攻略，1 分钟左右。请不要写个人信息。" ko="예: 초보자용 공략, 1분 정도. 개인정보는 적지 마세요." />
+          <T
+            zh="写了就只按这个方向查资料、写策划案，不会换成别的题目。查不到资料会停下，积分全部退回。例：新手怎么配队，1 分钟左右。请不要写个人信息。"
+            ko="적으면 그 방향으로만 자료를 찾고 기획안을 씁니다. 다른 주제로 바꾸지 않고, 자료가 없으면 멈추고 크레딧을 모두 돌려드립니다. 예: 초보자 파티 짜기, 1분 정도. 개인정보는 적지 마세요."
+          />
         </span>
       </label>
 

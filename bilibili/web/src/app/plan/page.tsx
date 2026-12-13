@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: "选一款游戏，让 AI 代理写 B站视频策划案，批准后再写分镜。",
 };
 
-export default async function PlanPage({ searchParams }: { searchParams: Promise<{ game?: string }> }) {
-  const { game } = await searchParams;
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ game?: string; idea?: string | string[] }> }) {
+  const { game, idea } = await searchParams;
   const supabase = await serverSupabase();
   if (!supabase) redirect("/login");
   const { data } = await supabase.auth.getClaims();
@@ -45,6 +45,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         price={price?.credits ?? 10}
         credits={profile?.credits ?? 0}
         picked={games.some((g) => g.id === game) ? game! : null}
+        firstIdea={typeof idea === "string" ? idea : ""}
         trendsDate={dataDate()}
       />
     </main>

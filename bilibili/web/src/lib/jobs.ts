@@ -25,6 +25,19 @@ export type Plan = {
   ai_use?: { disclosure_zh?: string };
 };
 
+/** 창작자의 방향을 조사한 기록 (site_worker.py research_for_site). 방향 없이 만든 작업은 questions 가 비어 있다 */
+export type Research = {
+  direction: string;
+  topic_zh: string;
+  facts: number;
+  enough: boolean;
+  questions: { question_zh: string; status: string; sites: number; missing_zh: string; facts: { claim_zh: string; url: string }[] }[];
+  corrections: string[];
+  alternatives_zh: string[];
+  searches: string[];
+  pages: { title: string; url: string }[];
+};
+
 export type Review = {
   review_id: string;
   passed?: boolean; // AI 评审까지 모두 통과했는가 (점수만 낮으면 false 여도 승인할 수 있다)
@@ -35,6 +48,7 @@ export type Review = {
   scores: { name: string; score: number | null; reason_zh: string | null }[];
   problems: { where: string | null; problem: string | null }[];
   minor: string[];
+  research?: Research | null; // 자료가 없어 멈춘 작업(failed)에는 이것만 들어 있다
 };
 
 export type Job = {
@@ -120,6 +134,13 @@ export function errorText(message: string | undefined): Text {
 export function failText(error: string | null): Text {
   if (error === "worker_lost" || error === "worker_stopped")
     return { zh: "生成服务中途断开，积分已退回。", ko: "생성 서버가 도중에 끊겼습니다. 크레딧은 돌려드렸습니다." };
+  if (error === "no_material")
+    return {
+      zh: "按你写的方向，没有查到足够的资料。我们没有换成别的题目，直接停下了，积分已全部退回。",
+      ko: "적어 주신 방향으로는 자료를 충분히 찾지 못했습니다. 다른 주제로 바꾸지 않고 멈췄으며, 크레딧은 모두 돌려드렸습니다.",
+    };
+  if (error === "research_failed")
+    return { zh: "查资料时出了错，没有写策划案，积分已全部退回，可以重新生成。", ko: "자료를 찾다가 오류가 나서 기획안을 쓰지 않았습니다. 크레딧은 모두 돌려드렸으니 다시 만들 수 있습니다." };
   if (error === "rewrite_failed")
     return { zh: "按意见重写没有成功，积分已退回。下面是重写前的版本。", ko: "의견대로 다시 쓰지 못했습니다. 크레딧은 돌려드렸습니다. 아래는 고치기 전 버전입니다." };
   return { zh: "这次没有写成，积分已退回，可以重新生成。", ko: "이번에는 완성하지 못했습니다. 크레딧은 돌려드렸으니 다시 만들 수 있습니다." };

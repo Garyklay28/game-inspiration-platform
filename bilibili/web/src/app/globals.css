@@ -616,6 +616,31 @@ p.job__status { margin: 26px 0 18px; }
 .doc__script li { display: grid; grid-template-columns: 110px 90px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; }
 .doc__time { font-size: var(--small); color: var(--faint); }
 
+.look { display: grid; gap: 20px; margin-top: clamp(28px, 3vw, 44px); padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; text-transform: none; overflow-wrap: anywhere; }
+.look, .look ul, .look ol { grid-template-columns: minmax(0, 1fr); }  /* 긴 질문이 휴대폰에서 칸을 밀어내지 않게 */
+.look__title { font-size: 18px; font-weight: 500; }
+.look__dir { display: grid; gap: 4px; font-size: 13px; color: var(--faint); }
+.look__dir b { font-size: 16px; font-weight: 500; line-height: 1.6; color: var(--text); }
+.look__nums { display: flex; flex-wrap: wrap; gap: 10px 30px; list-style: none; font-size: 13px; color: var(--dim); }
+.look__nums b { margin-right: 7px; font-size: 24px; font-weight: 500; color: var(--glow); font-variant-numeric: tabular-nums; }
+.look__note { padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--pink); }
+.look__note ul { display: grid; gap: 12px; margin-top: 12px; list-style: none; font-size: 15px; line-height: 1.7; color: var(--text); }
+.look__note b, .look__more b { font-weight: 500; }
+.look__note p { color: var(--dim); font-size: 14px; }
+.look__alts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--text); }
+.look__more { font-size: 14px; line-height: 1.7; color: var(--dim); }
+.look__more summary { cursor: pointer; color: var(--text); }
+.look__more summary:hover { color: var(--pink); }
+.look__more ol, .look__more ul { display: grid; gap: 8px; margin-top: 10px; list-style: none; }
+.look__more ol { gap: 20px; margin-top: 16px; }
+.look__more ol ul { padding-left: 14px; border-left: 1px solid var(--line); }
+.look__more ol b { color: var(--text); }
+.look__more a { color: var(--glow); }
+.look__more a:hover { color: var(--pink); }
+.look__more small { color: var(--faint); }
+.look__words { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.look__words .tag { white-space: normal; }
+
 .jobs { margin-top: 14px; border-top: 1px solid var(--line); list-style: none; }
 .jobs a { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 13px; text-transform: none; }
 .jobs a > span { color: var(--faint); }
