@@ -1,8 +1,10 @@
 import { getServerSupabase } from "./supabase";
 import {
+  MOCK_PAYMENT_LOG,
   MOCK_USAGE_LOG,
   PRICING_TIERS,
   mockServiceState,
+  type PaymentLogEntry,
   type PricingTier,
   type UsageLogEntry,
 } from "./mock-data";
@@ -97,4 +99,67 @@ export async function setServiceStopped(stopped: boolean): Promise<boolean> {
 
 export function isUsingRealDb(): boolean {
   return getServerSupabase() !== null;
+}
+
+// 가상(mock) 결제 기록. 12/15: 실제 PG 가맹점 키 발급 전까지 "수익화 검증"을 위해
+// 결제 버튼을 누르면 성공한 것으로 치고 기록만 남긴다. provider_ref 를
+// VIRTUAL-로 시작하게 해서 실거래와 구분한다 (supabase/credit_schema.sql 참고).
+export async function recordVirtualPayment(
+  tier: PricingTier,
+): Promise<PaymentLogEntry> {
+  const entry: PaymentLogEntry = {
+    id: `p${Date.now()}`,
+    tierId: tier.id,
+    tierName: tier.name,
+    provider: "google_pay_link", // 12/4 회의 1순위(국제용) 기준 가상 결제
+    amountKrw: tier.priceKrw ?? 0,
+    creditsGranted: tier.credits,
+    providerRef: `VIRTUAL-${Date.now().toString(36).toUpperCase()}`,
+    status: "succeeded",
+    createdAt: new Date().toISOString(),
+  };
+
+  const sb = getServerSupabase();
+  if (!sb) {
+    MOCK_PAYMENT_LOG.unshift(entry);
+    return entry;
+  }
+
+  const { error } = await sb.from("payments").insert({
+    provider: entry.provider,
+    amount_krw: entry.amountKrw,
+    credits_granted: entry.creditsGranted,
+    provider_ref: entry.providerRef,
+    status: entry.status,
+  });
+  if (error) {
+    // 실 DB 쓰기 실패해도 데모가 끊기지 않게 메모리에는 남긴다.
+    MOCK_PAYMENT_LOG.unshift(entry);
+  }
+  return entry;
+}
+
+export async function getPaymentLog(): Promise<PaymentLogEntry[]> {
+  const sb = getServerSupabase();
+  if (!sb) return MOCK_PAYMENT_LOG;
+
+  const { data, error } = await sb
+    .from("payments")
+    .select("id, provider, amount_krw, credits_granted, provider_ref, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error || !data) return MOCK_PAYMENT_LOG;
+
+  return data.map((row) => ({
+    id: String(row.id),
+    tierId: "plus", // 실 DB 스키마에 tier_id 컬럼이 없어 표시용 기본값(추후 스키마 보강)
+    tierName: "-",
+    provider: row.provider,
+    amountKrw: row.amount_krw,
+    creditsGranted: row.credits_granted,
+    providerRef: row.provider_ref ?? "",
+    status: row.status,
+    createdAt: row.created_at,
+  }));
 }

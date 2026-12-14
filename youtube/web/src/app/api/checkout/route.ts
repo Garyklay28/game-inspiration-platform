@@ -1,24 +1,32 @@
 import { NextResponse } from "next/server";
+import { getPricingTiers, recordVirtualPayment } from "@/lib/db";
 
-// 목(mock) 체크아웃. 실제 카드결제·토큰 발급은 여기서 하지 않는다.
-// (Claude는 실제 결제 수단을 입력/실행하지 않음 — 이 라우트는 UI 흐름만 보여주는 자리표시자.)
+// 가상(mock) 체크아웃 (12/15, 수익화 검증 요청 반영). 실제 카드결제·PG 가맹점
+// 연동은 여기서 하지 않는다 — Claude는 실제 결제 수단을 입력/실행하지 않는다.
+// 이 라우트는 "결제가 성공했다면" 크레딧이 지급되는 흐름만 가상으로 재현해서
+// recordVirtualPayment() 로 기록을 남긴다(provider_ref가 VIRTUAL-로 시작 → 실거래 아님).
 //
-// 실제 연동 시 해야 할 일 (12/4 회의 기준):
+// 실제 연동 시 해야 할 일 (12/4 회의 기준, 이 함수를 대체):
 // - 구글 결제 링크(국제) 생성 API 연동
 // - 중국향: 알리페이/위챗페이 가맹점 키 발급 후 연동
 // - 국내: 카카오페이 가맹점 키 발급 후 연동
-// - 결제 성공 웹훅 → credit_usage_log / credit_balances 테이블 갱신 (supabase/credit_schema.sql)
+// - 결제 성공 웹훅 → payments / credit_balances 테이블 갱신 (supabase/credit_schema.sql)
 export async function POST(req: Request) {
   const form = await req.formData();
-  const tier = form.get("tier");
+  const tierId = String(form.get("tier") ?? "");
 
-  return NextResponse.json(
-    {
-      status: "not_configured",
-      tier,
-      message:
-        "결제 수단이 아직 연동되지 않았습니다. 실제 카드 정보나 결제는 처리하지 않습니다.",
-    },
-    { status: 501 },
-  );
+  const tiers = await getPricingTiers();
+  const tier = tiers.find((t) => t.id === tierId);
+  if (!tier) {
+    return NextResponse.json({ status: "invalid_tier", tierId }, { status: 400 });
+  }
+
+  const payment = await recordVirtualPayment(tier);
+
+  const url = new URL("/youtube/checkout/success", req.url);
+  url.searchParams.set("tier", tier.name);
+  url.searchParams.set("credits", String(payment.creditsGranted));
+  url.searchParams.set("amount", String(payment.amountKrw));
+  url.searchParams.set("ref", payment.providerRef);
+  return NextResponse.redirect(url, { status: 303 });
 }

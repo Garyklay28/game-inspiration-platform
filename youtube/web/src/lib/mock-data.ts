@@ -21,6 +21,22 @@ export type PricingTier = {
   perks: string[];
 };
 
+// 가상(mock) 결제 기록. 12/15 수익화 검증 요청 — 실제 PG 가맹점 키 발급 전까지는
+// 이 테이블로 "결제 결과"를 대신 보여준다. supabase/credit_schema.sql 의 payments
+// 테이블과 같은 모양(provider/amount_krw/credits_granted/status)을 쓰되, provider_ref 를
+// "VIRTUAL-"로 시작하게 해서 실제 PG 거래가 아님을 데이터에도 남긴다.
+export type PaymentLogEntry = {
+  id: string;
+  tierId: PricingTier["id"];
+  tierName: string;
+  provider: "google_pay_link" | "alipay" | "wechat_pay" | "kakao_pay";
+  amountKrw: number;
+  creditsGranted: number;
+  providerRef: string; // VIRTUAL-xxxxxx
+  status: "succeeded" | "failed";
+  createdAt: string; // ISO
+};
+
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: "free",
@@ -49,6 +65,33 @@ export const MOCK_USAGE_LOG: UsageLogEntry[] = [
   { id: "u1", userId: "demo-1", userName: "장유림", action: "영상 편집", creditsUsed: 20, createdAt: "2026-12-08T03:10:00Z" },
   { id: "u2", userId: "demo-1", userName: "장유림", action: "썸네일 생성", creditsUsed: 5, createdAt: "2026-12-08T03:12:00Z" },
   { id: "u3", userId: "demo-2", userName: "테스트 계정", action: "대본 생성", creditsUsed: 3, createdAt: "2026-12-07T10:00:00Z" },
+];
+
+// 가상 결제 로그. 서버 재시작하면 날아가는 인메모리 배열(mockServiceState와 동일한
+// 한계) — /api/checkout 이 호출될 때마다 push 된다. 처음엔 데모용 시드 2건만 있다.
+export const MOCK_PAYMENT_LOG: PaymentLogEntry[] = [
+  {
+    id: "p1",
+    tierId: "plus",
+    tierName: "Plus",
+    provider: "google_pay_link",
+    amountKrw: 9900,
+    creditsGranted: 300,
+    providerRef: "VIRTUAL-SEED-0001",
+    status: "succeeded",
+    createdAt: "2026-12-10T02:00:00Z",
+  },
+  {
+    id: "p2",
+    tierId: "pro",
+    tierName: "Pro",
+    provider: "google_pay_link",
+    amountKrw: 29900,
+    creditsGranted: 1200,
+    providerRef: "VIRTUAL-SEED-0002",
+    status: "succeeded",
+    createdAt: "2026-12-12T09:30:00Z",
+  },
 ];
 
 // 서버 재시작하면 날아가는 인메모리 상태. 실제로는 Supabase service_status 테이블로.
