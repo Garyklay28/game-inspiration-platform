@@ -91,8 +91,8 @@ function Working({ film, offline, again }: { film: Film; offline: boolean; again
           <T zh="正在排队。片子一条一条做，前面的做完就轮到你。" ko="대기 중입니다. 한 편씩 만들며, 앞의 영상이 끝나면 시작합니다." />
         ) : (
           <T
-            zh={`一般需要 ${again ? "10～15" : "15～20"} 分钟。可以关掉页面，做好之后从账户页回来看。`}
-            ko={`보통 ${again ? "10~15" : "15~20"}분 걸립니다. 화면을 닫아도 되고, 나중에 계정 화면에서 다시 볼 수 있습니다.`}
+            zh={`一般需要 ${again ? "10～15" : "15～25"} 分钟。可以关掉页面，做好之后从账户页回来看。`}
+            ko={`보통 ${again ? "10~15" : "15~25"}분 걸립니다. 화면을 닫아도 되고, 나중에 계정 화면에서 다시 볼 수 있습니다.`}
           />
         )}
       </p>
@@ -212,7 +212,7 @@ function Result({ film, title }: { film: Film; title: string }) {
         </button>
         <details className="film__sources">
           <summary>
-            <T zh={`画面来自 ${r.sources.length} 个网页`} ko={`그림을 가져온 페이지 ${r.sources.length}개`} />
+            <T zh={`画面来自 ${r.sources.length} 个网页和录像`} ko={`화면을 가져온 페이지와 영상 ${r.sources.length}개`} />
           </summary>
           <ul>
             {r.sources.map((s) => (
@@ -352,7 +352,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
               <ol className="film__does">
                 <li>
                   <b><T zh="找画面" ko="그림" /></b>
-                  <T zh="按分镜逐个找官方图片和维基、攻略站的截图，记下出处" ko="콘티의 컷마다 공식 이미지와 위키·공략 사이트의 스크린샷을 찾고 출처를 적습니다" />
+                  <T zh="按分镜找官方图片、攻略截图，再从标明可以转用的游戏录像里各截几秒，记下出处" ko="콘티의 컷마다 공식 이미지·공략 스크린샷을 찾고, 재사용을 허용한 게임 녹화에서 몇 초씩 잘라 씁니다. 출처도 적습니다" />
                 </li>
                 <li>
                   <b><T zh="配音" ko="목소리" /></b>
@@ -360,7 +360,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
                 </li>
                 <li>
                   <b><T zh="动效" ko="움직임" /></b>
-                  <T zh="给图片加镜头运动、转场和信息卡片，避免像幻灯片" ko="그림에 카메라 움직임·전환·정보 카드를 넣어 슬라이드처럼 보이지 않게 합니다" />
+                  <T zh="录像和图片穿插，图片加镜头运动，再配上转场和信息卡片" ko="녹화와 그림을 번갈아 쓰고, 그림에는 카메라 움직임을, 사이에는 전환과 정보 카드를 넣습니다" />
                 </li>
                 <li>
                   <b><T zh="合成" ko="합치기" /></b>
@@ -368,7 +368,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
                 </li>
               </ol>
               <p className="make__note">
-                <T zh="不用录像。没做成的话，积分自动退回。" ko="녹화 영상은 필요 없습니다. 완성하지 못하면 크레딧은 자동으로 돌려드립니다." />
+                <T zh="不用自己录。没做成的话，积分自动退回。" ko="직접 녹화하지 않아도 됩니다. 완성하지 못하면 크레딧은 자동으로 돌려드립니다." />
               </p>
             </section>
             <section className="film__side">

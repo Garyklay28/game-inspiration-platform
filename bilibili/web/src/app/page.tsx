@@ -3,6 +3,7 @@ import { Boot } from "@/components/Boot";
 import { Decode } from "@/components/Decode";
 import { Faq } from "@/components/Faq";
 import { Loader } from "@/components/Loader";
+import { Sample } from "@/components/Sample";
 import { Shots } from "@/components/Shots";
 import { T } from "@/components/T";
 import { bigNumber } from "@/lib/site";
@@ -163,7 +164,24 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 3. 오늘 맛보기 */}
+      {/* 3. 실제로 만든 영상 + 구간별 해부 */}
+      <section className="ex" id="sample">
+        <div className="ex__head">
+          <p className="ex__label">
+            / <T zh="样片和案例分析" ko="샘플 영상과 사례 분석" />
+          </p>
+          <Decode as="h2" className="ex__word" text="FILM" stagger={0.06} />
+          <p className="ex__note">
+            <T
+              zh="用一份 GTA6 策划案做出来的真实成片，含剧情剧透。策划案、分镜、配音、字幕、信息卡和剪辑由程序自动完成；这是开发时的测试片，录像片段是手动挑选的。"
+              ko="GTA6 기획안 하나로 실제로 만든 영상입니다(스포일러 있음). 기획안·콘티·음성·자막·정보 카드·편집은 프로그램이 자동으로 했고, 개발 중 시험 영상이라 녹화 조각은 손으로 골랐습니다."
+            />
+          </p>
+        </div>
+        <Sample />
+      </section>
+
+      {/* 4. 오늘 맛보기 */}
       <section className="today">
         <div className="today__head">
           <Decode as="h2" className="today__title" text="TODAY" stagger={0.06} />
@@ -214,7 +232,7 @@ export default async function Home() {
         </Link>
       </section>
 
-      {/* 4. 인기 영상 해부 예시 (과거 실제 실행 결과) */}
+      {/* 5. 인기 영상 해부 예시 (과거 실제 실행 결과) */}
       <section className="ex" id="dissect">
         <div className="ex__head">
           <p className="ex__label">
@@ -296,7 +314,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 5. 콘티 미리보기 예시 (과거 실제 실행 결과) */}
+      {/* 6. 콘티 미리보기 예시 (과거 실제 실행 결과) */}
       <section className="ex" id="preview">
         <div className="ex__head">
           <p className="ex__label">
@@ -324,7 +342,7 @@ export default async function Home() {
         <Shots shots={sb.shots} />
       </section>
 
-      {/* 6. 자주 묻는 질문 */}
+      {/* 7. 자주 묻는 질문 */}
       <section className="faq" id="faq">
         <Decode as="h2" className="faq__title" text="FAQ" stagger={0.08} />
         <Faq items={FAQ} />

@@ -267,6 +267,26 @@ q { quotes: "“" "”"; }
 .dis__hook { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 22px; }
 .dis__hook q, .sbd__hook q { font-size: clamp(14px, 1.2vw, 18px); line-height: 1.6; text-transform: none; }
 
+/* 실제로 만든 영상 */
+.smp { margin-top: clamp(36px, 4vw, 60px); }
+.smp__top { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 4vw; align-items: center; }
+.smp__video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid rgba(120, 200, 255, .4); background: #04111b; }
+.smp__facts { margin-top: 22px; }
+.smp__facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.smp__facts dt { font-size: var(--small); letter-spacing: .04em; color: var(--dim); }
+.smp__facts dd { font-weight: 700; font-size: clamp(16px, 1.5vw, 22px); }
+.smp__facts small { margin-left: 6px; font-weight: 400; font-size: var(--small); color: var(--dim); }
+.smp__h { margin-top: clamp(30px, 3vw, 44px); font-size: var(--small); letter-spacing: .06em; color: var(--dim); }
+.segs.smp__segs li { display: block; padding: 0; }
+.smp__segs button { display: grid; grid-template-columns: 26px auto 1fr; gap: 4px 10px; align-items: baseline; width: 100%; padding: 14px 0; text-align: left; }
+.smp__segs button:hover .segs__role, .smp__segs .is-now .segs__role { color: var(--pink); }
+.smp__segs button:focus-visible { outline: 1px dashed var(--pink); outline-offset: 2px; }
+.smp__what { grid-column: 2 / -1; font-size: clamp(13px, 1vw, 15px); line-height: 1.7; color: var(--dim); text-transform: none; }
+.smp__what small { display: block; font-size: var(--small); color: var(--faint); }
+.smp__credits { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.9; color: var(--faint); text-transform: none; }
+.smp__credits a { color: var(--dim); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.smp__credits a:hover { color: var(--pink); }
+
 /* 시간 띠: 구간 길이에 비례, 2px 바탕색 간격, 시작 훅만 분홍 */
 .tl { display: flex; gap: 2px; height: 26px; margin-top: 22px; }
 .tl i { position: relative; flex-basis: 0; min-width: 10px; background: rgba(92, 200, 255, .55); display: grid; place-items: center; }
@@ -666,7 +686,7 @@ p.job__status { margin: 26px 0 18px; }
   .rank__bar { grid-column: 2 / -1; grid-row: 2; }
   .ex__head { grid-template-columns: 1fr; }
   .ex__word { font-size: 19vw; }
-  .segs { grid-template-columns: 1fr; }
+  .segs, .smp__top { grid-template-columns: 1fr; }
   .tips__grid { grid-template-columns: 1fr 1fr; }
   .tip:nth-child(3) { border-left: 0; padding-left: 0; }
   .tip { padding-bottom: 18px; }
