@@ -91,7 +91,7 @@ export default async function AccountPage() {
               </li>
             ))}
           </ul>
-          <Link className="auth__go acct__new" href="/plan">
+          <Link className="go acct__new" href="/plan">
             NEW PLAN →
           </Link>
         </div>

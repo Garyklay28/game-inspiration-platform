@@ -1,5 +1,5 @@
 // 작업(기획안 생성) 공통 타입과 문구. 상태는 supabase/002_jobs.sql 의 jobs 표와 같다.
-import type { Shot } from "./showcase";
+import type { Shot } from "./shots";
 
 export type Text = { zh: string; ko: string };
 export type Status = "queued" | "running" | "awaiting" | "done" | "stopped" | "failed" | "cancelled";

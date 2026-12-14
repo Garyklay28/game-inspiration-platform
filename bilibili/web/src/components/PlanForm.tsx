@@ -40,11 +40,11 @@ export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate 
 
   return (
     <form className="make" onSubmit={submit}>
-      <fieldset className="make__games">
-        <legend>
+      <div className="make__row" role="radiogroup" aria-labelledby="make-game">
+        <p className="make__step" id="make-game">
           01 · <T zh="选一款游戏" ko="게임 고르기" />
-        </legend>
-        <div>
+        </p>
+        <div className="make__games">
           {games.map((g) => (
             <label key={g.id} className="pick">
               <input type="radio" name="game" value={g.id} checked={game === g.id} onChange={() => setGame(g.id)} />
@@ -54,32 +54,32 @@ export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate 
               </span>
             </label>
           ))}
+          <p className="make__note">
+            <T
+              zh={`# 是 TRENDS 页的排名（数据日期 ${trendsDate}），没有编号的游戏当天没上热门。`}
+              ko={`# 는 TRENDS 화면의 순위입니다(데이터 ${trendsDate}). 번호가 없는 게임은 그날 인기 목록에 없었습니다.`}
+            />
+          </p>
         </div>
-        <p className="make__note">
-          <T 
-            zh={`# 是 TRENDS 页的排名（数据日期 ${trendsDate}），没有编号的游戏当天没上热门。`}
-            ko={`# 는 TRENDS 화면의 순위입니다(데이터 ${trendsDate}). 번호가 없는 게임은 그날 인기 목록에 없었습니다.`}
-          />
-        </p>
-      </fieldset>
+      </div>
 
-      <label className="field make__idea">
-        <span className="field__label">
-          <span>
-            02 · <T zh="想做什么方向？（可不填）" ko="어떤 방향으로 만들까요? (선택)" />
-          </span>
-          <em>
+      <div className="make__row">
+        <label className="make__step" htmlFor="make-idea">
+          02 · <T zh="想做什么方向？（可不填）" ko="어떤 방향으로 만들까요? (선택)" />
+        </label>
+        <div className="field">
+          <textarea id="make-idea" rows={3} maxLength={MAX_IDEA} value={idea} onChange={(e) => setIdea(e.target.value)} />
+          <span className="make__count">
             {idea.length}/{MAX_IDEA}
-          </em>
-        </span>
-        <textarea rows={3} maxLength={MAX_IDEA} value={idea} onChange={(e) => setIdea(e.target.value)} />
-        <span className="make__note">
-          <T
-            zh="写了就只按这个方向查资料、写策划案，不会换成别的题目。查不到资料会停下，积分全部退回。例：新手怎么配队，1 分钟左右。请不要写个人信息。"
-            ko="적으면 그 방향으로만 자료를 찾고 기획안을 씁니다. 다른 주제로 바꾸지 않고, 자료가 없으면 멈추고 크레딧을 모두 돌려드립니다. 예: 초보자 파티 짜기, 1분 정도. 개인정보는 적지 마세요."
-          />
-        </span>
-      </label>
+          </span>
+          <p className="make__note">
+            <T
+              zh="写了就只按这个方向查资料、写策划案，不会换成别的题目。查不到资料会停下，积分全部退回。例：新手怎么配队，1 分钟左右。请不要写个人信息。"
+              ko="적으면 그 방향으로만 자료를 찾고 기획안을 씁니다. 다른 주제로 바꾸지 않고, 자료가 없으면 멈추고 크레딧을 모두 돌려드립니다. 예: 초보자 파티 짜기, 1분 정도. 개인정보는 적지 마세요."
+            />
+          </p>
+        </div>
+      </div>
 
       {msg && (
         <p className="auth__msg auth__msg--err" role="alert">
@@ -88,7 +88,7 @@ export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate 
       )}
 
       <div className="make__go">
-        <button className="auth__go" type="submit" disabled={busy || short}>
+        <button className="go" type="submit" disabled={busy || short}>
           {busy ? "…" : "GENERATE →"}
         </button>
         <p className="make__note">

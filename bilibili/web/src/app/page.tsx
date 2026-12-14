@@ -1,13 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Boot } from "@/components/Boot";
 import { Decode } from "@/components/Decode";
 import { Faq } from "@/components/Faq";
 import { Loader } from "@/components/Loader";
 import { Sample } from "@/components/Sample";
-import { Shots } from "@/components/Shots";
 import { T } from "@/components/T";
-import { bigNumber } from "@/lib/site";
-import { mmss, showcase } from "@/lib/showcase";
 import { dataDate, getTrends, hotVideos } from "@/lib/trends";
 
 const STEPS = [
@@ -67,6 +65,21 @@ const FAQ = [
   },
 ];
 
+/** 구간 머리: 왼쪽 큰 영어 낱말, 오른쪽 기준선에 제목과 설명 */
+function Head({ word, title, children }: { word: string; title?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="head">
+      <Decode as="h2" className="word" text={word} stagger={0.05} />
+      {title && (
+        <div className="head__side">
+          <h3 className="title">{title}</h3>
+          <p className="note">{children}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const revalidate = 600; // 초
 
 export default async function Home() {
@@ -75,8 +88,6 @@ export default async function Home() {
   const max = Math.max(...trends.games.map((g) => g.score), 1);
   const vids = hotVideos(12, trends);
   const first = trends.games[0];
-  const { dissect: dx, storyboard: sb } = showcase;
-  const segTotal = dx.segments[dx.segments.length - 1]?.end || dx.video.duration_sec;
 
   // 터미널에 칠 줄: 오늘 데이터 그대로
   const bootZh = [
@@ -101,56 +112,58 @@ export default async function Home() {
         <div className="hero__crt" aria-hidden="true" />
         <div className="hero__shade" aria-hidden="true" />
         <div className="grain" aria-hidden="true" />
-        <h1 className="hero-title">
-          <Decode as="span" className="hero-title__line" text="DECODING" stagger={0.075} waitEnter />
-          <Decode as="span" className="hero-title__line hero-title__line--pink" text="BILIBILI" stagger={0.075} waitEnter />
-        </h1>
-        <Boot zh={bootZh} ko={bootKo} />
-        <p className="hero-copy">
-          <T
-            zh={
-              <>
-                B站游戏区今天在火什么？
-                <br />
-                看热搜和排行榜，拆解爆款，
-                <br />
-                生成你下一期视频的策划案和分镜。
-              </>
-            }
-            ko={
-              <>
-                지금 B站 게임 분야에서 뜨는 것은?
-                <br />
-                인기 검색어와 랭킹을 보고 잘 된 영상을 해부해
-                <br />
-                다음 영상의 기획안과 콘티를 만들어 드립니다.
-              </>
-            }
-          />
-        </p>
-        <div className="hero-actions">
-          <Link href="/trends" className="hero-actions__go">
-            TODAY&apos;S TRENDS →
-          </Link>
-          <Link href="/plan" className="hero-actions__go">
-            MAKE A PLAN →
-          </Link>
+        <div className="hero__in">
+          <div>
+            <h1 className="hero-title">
+              <Decode as="span" className="hero-title__line" text="DECODING" stagger={0.075} waitEnter />
+              <Decode as="span" className="hero-title__line hero-title__line--pink" text="BILIBILI" stagger={0.075} waitEnter />
+            </h1>
+            <p className="hero-copy">
+              <T
+                zh={
+                  <>
+                    B站游戏区今天在火什么？
+                    <br />
+                    看热搜和排行榜，拆解爆款，
+                    <br />
+                    生成你下一期视频的策划案和分镜。
+                  </>
+                }
+                ko={
+                  <>
+                    지금 B站 게임 분야에서 뜨는 것은?
+                    <br />
+                    인기 검색어와 랭킹을 보고 잘 된 영상을 해부해
+                    <br />
+                    다음 영상의 기획안과 콘티를 만들어 드립니다.
+                  </>
+                }
+              />
+            </p>
+          </div>
+          <Boot zh={bootZh} ko={bootKo} />
+          <div className="hero-actions">
+            <Link href="/trends" className="go go--big go--blue">
+              <small>
+                <T zh="今日趋势" ko="오늘의 트렌드" />
+              </small>
+              <b>TODAY&apos;S TRENDS</b>
+              <i aria-hidden="true">→</i>
+            </Link>
+            <Link href="/plan" className="go go--big">
+              <small>
+                <T zh="生成策划案" ko="기획안 만들기" />
+              </small>
+              <b>MAKE A PLAN</b>
+              <i aria-hidden="true">→</i>
+            </Link>
+          </div>
         </div>
-        <div className="hero-rule" aria-hidden="true" />
       </section>
 
       {/* 2. 하는 일: TRENDS → PLAN → PREVIEW */}
-      <section className="how" id="how">
-        <div className="how__head">
-          <Decode as="p" className="panel__label" text="/ HOW IT WORKS" />
-          <div className="panel__bar">
-            <span className="slashes" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </div>
-        </div>
+      <section className="sec" id="how">
+        <Head word="HOW IT WORKS" />
         <div className="how__grid">
           {STEPS.map((s, i) => (
             <article className="step" key={s.word} data-reveal>
@@ -165,30 +178,21 @@ export default async function Home() {
       </section>
 
       {/* 3. 실제로 만든 영상 + 구간별 해부 */}
-      <section className="ex" id="sample">
-        <div className="ex__head">
-          <p className="ex__label">
-            / <T zh="样片和案例分析" ko="샘플 영상과 사례 분석" />
-          </p>
-          <Decode as="h2" className="ex__word" text="FILM" stagger={0.06} />
-          <p className="ex__note">
-            <T
-              zh="用一份 GTA6 策划案做出来的真实成片，含剧情剧透。策划案、分镜、配音、字幕、信息卡和剪辑由程序自动完成；这是开发时的测试片，录像片段是手动挑选的。"
-              ko="GTA6 기획안 하나로 실제로 만든 영상입니다(스포일러 있음). 기획안·콘티·음성·자막·정보 카드·편집은 프로그램이 자동으로 했고, 개발 중 시험 영상이라 녹화 조각은 손으로 골랐습니다."
-            />
-          </p>
-        </div>
+      <section className="sec" id="sample">
+        <Head word="FILM" title={<T zh="样片和案例分析" ko="샘플 영상과 사례 분석" />}>
+          <T
+            zh="用一份 GTA6 策划案做出来的真实成片，含剧情剧透。策划案、分镜、配音、字幕、信息卡和剪辑由程序自动完成；这是开发时的测试片，录像片段是手动挑选的。"
+            ko="GTA6 기획안 하나로 실제로 만든 영상입니다(스포일러 있음). 기획안·콘티·음성·자막·정보 카드·편집은 프로그램이 자동으로 했고, 개발 중 시험 영상이라 녹화 조각은 손으로 골랐습니다."
+          />
+        </Head>
         <Sample />
       </section>
 
       {/* 4. 오늘 맛보기 */}
-      <section className="today">
-        <div className="today__head">
-          <Decode as="h2" className="today__title" text="TODAY" stagger={0.06} />
-          <p className="today__meta">
-            <T zh={`数据日期 ${dataDate(trends)} · B站游戏区`} ko={`데이터 날짜 ${dataDate(trends)} · B站 게임 분야`} />
-          </p>
-        </div>
+      <section className="sec" id="today">
+        <Head word="TODAY" title={<T zh="今日趋势" ko="오늘의 트렌드" />}>
+          <T zh={`数据日期 ${dataDate(trends)} · B站游戏区`} ko={`데이터 날짜 ${dataDate(trends)} · B站 게임 분야`} />
+        </Head>
 
         <div className="marquee" aria-label="HOT GAME VIDEOS">
           <div className="marquee__strip">
@@ -227,124 +231,16 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        <Link href="/trends" className="today__more">
-          <T zh="查看全部趋势 →" ko="전체 트렌드 보기 →" />
-        </Link>
+        <p className="today__more">
+          <Link href="/trends" className="go go--blue">
+            <T zh="查看全部趋势 →" ko="전체 트렌드 보기 →" />
+          </Link>
+        </p>
       </section>
 
-      {/* 5. 인기 영상 해부 예시 (과거 실제 실행 결과) */}
-      <section className="ex" id="dissect">
-        <div className="ex__head">
-          <p className="ex__label">
-            / <T zh="爆款拆解示例" ko="인기 영상 해부 예시" />
-          </p>
-          <Decode as="h2" className="ex__word" text="DISSECT" stagger={0.06} />
-          <p className="ex__note">
-            <T
-              zh={`真实运行结果：${dx.fetched_at.slice(0, 10)} 抓取${dx.game_zh}近 14 天的热门视频 ${dx.videos_dissected} 条，AI 逐段拆解开场、结构和节奏。下面是其中一条。`}
-              ko={`실제 실행 결과: ${dx.fetched_at.slice(0, 10)} 원신 최근 14일 인기 영상 ${dx.videos_dissected}개를 모아 AI 가 시작·구성·리듬을 구간별로 해부했습니다. 아래는 그중 한 편입니다(내용은 AI 원문, 중국어).`}
-            />
-          </p>
-        </div>
-
-        <div className="dis" data-reveal>
-          <a className="dis__video" href={`https://www.bilibili.com/video/${dx.video.bvid}`} target="_blank" rel="noopener noreferrer">
-            <span className="dis__kind">{dx.video.video_kind}</span>
-            <span className="dis__title">{dx.video.title}</span>
-            <span className="dis__meta">
-              <span>@{dx.video.author}</span>
-              <span>
-                ▶ <T zh={bigNumber(dx.video.view, "zh")} ko={bigNumber(dx.video.view, "ko")} />
-              </span>
-              <span>{mmss(dx.video.duration_sec)}</span>
-              <span>
-                <T zh="互动率" ko="반응률" /> {dx.video.engagement_rate_pct}%
-              </span>
-              <span className="v__go">↗</span>
-            </span>
-          </a>
-
-          <div className="dis__hook">
-            <span className="tag tag--pink">
-              <T zh="开场钩子" ko="시작 훅" /> · {dx.hook.type} · {dx.hook.start}–{dx.hook.end}s
-            </span>
-            <q>{dx.hook.quote_zh}</q>
-          </div>
-
-          <div className="tl" aria-hidden="true">
-            {dx.segments.map((s, i) => (
-              <i key={i} className={i === 0 ? "is-hook" : ""} style={{ flexGrow: Math.max(1, s.end - s.start) }}>
-                <b>{i + 1}</b>
-              </i>
-            ))}
-          </div>
-          <div className="tl__axis" aria-hidden="true">
-            <span>00:00</span>
-            <span>{mmss(segTotal)}</span>
-          </div>
-
-          <ol className="segs">
-            {dx.segments.map((s, i) => (
-              <li key={i}>
-                <span className="segs__n">{i + 1}</span>
-                <span className="segs__t">
-                  {mmss(s.start)}–{mmss(s.end)}
-                </span>
-                <span className="segs__role">{s.role}</span>
-                <p>{s.what_zh}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="tips" data-reveal>
-          <p className="tips__label">
-            <T zh={`从 ${dx.videos_dissected} 条热门归纳的做法`} ko={`인기 영상 ${dx.videos_dissected}개에서 뽑은 방법`} />
-          </p>
-          <div className="tips__grid">
-            {dx.tips.map((t, i) => (
-              <div className="tip" key={i}>
-                <span className="tip__topic">
-                  0{i + 1} · {t.topic}
-                </span>
-                <p>{t.tip_zh}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. 콘티 미리보기 예시 (과거 실제 실행 결과) */}
-      <section className="ex" id="preview">
-        <div className="ex__head">
-          <p className="ex__label">
-            / <T zh="分镜预览示例" ko="콘티 미리보기 예시" />
-          </p>
-          <Decode as="h2" className="ex__word" text="PREVIEW" stagger={0.06} />
-          <p className="ex__note">
-            <T
-              zh={`真实运行结果：${sb.plan_id.slice(5, 13).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3")} 为${sb.game_zh}生成的策划案草稿，共 ${sb.shots.length} 个镜头、${sb.duration_sec} 秒。每个镜头写清时间、画面、台词、字幕和素材来源。`}
-              ko={`실제 실행 결과: ${sb.plan_id.slice(5, 13).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3")} 원신으로 만든 기획안 초안, 컷 ${sb.shots.length}개·${sb.duration_sec}초입니다. 컷마다 시간·화면·대사·자막·소재 출처가 적혀 있습니다(내용은 AI 원문, 중국어).`}
-            />
-          </p>
-        </div>
-
-        <div className="sbd" data-reveal>
-          <p className="sbd__title">{sb.title}</p>
-          <p className="sbd__hook">
-            <span className="tag tag--pink">
-              <T zh="开场钩子" ko="시작 훅" /> · {sb.hook.type}
-            </span>
-            <q>{sb.hook.line_zh}</q>
-          </p>
-        </div>
-
-        <Shots shots={sb.shots} />
-      </section>
-
-      {/* 7. 자주 묻는 질문 */}
-      <section className="faq" id="faq">
-        <Decode as="h2" className="faq__title" text="FAQ" stagger={0.08} />
+      {/* 5. 자주 묻는 질문 */}
+      <section className="sec sec--split" id="faq">
+        <Decode as="h2" className="word" text="FAQ" stagger={0.08} />
         <Faq items={FAQ} />
       </section>
     </main>

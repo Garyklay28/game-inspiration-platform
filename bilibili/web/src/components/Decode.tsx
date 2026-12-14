@@ -3,6 +3,9 @@
 import { createElement, useEffect, useRef } from "react";
 import { onEnter } from "@/lib/enter";
 
+/** 글자마다 다른 왼쪽 여백(글자 크기에 대한 비율, Sometype Mono 700 실측). 큰 글자의 왼쪽 끝을 본문과 맞출 때 쓴다 */
+const BEARING: Record<string, number> = { A: 0.014, B: 0.076, D: 0.072, F: 0.098, H: 0.065, L: 0.098, P: 0.079, T: 0.03 };
+
 /**
  * 메인 사이트의 0/1 해독 효과: 글자가 0·1 로 몇 번 바뀐 뒤 원래 글자로 나타난다.
  * 화면에 들어올 때 한 번 실행한다. 움직임 줄이기 설정이면 바로 보여 준다.
@@ -82,7 +85,7 @@ export function Decode({
   const words = text.split(/(\s+)/);
   return createElement(
     as,
-    { ref, className, "data-decode": "", "aria-label": text },
+    { ref, className, "data-decode": "", "aria-label": text, style: { "--lsb": BEARING[text[0]] ?? 0 } },
     words.map((w, wi) =>
       /^\s+$/.test(w) ? (
         <span key={wi} className="c" data-ch=" " aria-hidden="true">

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cleanPlan, type Plan } from "@/lib/jobs";
-import { mmss } from "@/lib/showcase";
+import { mmss } from "@/lib/shots";
 import { Shots } from "./Shots";
 import { T } from "./T";
 

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import raw from "@/data/sample.json";
-import { mmss } from "@/lib/showcase";
+import { mmss } from "@/lib/shots";
 import { T } from "./T";
 
 // 실제로 만든 영상과 그 영상의 실측값(컷·카드·출처). 구간을 누르면 그 자리부터 튼다.
@@ -34,7 +34,7 @@ export function Sample() {
           onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
         />
         <div className="smp__side">
-          <p className="sbd__title">{raw.title}</p>
+          <p className="title">{raw.title}</p>
           <dl className="smp__facts">
             <div>
               <dt>
@@ -71,9 +71,9 @@ export function Sample() {
         </div>
       </div>
 
-      <p className="smp__h">
+      <h3 className="smp__h">
         <T zh="案例拆解 · 点一段就从那里播放" ko="구간별 해부 · 누르면 그 자리부터 재생" />
-      </p>
+      </h3>
       <div className="tl" aria-hidden="true">
         {raw.parts.map((p, i) => (
           <i key={i} className={i === 0 ? "is-hook" : ""} style={{ flexGrow: p.end - p.start }}>
@@ -90,11 +90,11 @@ export function Sample() {
           <li key={i} className={i === at ? "is-now" : ""}>
             <button type="button" onClick={() => go(p.start)} aria-current={i === at}>
               <span className="segs__n">{i + 1}</span>
-              <span className="segs__t">
-                {mmss(p.start)}–{mmss(p.end)}
-              </span>
               <span className="segs__role">
                 <T zh={p.zh} ko={p.ko} />
+              </span>
+              <span className="segs__t">
+                {mmss(p.start)}–{mmss(p.end)}
               </span>
               <span className="smp__what">
                 <T zh={p.what_zh} ko={p.what_ko} />

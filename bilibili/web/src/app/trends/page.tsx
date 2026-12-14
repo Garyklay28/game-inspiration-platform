@@ -94,7 +94,7 @@ function Videos({ videos }: { videos: Video[] }) {
 
 function Make({ g }: { g: Game }) {
   return (
-    <Link href={`/plan?game=${g.id}`} className="make-link">
+    <Link href={`/plan?game=${g.id}`} className="go go--line">
       <T zh="用这款游戏生成策划案 →" ko="이 게임으로 기획안 만들기 →" />
     </Link>
   );

@@ -1,7 +1,7 @@
-import { mmss, type Shot } from "@/lib/showcase";
+import { mmss, type Shot } from "@/lib/shots";
 import { T } from "./T";
 
-/** 콘티: 컷 카드를 옆으로 넘긴다 (홈 예시와 생성 결과가 같이 쓴다) */
+/** 콘티: 컷 카드를 옆으로 넘긴다 */
 export function Shots({ shots }: { shots: Shot[] }) {
   return (
     <>
