@@ -59,9 +59,14 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
   const [comment, setComment] = useState("");
   return (
     <section className="judge" aria-label="Review">
+      {r.kept_previous && (
+        <p className="judge__note">
+          <T zh="这次打回没有改出新内容，下面还是上一稿。" ko="이번에는 새로 고친 내용이 없어, 아래는 지난 원고 그대로입니다." />
+        </p>
+      )}
       <p className="judge__ask">
         {!r.can_approve ? (
-          <T zh="这份没有通过检查，不能批准。可以打回重写，或放弃并退回积分。" ko="이 원고는 검사를 통과하지 못해 승인할 수 없습니다. 돌려보내거나, 포기하고 크레딧을 돌려받을 수 있습니다." />
+          <T zh="这份没有通过机器检查，原因在下面。要不要用，由你决定。" ko="이 원고는 기계 검사를 통과하지 못했습니다(이유는 아래). 쓸지는 직접 결정해 주세요." />
         ) : r.passed !== false ? (
           <T zh="策划案写好了，由你决定。" ko="기획안이 완성되었습니다. 결정해 주세요." />
         ) : weak ? (
@@ -71,11 +76,13 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
         )}
       </p>
       <div className="judge__btns">
-        {r.can_approve && (
-          <button className="auth__go" disabled={busy} onClick={() => act("approve")}>
+        <button className="auth__go" disabled={busy} onClick={() => act("approve")}>
+          {r.can_approve ? (
             <T zh={`批准，写分镜 · ${price} 积分`} ko={`승인하고 콘티 만들기 · ${price} 크레딧`} />
-          </button>
-        )}
+          ) : (
+            <T zh={`人工审核通过 · ${price} 积分`} ko={`직접 검토해 승인 · ${price} 크레딧`} />
+          )}
+        </button>
         {r.can_rewrite && (
           <button className="btn" disabled={busy} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             <T zh={`打回重写 · 还能 ${r.rewrites_left} 次`} ko={`돌려보내기 · ${r.rewrites_left}번 남음`} />
@@ -103,14 +110,18 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
           </button>
         </form>
       )}
-      {r.can_approve && (
-        <p className="judge__note">
+      <p className="judge__note">
+        {r.can_approve ? (
           <T zh="放弃的话，写策划案的积分不退。" ko="포기하면 기획안에 쓴 크레딧은 돌려드리지 않습니다." />
-        </p>
-      )}
+        ) : (
+          <T zh="通过后开始写分镜。放弃的话，写策划案的积分会退回。" ko="승인하면 콘티를 만듭니다. 포기하면 기획안에 쓴 크레딧을 돌려드립니다." />
+        )}
+      </p>
       <details className="judge__more" open={!r.can_approve || r.passed === false}>
         <summary>
-          {r.drafts > 1 ? (
+          {!r.scores.length ? (
+            <T zh={`没有通过的检查（共写 ${r.drafts} 稿，选了最好的一稿）`} ko={`통과하지 못한 검사 (원고 ${r.drafts}개 중 가장 좋은 것)`} />
+          ) : r.drafts > 1 ? (
             <T zh={`AI 评审打分（共写 ${r.drafts} 稿，选了最好的一稿）`} ko={`AI 평가 점수 (원고 ${r.drafts}개 중 가장 좋은 것)`} />
           ) : (
             <T zh="AI 评审打分" ko="AI 평가 점수" />

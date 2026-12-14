@@ -41,8 +41,9 @@ export type Research = {
 
 export type Review = {
   review_id: string;
-  passed?: boolean; // AI 评审까지 모두 통과했는가 (점수만 낮으면 false 여도 승인할 수 있다)
-  can_approve: boolean;
+  passed?: boolean; // AI 评审까지 모두 통과했는가 (점수만 낮으면 can_approve 는 true 다)
+  can_approve: boolean; // 기계 검사가 통과시켰는가. false 여도 사람은 승인할 수 있고, 放弃 하면 크레딧을 돌려준다
+  kept_previous?: boolean; // 打回 했지만 고친 내용이 없어 지난 원고를 그대로 보여 주는가
   can_rewrite: boolean;
   rewrites_left: number;
   drafts: number;

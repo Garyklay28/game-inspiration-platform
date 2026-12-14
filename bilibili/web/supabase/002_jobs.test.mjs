@@ -1,4 +1,4 @@
-// 002_jobs.sql 과 003_research.sql 을 로컬 PGlite(브라우저용 Postgres)에서 확인한다. 네트워크·실제 DB 를 쓰지 않는다.
+// 002_jobs.sql, 003_research.sql, 006_manual_approve.sql 을 로컬 PGlite(브라우저용 Postgres)에서 확인한다. 네트워크·실제 DB 를 쓰지 않는다.
 //   npm i --no-save @electric-sql/pglite && node supabase/002_jobs.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +18,8 @@ await db.exec(file("./002_jobs.sql"));
 await db.exec(file("./002_jobs.sql")); // 다시 돌려도 안전
 await db.exec(file("./003_research.sql"));
 await db.exec(file("./003_research.sql"));
+await db.exec(file("./006_manual_approve.sql"));
+await db.exec(file("./006_manual_approve.sql"));
 
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 const as = async (role, uid, fn) => {
@@ -124,12 +126,31 @@ assert.deepEqual((await job(j7)).review.research.searches, ["gym"]);
 assert.equal(await credits(b), 30);
 await as("authenticated", a, () => q("select * from jobs")).then((rows) => assert.ok(rows.every((x) => x.id !== j7)));
 
-// 검사를 통과하지 못한 원고는 批准 할 수 없고, 放弃 하면 환불. 통과한 원고를 放弃 하면 환불 없음
+// 검사를 통과하지 못한 원고를 放弃 하면 환불. 통과한 원고를 放弃 하면 환불 없음
 const j4 = await create(b);
 await finish((await claim()).run, "awaiting", { plan: {}, review: R("r4", false, false) });
-await fails(decide(b, j4, "r4", "approve"), "cannot_approve");
 await decide(b, j4, "r4", "stop");
 assert.equal(await credits(b), 30);
+
+// 검사를 통과하지 못한 원고도 사람이 批准 할 수 있다 (分镜 5 차감). 본인 것이 아니거나 예전 원고에 대한 답은 여전히 안 된다
+const c = await newUser();
+const j8 = await create(c);
+await finish((await claim()).run, "awaiting", { plan: {}, review: R("r8", false, true), cost: 0 }); // cost 0: 아래 하루 상한 계산에 끼지 않게
+await fails(decide(a, j8, "r8", "approve"), "not_found");
+await fails(decide(c, j8, "old", "approve"), "stale_review");
+await decide(c, j8, "r8", "approve");
+assert.equal(await credits(c), 15);
+await fails(decide(c, j8, "r8", "approve"), "stale_review"); // 두 번 눌러도 한 번만
+assert.equal(await credits(c), 15);
+const c8 = await claim();
+assert.equal(c8.decision.action, "approve");
+await finish(c8.run, "failed", { error: "storyboard_failed", cost: 0 }); // 分镜 을 못 쓰면 5 만 돌려주고 다시 정하게 한다
+assert.equal((await job(j8)).status, "awaiting");
+assert.equal(await credits(c), 20);
+await decide(c, j8, "r8", "approve");
+await finish((await claim()).run, "done", { plan: { shots: [1] }, cost: 0 });
+assert.equal((await job(j8)).status, "done");
+assert.equal(await credits(c), 15);
 
 // 작업 도중 Mac 이 꺼짐: 다음 claim 때 실패 처리 + 환불, 늦게 온 결과는 버린다
 const j5 = await create(b);
@@ -161,6 +182,6 @@ await db.exec(`update profiles set credits = 3 where id = '${a}'`);
 await fails(create(a), "insufficient_credits");
 assert.equal((await q("select count(*)::int as n from jobs where user_id=$1", [a]))[0].n, 1);
 await db.exec(`update profiles set credits = 15 where id = '${a}'`);
-for (const u of [a, b]) assert.equal((await q("select sum(delta)::int as s from credit_ledger where user_id=$1", [u]))[0].s, await credits(u));
+for (const u of [a, b, c]) assert.equal((await q("select sum(delta)::int as s from credit_ledger where user_id=$1", [u]))[0].s, await credits(u));
 
-console.log("002_jobs.sql + 003_research.sql: 모두 통과");
+console.log("002_jobs.sql + 003_research.sql + 006_manual_approve.sql: 모두 통과");
