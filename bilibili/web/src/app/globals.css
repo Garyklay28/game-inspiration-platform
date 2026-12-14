@@ -703,6 +703,10 @@ p.job__status { margin: 26px 0 18px; }
   .lang { gap: 6px; }
   .flag { width: 22px; height: 15px; }
   .nav__acct { padding: 5px 8px; gap: 5px; }
+  .menu__tab { width: 72px; gap: 7px; }
+}
+@media (max-width: 370px) {
+  .menu__tab { width: 40px; gap: 0; font-size: 0; } /* 아주 좁은 화면은 줄 세 개만 */
 }
 
 @media (prefers-reduced-motion: reduce) {
