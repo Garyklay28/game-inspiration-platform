@@ -1,6 +1,7 @@
 import { getServiceStopped, getUsageLog, isUsingRealDb } from "@/lib/db";
 import StopButton from "./StopButton";
 import ByokForm from "./ByokForm";
+import LogoutButton from "./LogoutButton";
 
 // Admin 페이지 — 장유림 담당, 12/4 회의에서 가장 어렵다고 짚은 부분.
 // docs/admin_page_requirements.md 의 4개 요구사항을 이 페이지가 담는다:
@@ -25,13 +26,16 @@ export default async function AdminPage() {
               : "SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY 미설정 — 목(mock) 데이터입니다."}
           </p>
         </div>
-        <span
-          className={`text-xs rounded-full px-3 py-1 ${
-            realDb ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
-          }`}
-        >
-          {realDb ? "LIVE" : "MOCK"}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-xs rounded-full px-3 py-1 ${
+              realDb ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+            }`}
+          >
+            {realDb ? "LIVE" : "MOCK"}
+          </span>
+          <LogoutButton />
+        </div>
       </header>
 
       <section className="rounded-lg border p-5">
