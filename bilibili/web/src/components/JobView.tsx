@@ -137,7 +137,8 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
 }
 
 /** 작업 하나의 화면: 진행 → 승인 → 결과. 움직이는 동안만 4초마다 다시 읽는다 */
-export function JobView({ first, seen, storyboardPrice }: { first: Job; seen: string | null; storyboardPrice: number }) {
+/** filmPrice: 자동 영상 가격. 없으면(004_films.sql 을 아직 적용하지 않았으면) 버튼을 숨긴다 */
+export function JobView({ first, seen, storyboardPrice, filmPrice }: { first: Job; seen: string | null; storyboardPrice: number; filmPrice: number | null }) {
   const [job, setJob] = useState(first);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -215,6 +216,11 @@ export function JobView({ first, seen, storyboardPrice }: { first: Job; seen: st
       {job.status === "awaiting" && job.review && <ReviewPanel job={job} price={storyboardPrice} act={act} busy={busy} />}
       {["failed", "cancelled", "stopped", "done"].includes(job.status) && (
         <p className="job__next">
+          {job.status === "done" && !!job.plan?.shots?.length && filmPrice !== null && (
+            <Link className="auth__go" href={`/plan/${job.id}/film`}>
+              <T zh="用分镜自动成片 →" ko="이 콘티로 자동 영상 만들기 →" />
+            </Link>
+          )}
           <Link className="btn" href={`/plan?game=${job.game_id}`}>
             <T zh="再生成一份 →" ko="하나 더 만들기 →" />
           </Link>

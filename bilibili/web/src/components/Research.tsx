@@ -27,7 +27,8 @@ const STATUS_KO: Record<string, string> = { 查到了: "찾음", 只查到一部
 /** 창작자의 방향을 어떻게 조사했는가: 질문별 결과, 검색어, 읽은 페이지, 못 찾은 것. 사실은 코드가 원문과 대조한 것만 온다 */
 export function Research({ data, gameId, stopped }: { data: Data; gameId: string; stopped: boolean }) {
   const open = data.questions.filter((q) => q.status !== FOUND);
-  const weak = data.questions.filter((q) => q.status === FOUND && q.sites === 1).length;
+  const weak = data.questions.filter((q) => q.status !== "没查到" && q.sites === 1);
+  const overruled = data.overruled ?? [];
   return (
     <section className="look" aria-label="Research">
       <h2 className="look__title">
@@ -60,6 +61,37 @@ export function Research({ data, gameId, stopped }: { data: Data; gameId: string
           <ul>
             {data.corrections.map((c) => (
               <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {overruled.length > 0 && (
+        <div className="look__note">
+          <T zh="资料说法不同，没有采用的（视频里不会提）" ko="자료가 엇갈려 쓰지 않은 내용 (영상에는 나오지 않음)" />
+          <ul>
+            {overruled.map((o) => (
+              <li key={o.claim_zh + o.url}>
+                {o.claim_zh} <Source url={o.url}>{host(o.url)}</Source>
+                <p>
+                  <T zh="没采用：" ko="쓰지 않은 이유: " />
+                  {o.why_zh}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {weak.length > 0 && (
+        <div className="look__note">
+          <T
+            zh="只有一个网站写到，台词会当事实讲。发布前最好在游戏里确认"
+            ko="사이트 한 곳에만 있는 내용입니다. 대사는 사실로 말하니, 올리기 전에 게임에서 확인해 보세요"
+          />
+          <ul>
+            {weak.map((q) => (
+              <li key={q.question_zh}>{q.question_zh}</li>
             ))}
           </ul>
         </div>
@@ -102,14 +134,6 @@ export function Research({ data, gameId, stopped }: { data: Data; gameId: string
           <summary>
             <T zh={`拆成 ${data.questions.length} 个问题，逐个看查到了什么`} ko={`질문 ${data.questions.length}개로 나눠 찾은 내용 보기`} />
           </summary>
-          {weak > 0 && (
-            <p className="make__note">
-              <T
-                zh={`有 ${weak} 个问题只有一个网站的说法，录制前最好自己在游戏里确认。`}
-                ko={`질문 ${weak}개는 사이트 한 곳의 내용뿐입니다. 녹화 전에 게임에서 직접 확인해 보세요.`}
-              />
-            </p>
-          )}
           <ol>
             {data.questions.map((q) => (
               <li key={q.question_zh}>

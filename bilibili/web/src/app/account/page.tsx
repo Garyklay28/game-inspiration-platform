@@ -34,12 +34,15 @@ export default async function AccountPage() {
   const claims = data?.claims;
   if (!claims) redirect("/login");
 
-  const [{ data: profile }, { data: ledger }, { data: prices }, { data: jobRows }] = await Promise.all([
+  const [{ data: profile }, { data: ledger }, { data: prices }, { data: jobRows }, { data: filmRows }] = await Promise.all([
     supabase.from("profiles").select("credits, created_at").eq("id", claims.sub).maybeSingle(),
     supabase.from("credit_ledger").select("id, delta, balance_after, reason, created_at").order("created_at", { ascending: false }).limit(30),
     supabase.from("pricing").select("kind, credits, label_zh, label_ko").order("credits", { ascending: false }),
     supabase.from("jobs").select("id, status, created_at, title:plan->titles->>0, games(zh, ko)").order("created_at", { ascending: false }).limit(20),
+    supabase.from("films").select("job_id, status").in("status", ["queued", "running", "done"]).order("created_at", { ascending: false }).limit(50),
   ]);
+  const films = new Map<string, string>(); // 기획안 → 가장 최근 영상의 상태
+  for (const f of filmRows ?? []) if (!films.has(f.job_id)) films.set(f.job_id, f.status);
   const jobs = (jobRows ?? []) as unknown as JobRow[];
   const credits = profile?.credits ?? 0;
   const rows = (ledger ?? []) as Row[];
@@ -106,14 +109,14 @@ export default async function AccountPage() {
           <ul className="jobs">
             {jobs.map((j) => (
               <li key={j.id}>
-                <Link href={`/plan/${j.id}`}>
+                <Link href={films.has(j.id) ? `/plan/${j.id}/film` : `/plan/${j.id}`}>
                   <span>{when(j.created_at)}</span>
                   <b>
                     <T zh={j.games?.zh} ko={j.games?.ko} />
                     {j.title && <small>{j.title}</small>}
                   </b>
                   <em className={"job__status job__status--" + j.status}>
-                    <T {...STATUS[j.status]} />
+                    {films.has(j.id) ? films.get(j.id) === "done" ? <T zh="成片做好了" ko="영상 완성" /> : <T zh="成片制作中" ko="영상 만드는 중" /> : <T {...STATUS[j.status]} />}
                   </em>
                 </Link>
               </li>

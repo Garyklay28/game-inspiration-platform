@@ -20,13 +20,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
-  const [{ data: row }, { data: s }, { data: price }] = await Promise.all([
+  const [{ data: row }, { data: s }, { data: prices }] = await Promise.all([
     supabase.from("jobs").select(JOB_COLUMNS).eq("id", id).maybeSingle(), // 남의 작업은 RLS 로 안 보인다 → 404
     supabase.from("app_settings").select("worker_seen_at").eq("id", 1).maybeSingle(),
-    supabase.from("pricing").select("credits").eq("kind", "storyboard").maybeSingle(),
+    supabase.from("pricing").select("kind, credits").in("kind", ["storyboard", "film"]),
   ]);
   if (!row) notFound();
   const job = row as unknown as Job;
+  const price = (kind: string) => prices?.find((p) => p.kind === kind)?.credits as number | undefined;
 
   return (
     <main className="page page--narrow">
@@ -37,7 +38,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         </h1>
         {job.idea && <p className="page-head__meta">“{job.idea}”</p>}
       </header>
-      <JobView first={job} seen={s?.worker_seen_at ?? null} storyboardPrice={price?.credits ?? 5} />
+      <JobView first={job} seen={s?.worker_seen_at ?? null} storyboardPrice={price("storyboard") ?? 5} filmPrice={price("film") ?? null} />
     </main>
   );
 }

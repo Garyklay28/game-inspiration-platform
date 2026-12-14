@@ -33,6 +33,7 @@ export type Research = {
   enough: boolean;
   questions: { question_zh: string; status: string; sites: number; missing_zh: string; facts: { claim_zh: string; url: string }[] }[];
   corrections: string[];
+  overruled?: { claim_zh: string; url: string; why_zh: string }[]; // 자료가 엇갈려 믿지 않기로 한 것. 영상에는 쓰이지 않는다
   alternatives_zh: string[];
   searches: string[];
   pages: { title: string; url: string }[];
@@ -122,6 +123,8 @@ const ERRORS: Record<string, Text> = {
   comment_required: { zh: "打回时请写明要改什么。", ko: "돌려보낼 때는 무엇을 고칠지 적어 주세요." },
   comment_too_long: { zh: "意见最多 500 字。", ko: "의견은 500자까지입니다." },
   stale_review: { zh: "这份策划案已经更新，请看最新版本再决定。", ko: "기획안이 이미 바뀌었습니다. 최신 버전을 보고 결정해 주세요." },
+  film_in_progress: { zh: "你已经有一条成片在制作，等它做完再开始下一条。", ko: "이미 만들고 있는 영상이 있습니다. 끝난 뒤에 다음 것을 시작해 주세요." },
+  film_same_voice: { zh: "这个声音已经做过了，成片还在，不用重做。", ko: "이 목소리로 만든 영상이 아직 있습니다. 다시 만들지 않아도 됩니다." },
   already_started: { zh: "已经开始生成，不能取消了。", ko: "이미 생성을 시작해 취소할 수 없습니다." },
 };
 

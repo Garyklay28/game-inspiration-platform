@@ -577,7 +577,8 @@ p.job__status { margin: 26px 0 18px; }
 .job__status--running, .job__status--queued { color: var(--glow); }
 .job__status--running::before { animation: blink 1s steps(1) infinite; }
 .job__status--awaiting, .job__status--done { color: var(--pink); }
-.job__next { margin: 18px 0; }
+.job__next { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.job__next .auth__go { padding: 13px 22px; text-transform: none; letter-spacing: .02em; }
 .page .auth__msg { margin-bottom: 18px; }
 
 .run { padding: 22px 24px; border: 1px solid rgba(92, 200, 255, .35); border-radius: 12px; background: linear-gradient(135deg, rgba(92, 200, 255, .08), rgba(92, 200, 255, .02)); }
