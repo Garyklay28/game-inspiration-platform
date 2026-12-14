@@ -7,7 +7,7 @@ import { Shots } from "@/components/Shots";
 import { T } from "@/components/T";
 import { bigNumber } from "@/lib/site";
 import { mmss, showcase } from "@/lib/showcase";
-import { dataDate, hotVideos, trends } from "@/lib/trends";
+import { dataDate, getTrends, hotVideos } from "@/lib/trends";
 
 const STEPS = [
   {
@@ -66,10 +66,13 @@ const FAQ = [
   },
 ];
 
-export default function Home() {
+export const revalidate = 600; // 초
+
+export default async function Home() {
+  const trends = await getTrends();
   const top = trends.games.slice(0, 5);
   const max = Math.max(...trends.games.map((g) => g.score), 1);
-  const vids = hotVideos(12);
+  const vids = hotVideos(12, trends);
   const first = trends.games[0];
   const { dissect: dx, storyboard: sb } = showcase;
   const segTotal = dx.segments[dx.segments.length - 1]?.end || dx.video.duration_sec;
@@ -165,7 +168,7 @@ export default function Home() {
         <div className="today__head">
           <Decode as="h2" className="today__title" text="TODAY" stagger={0.06} />
           <p className="today__meta">
-            <T zh={`数据日期 ${dataDate()} · B站游戏区`} ko={`데이터 날짜 ${dataDate()} · B站 게임 분야`} />
+            <T zh={`数据日期 ${dataDate(trends)} · B站游戏区`} ko={`데이터 날짜 ${dataDate(trends)} · B站 게임 분야`} />
           </p>
         </div>
 

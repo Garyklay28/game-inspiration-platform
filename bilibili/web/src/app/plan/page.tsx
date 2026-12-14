@@ -4,7 +4,7 @@ import { Decode } from "@/components/Decode";
 import { PlanForm, type GameOption } from "@/components/PlanForm";
 import { T } from "@/components/T";
 import { serverSupabase } from "@/lib/supabase/server";
-import { dataDate, trends } from "@/lib/trends";
+import { dataDate, getTrends } from "@/lib/trends";
 
 export const metadata: Metadata = {
   title: "生成策划案 | CUTSCENE BILIBILI",
@@ -18,10 +18,11 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
-  const [{ data: profile }, { data: price }, { data: rows }] = await Promise.all([
+  const [{ data: profile }, { data: price }, { data: rows }, trends] = await Promise.all([
     supabase.from("profiles").select("credits").eq("id", data.claims.sub).maybeSingle(),
     supabase.from("pricing").select("credits").eq("kind", "plan").maybeSingle(),
     supabase.from("games").select("id, zh, ko"),
+    getTrends(),
   ]);
   const rank = new Map(trends.games.map((g, i) => [g.id, i + 1]));
   const games: GameOption[] = (rows ?? [])
@@ -46,7 +47,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         credits={profile?.credits ?? 0}
         picked={games.some((g) => g.id === game) ? game! : null}
         firstIdea={typeof idea === "string" ? idea : ""}
-        trendsDate={dataDate()}
+        trendsDate={dataDate(trends)}
       />
     </main>
   );

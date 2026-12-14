@@ -4,7 +4,7 @@ import { Decode } from "@/components/Decode";
 import { NEG_PART, POS_PARTS, ScoreBar, ScoreLegend } from "@/components/ScoreBar";
 import { T } from "@/components/T";
 import { bigNumber } from "@/lib/site";
-import { dataDate, isGameKeyword, trends, type Game, type Video } from "@/lib/trends";
+import { dataDate, getTrends, isGameKeyword, type Game, type Video } from "@/lib/trends";
 
 export const metadata: Metadata = {
   title: "今日趋势 | CUTSCENE BILIBILI",
@@ -109,7 +109,10 @@ function Name({ g }: { g: Game }) {
   );
 }
 
-export default function TrendsPage() {
+export const revalidate = 600; // 초
+
+export default async function TrendsPage() {
+  const trends = await getTrends();
   const games = trends.games;
   const max = scaleMax(games);
   const top = games.slice(0, 3);
@@ -122,7 +125,7 @@ export default function TrendsPage() {
         <Decode as="h1" className="page-head__title" text="TRENDS" stagger={0.06} />
         <div className="page-head__meta">
           <p>
-            <T zh={`数据日期 ${dataDate()}`} ko={`데이터 날짜 ${dataDate()}`} />
+            <T zh={`数据日期 ${dataDate(trends)}`} ko={`데이터 날짜 ${dataDate(trends)}`} />
           </p>
           <p>
             <T
