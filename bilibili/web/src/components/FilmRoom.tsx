@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FILM_COLUMNS, STAGES, VOICES, clock, day, filmFailText, isMaking, isReady, voiceName,
+  FILM_COLUMNS, MUSIC, STAGES, VOICES, clock, day, filmFailText, isMaking, isReady, versionName,
   type Film,
 } from "@/lib/films";
 import { creditsChanged, errorText, workerOffline, type Text } from "@/lib/jobs";
@@ -14,51 +14,82 @@ const POLL_MS = 5000;
 const CANT_OPEN: Text = { zh: "视频没有打开，请刷新页面再试。", ko: "영상을 열지 못했습니다. 새로 고친 뒤 다시 시도해 주세요." };
 export type FilmPrices = { film: number; voice: number };
 
-/** 목소리 고르기 + 만들기 버튼. again 이면 목소리만 바꿔 다시 만든다 */
-function Cast({ used, price, again, busy, make }: { used: string[]; price: number; again: boolean; busy: boolean; make: (voice: string) => void }) {
-  const [voice, setVoice] = useState(() => VOICES.find((v) => !used.includes(v.id))!.id);
-  const [playing, setPlaying] = useState("");
+type Choice = { voice: string; music: string };
+type Item = { id: string; name: Text; note: Text };
+
+/** 카드 목록 하나 (목소리 또는 음악). ▶ 로 들어보고, 이름을 눌러 고른다 */
+function Picker({ items, on, made, playing, play, pick }: {
+  items: Item[]; on: string; made: (id: string) => boolean; playing: string; play: (id: string) => void; pick: (id: string) => void;
+}) {
+  return (
+    <div className="cast">
+      {items.map((v) => (
+        <div key={v.id} className={(on === v.id ? "on" : "") + (made(v.id) ? " made" : "")}>
+          <button className="cast__play" onClick={() => play(v.id)} aria-label={`${playing === v.id ? "■" : "▶"} ${v.name.zh}`}>
+            {playing === v.id ? "■" : "▶"}
+          </button>
+          <button className="cast__name" aria-pressed={on === v.id} onClick={() => pick(v.id)}>
+            <b>
+              <T {...v.name} />
+            </b>
+            <small>{made(v.id) ? <T zh="这个组合做过了" ko="이 조합은 만들었습니다" /> : <T {...v.note} />}</small>
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 목소리·음악 고르기 + 만들기 버튼. again 이면 그림과 연출은 그대로 두고 고른 것만 바꿔 다시 만든다 */
+function Cast({ used, start, price, again, busy, make }: { used: Choice[]; start: Choice; price: number; again: boolean; busy: boolean; make: (c: Choice) => void }) {
+  const [voice, setVoice] = useState(start.voice);
+  const [music, setMusic] = useState(start.music);
+  const [playing, setPlaying] = useState(""); // "voice:m-young" 또는 "music:crypto"
   const audio = useRef<HTMLAudioElement>(null);
-  const play = (id: string) => {
+  const play = (kind: "voice" | "music", id: string) => {
     const a = audio.current;
     if (!a) return;
-    if (playing === id) return a.pause();
-    a.src = `/voices/${id}.mp3`;
-    a.play().then(() => setPlaying(id), () => setPlaying(""));
+    if (playing === `${kind}:${id}`) return a.pause();
+    a.src = kind === "voice" ? `/voices/${id}.mp3` : `/music/${id}.mp3`;
+    a.play().then(() => setPlaying(`${kind}:${id}`), () => setPlaying(""));
   };
+  const has = (c: Choice) => used.some((u) => u.voice === c.voice && u.music === c.music);
+  const same = has({ voice, music });
+  const now = (kind: string) => (playing.startsWith(kind + ":") ? playing.slice(kind.length + 1) : "");
   return (
     <>
       <audio ref={audio} onPause={() => setPlaying("")} onEnded={() => setPlaying("")} />
-      <div className="cast">
-        {VOICES.map((v) => {
-          const made = used.includes(v.id);
-          return (
-            <div key={v.id} className={(voice === v.id ? "on" : "") + (made ? " made" : "")}>
-              <button className="cast__play" onClick={() => play(v.id)} aria-label={`${playing === v.id ? "■" : "▶"} ${v.name.zh}`}>
-                {playing === v.id ? "■" : "▶"}
-              </button>
-              <button className="cast__name" aria-pressed={voice === v.id} disabled={made} onClick={() => setVoice(v.id)}>
-                <b>
-                  <T {...v.name} />
-                </b>
-                <small>{made ? <T zh="已经做过了" ko="이미 만들었습니다" /> : <T {...v.note} />}</small>
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      <h3 className="cast__h">
+        <T zh="声音" ko="목소리" />
+      </h3>
+      <Picker items={VOICES} on={voice} made={(id) => has({ voice: id, music })} playing={now("voice")} play={(id) => play("voice", id)} pick={setVoice} />
       <p className="make__note">
         <T zh="点 ▶ 试听。这些声音由 AI 合成，片子里会标明「AI 配音」。" ko="▶ 를 누르면 들어볼 수 있습니다. AI 가 만든 목소리이며 영상에 「AI 配音」 이라고 표시합니다." />
       </p>
+      <h3 className="cast__h">
+        <T zh="背景音乐" ko="배경 음악" />
+      </h3>
+      <Picker items={MUSIC} on={music} made={(id) => has({ voice, music: id })} playing={now("music")} play={(id) => play("music", id)} pick={setMusic} />
+      <p className="make__note">
+        <T
+          zh="点 ▶ 试听 20 秒。音乐来自 Kevin MacLeod（incompetech.com），CC BY 4.0 授权，片尾和简介会自动写上曲名。"
+          ko="▶ 를 누르면 20초 들어볼 수 있습니다. 음악은 Kevin MacLeod(incompetech.com)의 CC BY 4.0 곡이며, 영상 끝과 소개 글에 곡 이름을 자동으로 적습니다."
+        />
+      </p>
+      {same && (
+        <p className="make__note">
+          <T zh="这个声音和音乐的组合已经做过了，换一个再重做。" ko="이 목소리와 음악 조합은 이미 만들었습니다. 하나를 바꾼 뒤 다시 만드세요." />
+        </p>
+      )}
       <button
         className={again ? "btn" : "auth__go"}
-        disabled={busy}
+        disabled={busy || same}
         onClick={() => {
           audio.current?.pause();
-          make(voice);
+          make({ voice, music });
         }}
       >
-        {again ? <T zh={`换成这个声音重做 · ${price} 积分`} ko={`이 목소리로 다시 만들기 · ${price} 크레딧`} /> : <T zh={`开始自动成片 · ${price} 积分`} ko={`자동 영상 만들기 · ${price} 크레딧`} />}
+        {again ? <T zh={`按新的选择重做 · ${price} 积分`} ko={`새로 고른 것으로 다시 만들기 · ${price} 크레딧`} /> : <T zh={`开始自动成片 · ${price} 积分`} ko={`자동 영상 만들기 · ${price} 크레딧`} />}
       </button>
     </>
   );
@@ -276,8 +307,9 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
     creditsChanged();
     setBusy(false);
   };
-  const make = (voice: string) => call("create_film", { p_job_id: jobId, p_voice: voice });
-  const used = ready.map((f) => f.voice);
+  const make = (c: Choice) => call("create_film", { p_job_id: jobId, p_voice: c.voice, p_music: c.music });
+  const used: Choice[] = ready.map((f) => ({ voice: f.voice, music: f.music }));
+  const start: Choice = shown ? { voice: shown.voice, music: shown.music } : { voice: VOICES[0].id, music: MUSIC[0].id };
 
   return (
     <>
@@ -297,7 +329,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
           <p className={"job__status job__status--" + last.status}>
             {last.status === "queued" ? <T zh="排队中" ko="대기 중" /> : <T zh="制作中" ko="만드는 중" />}
             <span>
-              <T {...voiceName(last.voice)} />
+              <T {...versionName(last)} />
             </span>
           </p>
           <Working film={last} offline={offline} again={again} />
@@ -315,7 +347,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
             <div className="film__tabs" role="group" aria-label="Versions">
               {ready.map((f) => (
                 <button key={f.id} className={f.id === shown.id ? "on" : ""} aria-pressed={f.id === shown.id} onClick={() => setPick(f.id)}>
-                  <T {...voiceName(f.voice)} />
+                  <T {...versionName(f)} />
                 </button>
               ))}
             </div>
@@ -326,21 +358,21 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
 
       {!live && again && !shown && (
         <p className="auth__msg auth__msg--ok film__msg">
-          <T zh="之前的成片已经过了保存期，文件删除了。选个声音可以重新做一条。" ko="전에 만든 영상은 보관 기간이 지나 파일을 지웠습니다. 목소리를 골라 다시 만들 수 있습니다." />
+          <T zh="之前的成片已经过了保存期，文件删除了。选好声音和音乐可以重新做一条。" ko="전에 만든 영상은 보관 기간이 지나 파일을 지웠습니다. 목소리와 음악을 골라 다시 만들 수 있습니다." />
         </p>
       )}
 
       {!live &&
         (again ? (
-          used.length < VOICES.length && (
+          used.length < VOICES.length * MUSIC.length && (
             <section className="film__again">
               <h2 className="film__h">
-                <T zh="换个声音" ko="목소리 바꾸기" />
+                <T zh="换声音或音乐" ko="목소리·음악 바꾸기" />
               </h2>
               <p className="make__note">
-                <T zh="画面沿用这一版，字幕和卡片会按新的语速重新对齐。" ko="그림은 그대로 쓰고, 자막과 카드는 새 말하기 속도에 맞춰 다시 맞춥니다." />
+                <T zh="画面沿用这一版。换了声音的话，字幕和卡片会按新的语速重新对齐。" ko="그림은 그대로 씁니다. 목소리를 바꾸면 자막과 카드를 새 말하기 속도에 맞춰 다시 맞춥니다." />
               </p>
-              <Cast key={used.join()} used={used} price={prices.voice} again busy={busy} make={make} />
+              <Cast key={used.map((u) => u.voice + u.music).join()} used={used} start={start} price={prices.voice} again busy={busy} make={make} />
             </section>
           )
         ) : (
@@ -373,9 +405,9 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
             </section>
             <section className="film__side">
               <h2 className="film__h">
-                <T zh="选一个声音" ko="목소리 고르기" />
+                <T zh="选声音和音乐" ko="목소리와 음악 고르기" />
               </h2>
-              <Cast used={[]} price={prices.film} again={false} busy={busy} make={make} />
+              <Cast used={[]} start={start} price={prices.film} again={false} busy={busy} make={make} />
             </section>
           </div>
         ))}

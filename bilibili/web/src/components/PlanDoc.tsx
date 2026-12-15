@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { cleanPlan, type Plan } from "@/lib/jobs";
+import { coverPrompt } from "@/lib/cover";
+import { CoverPrompt } from "./CoverPrompt";
 import { mmss } from "@/lib/shots";
 import { Shots } from "./Shots";
 import { T } from "./T";
@@ -27,7 +29,8 @@ function Video({ bvid }: { bvid: string }) {
   );
 }
 
-/** 기획안 본문 (내용은 AI 가 쓴 중국어 원문) */
+/** 기획안 본문 (내용은 AI 가 쓴 중국어 원문).
+ * 2026-12-15 사용자: 选题依据·要准备的素材·版权检查 은 창작자에게 보이지 않는다(데이터에는 남는다). AI 声明 은 成片 화면에 있다 */
 export function PlanDoc({ plan: raw }: { plan: Plan }) {
   const plan = cleanPlan(raw);
   const [title, ...others] = plan.titles ?? [];
@@ -59,27 +62,32 @@ export function PlanDoc({ plan: raw }: { plan: Plan }) {
 
       <Block zh="开场钩子" ko="시작 훅">
         <ul>
-          {(plan.hooks ?? []).map((h) => (
-            <li key={h.type + h.line_zh} className={h.type === plan.selected_hook ? "is-picked" : ""}>
-              <span className={"tag" + (h.type === plan.selected_hook ? " tag--pink" : "")}>
-                {h.type}
-                {h.type === plan.selected_hook && <T zh=" · 采用" ko=" · 채택" />}
-              </span>{" "}
-              {h.line_zh}
-            </li>
-          ))}
+          {(plan.hooks ?? []).map((h) => {
+            const picked = h.type === plan.selected_hook;
+            return (
+              <li key={h.type + h.line_zh} className={"doc__row" + (picked ? " is-picked" : "")}>
+                <span className={"tag" + (picked ? " tag--pink" : "")}>
+                  {h.type}
+                  {picked && <T zh=" · 采用" ko=" · 채택" />}
+                </span>
+                <p>{h.line_zh}</p>
+              </li>
+            );
+          })}
         </ul>
       </Block>
 
       <Block zh="分段脚本" ko="구간별 대본">
-        <ol className="doc__script">
+        <ol>
           {(plan.script_sections ?? []).map((s) => (
-            <li key={s.start_sec}>
+            <li key={s.start_sec} className="doc__row">
               <span className="doc__time">
                 {mmss(s.start_sec)}–{mmss(s.end_sec)}
               </span>
-              <b>{s.section}</b>
-              <p>{s.points_zh}</p>
+              <div>
+                <b>{s.section}</b>
+                <p>{s.points_zh}</p>
+              </div>
             </li>
           ))}
         </ol>
@@ -97,10 +105,8 @@ export function PlanDoc({ plan: raw }: { plan: Plan }) {
 
       {thumb && (
         <Block zh="封面" ko="썸네일">
-          <p>
-            <b>“{thumb.text_zh}”</b> {thumb.aspect_ratio}
-          </p>
-          <p>{thumb.style_zh}</p>
+          <p className="doc__strong">“{thumb.text_zh}”</p>
+          <CoverPrompt text={coverPrompt(plan)} />
         </Block>
       )}
 
@@ -108,79 +114,59 @@ export function PlanDoc({ plan: raw }: { plan: Plan }) {
         <Block zh="互动设计" ko="시청자 참여">
           <ul>
             {plan.interaction_points!.map((p) => (
-              <li key={p.kind + p.line_zh}>
-                <span className="tag">{p.kind}</span> {p.line_zh}
+              <li key={p.kind + p.line_zh} className="doc__row">
+                <span className="tag">{p.kind}</span>
+                <p>{p.line_zh}</p>
               </li>
             ))}
           </ul>
         </Block>
       )}
 
-      {(plan.assets_needed ?? []).length > 0 && (
-        <Block zh="要准备的素材" ko="준비할 소재">
+      {(plan.reference_videos ?? []).length > 0 && (
+        <Block zh="参考视频" ko="참고 영상">
           <ul>
-            {plan.assets_needed!.map((a) => (
-              <li key={a.asset_zh}>
-                <span className="tag">{a.source}</span> <b>{a.asset_zh}</b>
-                <p>
-                  {a.how_to_get_zh}
-                  {a.license_zh ? `（${a.license_zh}）` : ""}
-                </p>
+            {plan.reference_videos!.map((v) => (
+              <li key={v.bvid} className="doc__row">
+                <span className="doc__time">
+                  <Video bvid={v.bvid} />
+                </span>
+                <div>
+                  <p>
+                    <T zh="学：" ko="배울 점: " />
+                    {v.learned_zh}
+                  </p>
+                  <p>
+                    <T zh="不照搬：" ko="따라 하지 않을 점: " />
+                    {v.not_copied_zh}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
         </Block>
       )}
-
-      <Block zh="选题依据" ko="주제를 고른 이유">
-        <p>{plan.rationale_zh}</p>
-      </Block>
-
-      <Block zh="参考视频" ko="참고 영상">
-        <ul>
-          {(plan.reference_videos ?? []).map((v) => (
-            <li key={v.bvid}>
-              <Video bvid={v.bvid} />
-              <p>
-                <T zh="学：" ko="배울 점: " />
-                {v.learned_zh}
-              </p>
-              <p>
-                <T zh="不照搬：" ko="따라 하지 않을 점: " />
-                {v.not_copied_zh}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Block>
 
       {(plan.facts ?? []).length > 0 && (
         <Block zh="事实和出处" ko="사실과 출처">
           <ul>
             {plan.facts!.map((f) => (
-              <li key={f.id}>
-                {f.claim_zh}{" "}
-                {isHttp(f.url) ? (
-                  <a href={f.url} target="_blank" rel="noopener noreferrer">
-                    <T zh="原文" ko="원문" /> ↗
-                  </a>
-                ) : (
-                  <Video bvid={f.source_ref} />
-                )}
+              <li key={f.id} className="doc__row">
+                <span className="doc__time">
+                  {isHttp(f.url) ? (
+                    <a href={f.url} target="_blank" rel="noopener noreferrer">
+                      <T zh="原文" ko="원문" /> ↗
+                    </a>
+                  ) : (
+                    <Video bvid={f.source_ref} />
+                  )}
+                </span>
+                <p>{f.claim_zh}</p>
               </li>
             ))}
           </ul>
         </Block>
       )}
-
-      <Block zh="版权检查" ko="저작권 점검">
-        <ul>
-          {(plan.copyright_checklist ?? []).map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-          {plan.ai_use?.disclosure_zh && <li>{plan.ai_use.disclosure_zh}</li>}
-        </ul>
-      </Block>
     </article>
   );
 }

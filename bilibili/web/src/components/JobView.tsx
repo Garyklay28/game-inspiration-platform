@@ -8,7 +8,6 @@ import {
 } from "@/lib/jobs";
 import { browserSupabase } from "@/lib/supabase/client";
 import { PlanDoc } from "./PlanDoc";
-import { Research } from "./Research";
 import { T } from "./T";
 
 const POLL_MS = 4000;
@@ -237,7 +236,20 @@ export function JobView({ first, seen, storyboardPrice, filmPrice }: { first: Jo
           </Link>
         </p>
       )}
-      {!live && job.review?.research && <Research data={job.review.research} gameId={job.game_id} stopped={job.error === "no_material"} />}
+      {job.status === "failed" && job.error === "no_material" && !!job.review?.research?.alternatives_zh.length && (
+        <section className="alts">
+          <p>
+            <T zh="可以试试这些相近的方向：" ko="이런 가까운 방향은 어떤가요:" />
+          </p>
+          <div>
+            {job.review.research.alternatives_zh.map((a) => (
+              <Link className="btn" key={a} href={`/plan?game=${encodeURIComponent(job.game_id)}&idea=${encodeURIComponent(a)}`}>
+                {a} →
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {job.plan && <PlanDoc plan={job.plan} />}
     </>
   );

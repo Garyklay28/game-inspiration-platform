@@ -6,6 +6,7 @@ export type Status = "queued" | "running" | "awaiting" | "done" | "stopped" | "f
 export type Action = "approve" | "rewrite" | "stop";
 
 export type Plan = {
+  game?: string; // 게임 중국어 이름 (작업자가 보낸다)
   content_type?: string;
   target_duration_sec?: number;
   audience_promise_zh?: string;
@@ -17,7 +18,7 @@ export type Plan = {
   reference_videos?: { bvid: string; learned_zh: string; not_copied_zh: string }[];
   facts?: { id: string; claim_zh: string; source_kind: string; source_ref: string; url?: string; quote?: string }[];
   interaction_points?: { kind: string; line_zh: string }[];
-  thumbnail_brief?: { aspect_ratio?: string; text_zh?: string; style_zh?: string };
+  thumbnail_brief?: { aspect_ratio?: string; text_zh?: string; style_zh?: string; image_prompt_zh?: string };
   copyright_checklist?: string[];
   platform_extras?: { tags_zh?: string[] };
   shots?: Shot[];
@@ -125,7 +126,7 @@ const ERRORS: Record<string, Text> = {
   comment_too_long: { zh: "意见最多 500 字。", ko: "의견은 500자까지입니다." },
   stale_review: { zh: "这份策划案已经更新，请看最新版本再决定。", ko: "기획안이 이미 바뀌었습니다. 최신 버전을 보고 결정해 주세요." },
   film_in_progress: { zh: "你已经有一条成片在制作，等它做完再开始下一条。", ko: "이미 만들고 있는 영상이 있습니다. 끝난 뒤에 다음 것을 시작해 주세요." },
-  film_same_voice: { zh: "这个声音已经做过了，成片还在，不用重做。", ko: "이 목소리로 만든 영상이 아직 있습니다. 다시 만들지 않아도 됩니다." },
+  film_same_choice: { zh: "这个声音和音乐的组合已经做过了，成片还在，不用重做。", ko: "이 목소리와 음악으로 만든 영상이 아직 있습니다. 다시 만들지 않아도 됩니다." },
   already_started: { zh: "已经开始生成，不能取消了。", ko: "이미 생성을 시작해 취소할 수 없습니다." },
 };
 

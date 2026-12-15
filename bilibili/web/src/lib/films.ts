@@ -23,6 +23,7 @@ export type FilmResult = {
 export type Film = {
   id: string;
   voice: string;
+  music: string;
   status: FilmStatus;
   progress: { stage?: Stage; done?: number; total?: number };
   result: FilmResult | null;
@@ -32,7 +33,7 @@ export type Film = {
   files_deleted_at: string | null;
 };
 
-export const FILM_COLUMNS = "id, voice, status, progress, result, error, created_at, expires_at, files_deleted_at";
+export const FILM_COLUMNS = "id, voice, music, status, progress, result, error, created_at, expires_at, files_deleted_at";
 
 export const isMaking = (f: Film | undefined) => f?.status === "queued" || f?.status === "running";
 
@@ -51,6 +52,25 @@ export const VOICES: { id: string; name: Text; note: Text }[] = [
   { id: "f-lively", name: { zh: "活泼聊天", ko: "발랄한 수다" }, note: { zh: "女声 · 轻快", ko: "여성 · 경쾌함" } },
 ];
 export const voiceName = (id: string): Text => VOICES.find((v) => v.id === id)?.name ?? { zh: id, ko: id };
+
+/** 배경 음악. 모두 Kevin MacLeod (incompetech.com), CC BY 4.0. 들어보기 파일은 public/music/<id>.mp3 (20초, 소리 크기를 맞춘 것).
+ * 같은 목록이 007_film_music.sql 의 films_music_check 와 작업자의 film_page.MUSIC 에 있다. 첫 번째가 기본값 */
+export const MUSIC: { id: string; title: string; name: Text; note: Text }[] = [
+  { id: "crypto", title: "Crypto", name: { zh: "电子节拍", ko: "전자 비트" }, note: { zh: "默认 · 节奏稳，不抢台词", ko: "기본 · 대사를 가리지 않는 리듬" } },
+  { id: "volatile", title: "Volatile Reaction", name: { zh: "热血战斗", ko: "뜨거운 전투" }, note: { zh: "打斗、高燃时刻", ko: "전투, 고조되는 장면" } },
+  { id: "heroic", title: "Heroic Age", name: { zh: "史诗剧情", ko: "웅장한 서사" }, note: { zh: "剧情、大场面", ko: "스토리, 큰 장면" } },
+  { id: "investigations", title: "Investigations", name: { zh: "悬疑解谜", ko: "미스터리 추리" }, note: { zh: "推理、找线索", ko: "추리, 단서 찾기" } },
+  { id: "sneaky", title: "Sneaky Snitch", name: { zh: "搞笑轻松", ko: "유쾌한 장난" }, note: { zh: "整活、轻松攻略", ko: "장난, 가벼운 공략" } },
+  { id: "pixelland", title: "Pixelland", name: { zh: "像素复古", ko: "픽셀 레트로" }, note: { zh: "8-bit · 独立游戏、怀旧", ko: "8비트 · 인디 게임, 추억" } },
+  { id: "wallpaper", title: "Wallpaper", name: { zh: "放松日常", ko: "편안한 일상" }, note: { zh: "休闲、种田、日常", ko: "힐링, 생활, 일상" } },
+  { id: "darkest", title: "Darkest Child", name: { zh: "恐怖紧张", ko: "공포 긴장" }, note: { zh: "恐怖、生存", ko: "공포, 생존" } },
+];
+export const musicName = (id: string | undefined): Text => MUSIC.find((m) => m.id === id)?.name ?? MUSIC[0].name;
+/** 버전 이름: 목소리 · 음악 */
+export const versionName = (f: Pick<Film, "voice" | "music">): Text => {
+  const v = voiceName(f.voice), m = musicName(f.music);
+  return { zh: `${v.zh} · ${m.zh}`, ko: `${v.ko} · ${m.ko}` };
+};
 
 export const STAGES: { id: Stage; name: Text }[] = [
   { id: "find", name: { zh: "按分镜找画面，记下出处", ko: "콘티에 맞는 그림 찾기 (출처 기록)" } },

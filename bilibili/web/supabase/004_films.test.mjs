@@ -1,4 +1,4 @@
-// 004_films.sql(자동 영상)을 로컬 PGlite 에서 확인한다. 네트워크·실제 DB 를 쓰지 않는다.
+// 004_films.sql(자동 영상)과 007_film_music.sql(배경 음악)을 로컬 PGlite 에서 확인한다. 네트워크·실제 DB 를 쓰지 않는다.
 //   npm i --no-save @electric-sql/pglite && node supabase/004_films.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,7 +19,8 @@ await db.exec(`
   grant usage on schema auth, public, storage to anon, authenticated, service_role;
   grant select, insert, update, delete on storage.objects to anon, authenticated;
 `);
-for (const f of ["./001_accounts.sql", "./002_jobs.sql", "./003_research.sql", "./004_films.sql", "./004_films.sql"]) await db.exec(file(f)); // 다시 돌려도 안전
+for (const f of ["./001_accounts.sql", "./002_jobs.sql", "./003_research.sql", "./004_films.sql", "./007_film_music.sql", "./004_films.sql", "./007_film_music.sql"])
+  await db.exec(file(f)); // 다시 돌려도 안전 (004 를 다시 돌려도 007 이 예전 create_film 을 지운다)
 
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 const as = async (role, uid, fn) => {
@@ -36,6 +37,7 @@ const film = async (id) => (await q("select * from films where id=$1", [id]))[0]
 const newUser = async () => (await q("insert into auth.users default values returning id"))[0].id;
 const worker = (sql, params) => as("service_role", null, async () => (await q("select " + sql + " as r", params))[0].r);
 const make = (u, job, voice = "m-young") => as("authenticated", u, async () => (await q("select create_film($1,$2) as id", [job, voice]))[0].id);
+const makeWith = (u, job, voice, music) => as("authenticated", u, async () => (await q("select create_film(p_job_id => $1, p_voice => $2, p_music => $3) as id", [job, voice, music]))[0].id);
 const finish = (run, outcome, result = null, error = null, cost = 0.4) => worker("finish_film($1,$2,$3,$4,$5)", [run, outcome, result, error, cost]);
 const PLAN = { titles: ["t"], shots: [{ no: 1 }] };
 const jobOf = async (u, status = "done", plan = PLAN) =>
@@ -51,6 +53,8 @@ await fails(make(b, j), "not_found");
 await fails(make(a, await jobOf(a, "awaiting")), "no_storyboard");
 await fails(make(a, await jobOf(a, "done", { titles: ["t"] })), "no_storyboard");
 await fails(make(a, j, "someone-else"), "films_voice_check");
+await fails(makeWith(a, j, "m-young", "someone-elses-song"), "films_music_check");
+assert.equal((await q("select count(*)::int as n from pg_proc where proname = 'create_film'"))[0].n, 1); // 예전 두 인자짜리는 없다
 assert.equal(await credits(a), 30); // 실패한 요청은 크레딧을 건드리지 않는다
 
 // 10 차감. 한 사람이 한 번에 하나만
@@ -77,7 +81,7 @@ const f2 = await make(a, j);
 assert.equal(await worker("claim_job()"), null);
 const c2 = await worker("claim_film()");
 assert.equal(c2.film_id, f2);
-assert.deepEqual([c2.job_id, c2.user_id, c2.voice, c2.game_id, c2.plan.shots.length], [j, a, "m-young", "gta6", 1]);
+assert.deepEqual([c2.job_id, c2.user_id, c2.voice, c2.music, c2.game_id, c2.plan.shots.length], [j, a, "m-young", "crypto", "gta6", 1]); // 음악을 안 고르면 Crypto
 assert.equal(await worker("claim_film()"), null);
 await fails(as("authenticated", a, () => q("select cancel_film($1)", [f2])), "already_started");
 assert.equal(await worker("film_beat($1,$2,$3)", [c2.run, { stage: "voice", done: 3, total: 9 }, 0.3]), true);
@@ -89,8 +93,16 @@ assert.equal(done.status, "done");
 assert.equal(Math.round((done.expires_at - done.finished_at) / 86400000), 7);
 assert.equal(await credits(a), 20);
 
-// 같은 목소리는 막고, 다른 목소리는 3 크레딧
-await fails(make(a, j), "film_same_voice");
+// 같은 목소리·같은 음악은 막고, 하나라도 다르면 3 크레딧
+await fails(make(a, j), "film_same_choice");
+await fails(makeWith(a, j, "m-young", "crypto"), "film_same_choice");
+const fm = await makeWith(a, j, "m-young", "heroic");
+assert.equal(await credits(a), 17);
+const cm = await worker("claim_film()");
+assert.equal(cm.film_id, fm);
+assert.equal(cm.music, "heroic");
+assert.equal(await finish(cm.run, "failed", null, "x"), true); // 환불하고 아래 시험을 이어 간다
+assert.equal(await credits(a), 20);
 const f3 = await make(a, j, "f-warm");
 assert.equal(await credits(a), 17);
 
@@ -151,4 +163,4 @@ assert.equal((await q("select count(*)::int as n from films"))[0].n, n);
 await db.exec(`update profiles set credits = 30 where id = '${b}'`);
 for (const u of [a, b]) assert.equal((await q("select sum(delta)::int as s from credit_ledger where user_id=$1", [u]))[0].s, await credits(u));
 
-console.log("004_films.sql: 모두 통과");
+console.log("004_films.sql + 007_film_music.sql: 모두 통과");
