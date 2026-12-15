@@ -75,6 +75,10 @@ create table if not exists service_requests (
   -- 12/15: 고객이 신청할 때 직접 올린 원본 녹화 — Storage(yt-recordings, 비공개)의
   -- 객체 경로. video_url도 완성본을 그 버킷에 올리면 같은 방식(경로)으로 저장된다.
   recording_path   text,
+  -- 12/15: 신청 폼에서 "녹화 영상을 올릴 건가요?" 질문의 답. 'no'인데 그대로
+  -- 진행하면(화질 경고 확인 후) 녹화 대신 이미지로 제작 — image_paths에 담는다.
+  wants_recording  text check (wants_recording in ('yes', 'no')),
+  image_paths      jsonb,  -- 녹화 없이 진행할 때 올린 이미지들의 Storage 경로 배열
   created_at       timestamptz not null default now()
 );
 

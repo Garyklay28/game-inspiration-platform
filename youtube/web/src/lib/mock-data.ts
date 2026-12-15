@@ -116,6 +116,11 @@ export type ServiceRequest = {
   // 12/15: 고객이 신청할 때 직접 올린 원본 녹화 파일 — Supabase Storage(yt-recordings
   // 버킷, 비공개)의 객체 경로. http로 시작하지 않으면 보여줄 때 서명된 URL을 새로 만든다.
   recordingPath: string | null;
+  // 12/15: "녹화 영상을 올릴 건가요?" 질문의 답. null = (예전 신청이라) 질문 안 함.
+  wantsRecording: "yes" | "no" | null;
+  // wantsRecording이 "no"인데 화질 경고 확인 후 그대로 진행하면, 녹화 대신 올린
+  // 이미지들의 Storage 경로. recordingPath와 같은 버킷, images/ 폴더.
+  imagePaths: string[] | null;
   createdAt: string; // ISO
 };
 

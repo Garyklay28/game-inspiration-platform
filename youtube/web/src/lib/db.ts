@@ -167,6 +167,8 @@ export async function createRequest(input: {
   note: string;
   creditsReserved: number;
   recordingPath?: string | null;
+  wantsRecording?: "yes" | "no" | null;
+  imagePaths?: string[] | null;
 }): Promise<ServiceRequest> {
   const entry: ServiceRequest = {
     id: `r${Date.now()}`,
@@ -177,6 +179,8 @@ export async function createRequest(input: {
     status: "접수됨",
     videoUrl: null,
     recordingPath: input.recordingPath ?? null,
+    wantsRecording: input.wantsRecording ?? null,
+    imagePaths: input.imagePaths ?? null,
     createdAt: new Date().toISOString(),
   };
 
@@ -196,6 +200,8 @@ export async function createRequest(input: {
     status: entry.status,
     video_url: entry.videoUrl,
     recording_path: entry.recordingPath,
+    wants_recording: entry.wantsRecording,
+    image_paths: entry.imagePaths,
   });
   if (error) {
     // 실 DB 쓰기 실패해도 데모가 끊기지 않게 파일에는 남긴다.
@@ -236,7 +242,7 @@ export async function uploadToRecordingsBucket(
 // 여기서 짧은 시간만 유효한 "서명된 업로드 URL"을 만들어 주면, 브라우저는 그 주소로
 // 바로 PUT 요청을 보낸다(우리 서버 코드는 파일 바이트를 거치지 않는다).
 export async function createRecordingUploadUrl(
-  folder: "recordings" | "finals",
+  folder: "recordings" | "finals" | "images",
   filename: string,
 ): Promise<{ path: string; signedUrl: string } | null> {
   const sb = getServerSupabase();
@@ -279,7 +285,9 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
 
   let query = sb
     .from("service_requests")
-    .select("id, email, game, note, credits_reserved, status, video_url, recording_path, created_at")
+    .select(
+      "id, email, game, note, credits_reserved, status, video_url, recording_path, wants_recording, image_paths, created_at",
+    )
     .order("created_at", { ascending: false })
     .limit(100);
   if (email) query = query.eq("email", email);
@@ -299,6 +307,8 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
     status: row.status,
     videoUrl: row.video_url,
     recordingPath: row.recording_path ?? null,
+    wantsRecording: row.wants_recording ?? null,
+    imagePaths: row.image_paths ?? null,
     createdAt: row.created_at,
   }));
 }

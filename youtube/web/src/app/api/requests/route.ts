@@ -15,12 +15,24 @@ export async function POST(req: Request) {
   const note = String(form.get("note") ?? "").trim();
   const credits = Number(form.get("credits") ?? 0) || 0;
   const recordingPath = String(form.get("recordingPath") ?? "").trim() || null;
+  const wantsRecordingRaw = String(form.get("wantsRecording") ?? "").trim();
+  const wantsRecording = wantsRecordingRaw === "yes" || wantsRecordingRaw === "no" ? wantsRecordingRaw : null;
+  const imagePathsRaw = String(form.get("imagePaths") ?? "").trim();
+  const imagePaths = imagePathsRaw ? (JSON.parse(imagePathsRaw) as string[]) : null;
 
   if (!email || !game) {
     return NextResponse.json({ status: "missing_fields" }, { status: 400 });
   }
 
-  await createRequest({ email, game, note, creditsReserved: credits, recordingPath });
+  await createRequest({
+    email,
+    game,
+    note,
+    creditsReserved: credits,
+    recordingPath,
+    wantsRecording,
+    imagePaths,
+  });
 
   const url = new URL("/youtube/my", req.url);
   url.searchParams.set("email", email);

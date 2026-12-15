@@ -91,6 +91,23 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
           >
             원본 보기
           </a>
+        ) : request.imagePaths && request.imagePaths.length > 0 ? (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[.65rem] text-dim">녹화 없음 · 이미지 {request.imagePaths.length}장</span>
+            {request.imagePaths.map((p, i) => (
+              <a
+                key={p}
+                href={`/api/admin/sign-url?path=${encodeURIComponent(p)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-accent hover:underline text-xs"
+              >
+                이미지 {i + 1} 보기
+              </a>
+            ))}
+          </div>
+        ) : request.wantsRecording === "no" ? (
+          <span className="text-[.65rem] text-dim">녹화 없음(이미지 미첨부)</span>
         ) : (
           <span className="text-dim text-xs">-</span>
         )}
