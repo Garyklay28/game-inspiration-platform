@@ -35,9 +35,14 @@ export default async function YouTubePage() {
     <main className="mx-auto max-w-3xl px-6 py-16">
       <div className="flex items-center justify-between mb-10">
         <p className="text-[.68rem] tracking-[.1em] text-dim">/ YOUTUBE 게임 쇼츠</p>
-        <a href="/youtube/my" className="text-[.68rem] tracking-[.1em] hover:text-accent">
-          내 신청 보기 →
-        </a>
+        <div className="flex items-center gap-4">
+          <a href="/youtube/my" className="text-[.68rem] tracking-[.1em] hover:text-accent">
+            내 신청 보기 →
+          </a>
+          <a href="/admin" className="text-[.68rem] tracking-[.1em] text-dim hover:text-accent">
+            Admin
+          </a>
+        </div>
       </div>
 
       <h1 className="text-3xl font-bold mb-4 tracking-tight normal-case">
