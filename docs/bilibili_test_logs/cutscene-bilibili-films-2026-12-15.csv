@@ -1,0 +1,7 @@
+﻿film,job,user,test,voice,music,status,error,created_at,finished_at,total_min,machine_min,cost_usd,credits,length_s,cuts,rating,would_use
+1d3ac94a,d4eb2dcc,U002,0,m-doc,crypto,done,,2026-12-14 15:50:01,2026-12-14 16:06:02,16,16,0.5014,10,143.5,31,,
+c6837d16,d4eb2dcc,U002,0,m-steady,crypto,done,,2026-12-14 16:11:04,2026-12-14 16:23:13,12.1,12.1,0,3,139.7,31,,
+dcde8ad6,d4eb2dcc,U002,0,m-chat,crypto,done,,2026-12-14 17:22:22,2026-12-14 17:36:11,13.8,13.8,0.2511,3,121.5,26,,
+f41dab1b,d4eb2dcc,U002,0,m-young,crypto,done,,2026-12-14 17:49:56,2026-12-14 18:04:03,14.1,14.1,0.3555,3,115.8,26,5,as_is
+61e0a5b2,70c2d204,U002,0,f-bright,crypto,failed,error,2026-12-14 23:12:22,2026-12-15 02:05:40,173.3,173.3,0.3835,0,,,,
+3b063943,70c2d204,U002,0,f-bright,crypto,done,,2026-12-15 10:07:54,2026-12-15 10:16:44,8.8,8.8,0.4683,10,107.6,17,5,as_is
