@@ -19,7 +19,7 @@
 | 요구 사항 | 위치 |
 |---|---|
 | 에이전트 아키텍처 | [docs/architecture.md](docs/architecture.md), 그림 2장 [팀](docs/figma/page_12_team_architecture.svg)·[빌리빌리](docs/figma/page_13_bilibili_supervisor.svg) (기획서 스타일 SVG, Figma 기획안에는 넣지 않음) |
-| **상세 구조도 (분기·에이전트별)** | **[docs/structure.md](docs/structure.md)** — 전체 지도 → 팀 총괄 → 빌리빌리 에이전트 1~8 → 빌리빌리 장기 기억(LLM Wiki) → YouTube 단계 1~8 → TikTok(중단) → 팀 DB, 그림 28개 |
+| **상세 구조도 (분기·에이전트별)** | **[docs/structure.md](docs/structure.md)** — 전체 지도 → 팀 총괄 → 빌리빌리 에이전트 1~8 → 빌리빌리 장기 기억(LLM Wiki) → B站 웹사이트·사이트 작업자 → 자동 영상 9~11 → YouTube 단계 1~8 → TikTok(중단) → 팀 DB, 그림 30개 |
 | 상세 구조도 — Figma | 기획안 파일 [「상세 구조도」 페이지](https://www.figma.com/design/QZJ3Ha10jKuiiH2awBCX0D/?node-id=113-2) (장별 섹션 8개, 편집 가능한 벡터) · 원본 보드·생성 도구 [docs/figma/structure/](docs/figma/structure/) |
 | 구조 선택: Supervisor vs 수평형 | 아래 「구조 선택」 |
 | 코드 (Python, Proof of Concept) | [`team_supervisor/`](team_supervisor/) · [`bilibili/bili_agent/`](bilibili/bili_agent/) · [`youtube/yt_pipeline/`](youtube/yt_pipeline/) |

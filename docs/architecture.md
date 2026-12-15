@@ -1,6 +1,6 @@
 # 팀 아키텍처 — 총괄 슈퍼바이저 + 플랫폼별 서브 슈퍼바이저
 
-> 분기·에이전트 하나하나까지 내려간 그림은 [structure.md](structure.md) (상세 구조도 28개)에 있습니다.
+> 분기·에이전트 하나하나까지 내려간 그림은 [structure.md](structure.md) (상세 구조도 30개)에 있습니다.
 
 ## 1. 계층
 
@@ -9,14 +9,17 @@ flowchart TD
     U[크리에이터 / Next.js 화면] -->|TeamTask| TS[팀 총괄 슈퍼바이저<br/>team_supervisor · 코드 라우터]
     TS -->|BiliTask| BS[빌리빌리 서브 슈퍼바이저<br/>bilibili/ · Claude API]
     TS -->|YouTubeTask 대응 intent| YT[YouTube 파이프라인<br/>youtube/ · Claude Code]
+    U -->|B站 웹사이트에서 직접| SITE[B站 웹사이트 · Supabase<br/>작업용 Mac 의 사이트 작업자]
+    SITE -->|사이트 작업| BS
     BS --> BW["1 수집 · 2 정규화 · 3 점수화 코드만 ·<br/>4 분석 · 5 기획안 LangGraph · 6 성과 기록 ·<br/>7 사람 승인·8 영상 해부 선택 · 장기 기억 data/wiki"]
+    BS --> BF["자동 영상: 9 소재 · 10 연출 · 11 녹화<br/>→ AI 음성·렌더 → MP4"]
     ASIDE["Aside 브라우저 수집 JSON·CSV"] --> BS
     YT --> YW[trend-analyst · plan-writer · plan-validator ·<br/>script-writer · qa-reviewer · performance-analyst]
     BS -->|BiliReport| TS
     YT -->|runs/id/report.json| TS
     TS -->|TeamReport| U
     BS -. overseas_trend_cards .-> YT
-    TP[TikTok 서브 슈퍼바이저<br/>조사 후 확정] -.-> TS
+    TP[TikTok 서브 슈퍼바이저<br/>2026-12 중단] -.-> TS
 ```
 
 ## 2. 총괄 슈퍼바이저가 LLM 을 쓰지 않는 이유
@@ -52,3 +55,30 @@ flowchart TD
 ## 5. 장애 격리
 
 한 플랫폼이 실패(API 키 없음, 실행 기록 없음, 예외)해도 다른 플랫폼 결과는 그대로 보고한다. 상태: `ok` / `no_run` / `unsupported` / `error`.
+
+## 6. 웹사이트 — 실제 서비스
+
+| 사이트 | 주소 | 코드 |
+|---|---|---|
+| 팀 메인 | https://cutscene-eight.vercel.app | `web/` |
+| B站 버전 | https://cutscene-bilibili.vercel.app | `bilibili/web/` (Next.js + Supabase) |
+| YouTube 버전 | https://game-inspiration-platform.vercel.app/youtube | `youtube/web/` |
+
+**B站 사이트의 동작**
+
+- **웹사이트와 DB**
+  - 웹사이트(Vercel)는 화면만 맡는다.
+  - 크레딧·작업·결제·평가는 Supabase 의 DB 함수가 처리한다. 브라우저에는 publishable key 만 나간다.
+- **사이트 작업자(작업용 Mac)**
+  - `python main.py site-worker` 가 DB 에서 작업을 가져가 빌리빌리 서브 슈퍼바이저를 그대로 실행한다.
+  - 사람 승인은 n8n 대신 사이트 화면에서 받는다.
+  - 기획안과 자동 영상은 따로 도는 두 줄에서 동시에 만든다.
+  - secret key 는 이 Mac 에만 있다.
+- **자동 영상**
+  - 승인된 分镜 을 에이전트 9(소재) → AI 음성(로컬) → 10(연출) → 11(CC BY 녹화) → 렌더 순서로 MP4 로 만든다.
+  - 에이전트는 무엇을 보여 줄지만 정하고, 움직임·자막·시각은 코드가 만든다.
+- **수익화 검증**
+  - 월 멤버십 3등급과 가상 결제, 사이트 안 평가(VoC), 관리 페이지 「数据」(완료율·소요 시간·원가·이익률·CSV)가 있다.
+  - 결과: [monetization_validation_bilibili.md](monetization_validation_bilibili.md).
+
+그림과 안전장치 표: [structure.md 3-14](structure.md#3-14-b站-웹사이트--사이트-작업자) · [3-15](structure.md#3-15-자동-영상-9-소재--10-연출--11-녹화). YouTube 사이트의 설계와 결과는 [youtube/docs/architecture.md](../youtube/docs/architecture.md) · [monetization_validation.md](monetization_validation.md).
