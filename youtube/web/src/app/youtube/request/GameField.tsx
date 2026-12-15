@@ -5,7 +5,12 @@ import { useState } from "react";
 // "기타(직접 입력)"를 골라도 입력창이 안 나와서 못 쓰던 문제(12/15) 수정 —
 // select 자체는 name 없이 선택만 맡고, 실제 제출값(name="game")은 이 컴포넌트가
 // 상황에 따라 선택값 또는 직접 입력한 텍스트로 채워서 넘긴다.
-const GAMES = ["라이벌 (Rivals)", "알 훔치기 (Steal a Brainrot)", "브룩헤이븐 (Brookhaven RP)"];
+const GAMES = [
+  "라이벌 (Rivals)",
+  "알 훔치기 (Steal a Brainrot)",
+  "브룩헤이븐 (Brookhaven RP)",
+  "마인크래프트 (Minecraft)",
+];
 const CUSTOM = "__custom__";
 
 export default function GameField() {
