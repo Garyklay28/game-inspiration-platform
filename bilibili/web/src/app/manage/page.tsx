@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ManageLogin, ManageRoom } from "@/components/Manage";
+import { ManageTabs } from "@/components/ManageTabs";
 import { T } from "@/components/T";
 import { MAIN_URL } from "@/lib/site";
 import { MANAGE_COOKIE, manageTexts } from "@/lib/site-texts";
@@ -37,7 +38,10 @@ export default async function ManagePage() {
           <T zh="这个网站还没有连上数据库。" ko="이 사이트가 아직 데이터베이스에 연결되지 않았습니다." />
         </p>
       ) : data ? (
-        <ManageRoom initial={data} mainUrl={PREVIEW_MAIN} />
+        <>
+          <ManageTabs on="texts" />
+          <ManageRoom initial={data} mainUrl={PREVIEW_MAIN} />
+        </>
       ) : (
         <ManageLogin />
       )}

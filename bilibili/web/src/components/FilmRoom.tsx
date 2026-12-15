@@ -8,6 +8,7 @@ import {
 } from "@/lib/films";
 import { creditsChanged, errorText, workerOffline, type Text } from "@/lib/jobs";
 import { browserSupabase } from "@/lib/supabase/client";
+import { Feedback } from "./Feedback";
 import { T } from "./T";
 
 const POLL_MS = 5000;
@@ -353,6 +354,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
             </div>
           )}
           <Result key={shown.id} film={shown} title={title} />
+          <Feedback key={`vote-${shown.id}`} jobId={jobId} filmId={shown.id} />
         </section>
       )}
 

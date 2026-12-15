@@ -43,7 +43,8 @@ export function Nav() {
     { href: "/", label: "/ HOME", n: "01" },
     { href: "/trends", label: "/ TRENDS", n: "02" },
     { href: "/plan", label: "/ PLAN", n: "03" },
-    { href: "/account", label: "/ ACCOUNT", n: "04" },
+    { href: "/pricing", label: "/ MEMBERSHIP", n: "04" },
+    { href: "/account", label: "/ ACCOUNT", n: "05" },
   ];
 
   return (

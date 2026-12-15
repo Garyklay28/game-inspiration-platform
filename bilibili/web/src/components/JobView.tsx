@@ -7,6 +7,7 @@ import {
   type Action, type Job, type Text,
 } from "@/lib/jobs";
 import { browserSupabase } from "@/lib/supabase/client";
+import { Feedback } from "./Feedback";
 import { PlanDoc } from "./PlanDoc";
 import { T } from "./T";
 
@@ -234,6 +235,11 @@ export function JobView({ first, seen, storyboardPrice, filmPrice }: { first: Jo
           <Link className="btn" href={`/plan?game=${job.game_id}`}>
             <T zh="再生成一份 →" ko="하나 더 만들기 →" />
           </Link>
+          {job.status === "done" && (
+            <a className="btn btn--quiet" href="#feedback">
+              <T zh="给这份策划案打个分 ↓" ko="이 기획안 평가하기 ↓" />
+            </a>
+          )}
         </p>
       )}
       {job.status === "failed" && job.error === "no_material" && !!job.review?.research?.alternatives_zh.length && (
@@ -251,6 +257,7 @@ export function JobView({ first, seen, storyboardPrice, filmPrice }: { first: Jo
         </section>
       )}
       {job.plan && <PlanDoc plan={job.plan} />}
+      {job.status === "done" && <Feedback jobId={job.id} />}
     </>
   );
 }
