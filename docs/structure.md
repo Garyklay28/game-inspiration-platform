@@ -8,9 +8,9 @@
 0. [그림 읽는 법](#0-그림-읽는-법)
 1. [전체 지도](#1-전체-지도)
 2. [팀 총괄 슈퍼바이저](#2-팀-총괄-슈퍼바이저) — 처리 흐름 · intent 라우팅 · 데이터 계약 · 기획안 공통 보기
-3. [빌리빌리 분기](#3-빌리빌리-분기) — 전체 · 실행 순서 · intent별 경로 · 에이전트 1~8 · 장기 기억 · 가드레일
+3. [빌리빌리 분기](#3-빌리빌리-분기) — 전체 · 실행 순서 · intent별 경로 · 에이전트 1~8 · 장기 기억 · 가드레일 · [웹사이트 · 사이트 작업자](#3-14-b站-웹사이트--사이트-작업자) · [자동 영상 9~11](#3-15-자동-영상-9-소재--10-연출--11-녹화)
 4. [YouTube 분기](#4-youtube-분기) — 전체 · 단계표 · 기획안/검증 · 썸네일 · 영상 생성 · 성과 기록 · 점수 · 가드레일
-5. [TikTok 분기 (예정)](#5-tiktok-분기-예정)
+5. [TikTok 분기 (중단)](#5-tiktok-분기-중단)
 6. [팀 공용 DB](#6-팀-공용-db)
 7. [플랫폼 사이 연결: 빌리빌리 → YouTube](#7-플랫폼-사이-연결-빌리빌리--youtube)
 
@@ -58,6 +58,10 @@ flowchart TB
         B7{"7 사람 승인<br/>human_review · n8n"}:::human
         B8(["8 영상 해부<br/>dissector · Aside 검색"]):::llm
         BW[("장기 기억 LLM Wiki<br/>data/wiki · 실행이 끝나도 남음 (3-12)")]:::store
+        SITE["B站 웹사이트 · Supabase<br/>작업용 Mac 의 사이트 작업자가 실행 (3-14)"]:::code
+        B911(["9 소재 · 10 연출 · 11 녹화<br/>자동 영상 → MP4 (3-15)"]):::llm
+        SITE -->|"사이트 작업"| BS
+        B5 -->|"승인된 分镜"| B911
         BS --> B1 --> B2 --> B3 --> B4 --> B5
         B4 -.->|"켰을 때: 주제 확인"| B7
         B7 -.->|"고른 게임"| B8
@@ -85,13 +89,14 @@ flowchart TB
         YAPI --> Y13
     end
 
-    subgraph TT["TikTok 분기 (예정)"]
-        T0["TikTok 서브 슈퍼바이저<br/>(예정)"]:::code
+    subgraph TT["TikTok 분기 (2026-12 중단)"]
+        T0["TikTok 서브 슈퍼바이저<br/>(중단)"]:::code
     end
 
+    U -->|"웹에서 직접 사용"| SITE
     TS <-->|"↓ BiliTask<br/>↑ BiliReport (+ 해외 트렌드 카드)"| BS
     TS <-->|"↓ runs/run_id 읽기<br/>↑ YouTubeReport"| YO
-    TS -.->|"예정"| T0
+    TS -.->|"중단"| T0
 
     DB[("팀 공용 DB · Supabase<br/>youtube/db/schema.sql")]:::store
     B5 -->|"platform = bilibili"| DB
@@ -108,9 +113,9 @@ flowchart TB
 | 분기 | 실행 방식 | 에이전트 수 | 결과 형식 | 코드 |
 |---|---|---|---|---|
 | 팀 총괄 | Python 코드 라우터 (LLM 없음) | 0 | `TeamReport` | [`team_supervisor/`](../team_supervisor/) |
-| 빌리빌리 | Python + Anthropic SDK tool-use 루프, 모델 `claude-sonnet-5-5` | 슈퍼바이저 1 + 에이전트 8 (7 사람 승인·8 영상 해부는 기본 꺼짐, 5 기획안은 资料·작성·评审·分镜 4개 담당) | `BiliReport` | [`bilibili/bili_agent/`](../bilibili/bili_agent/) |
+| 빌리빌리 | Python + Anthropic SDK tool-use 루프, 모델 `claude-sonnet-5-5` · 웹사이트에서는 작업용 Mac 의 사이트 작업자가 실행 | 슈퍼바이저 1 + 에이전트 8 (7 사람 승인·8 영상 해부는 기본 꺼짐, 5 기획안은 资料·작성·评审·分镜 4개 담당) + 자동 영상 3 (9 소재·10 연출·11 녹화) | `BiliReport`, 사이트에서는 기획안·分镜·MP4 | [`bilibili/bili_agent/`](../bilibili/bili_agent/), [`bilibili/web/`](../bilibili/web/) |
 | YouTube | Claude Code 스킬 + 서브에이전트 + Python 코드 단계 | 서브에이전트 6 | `YouTubeReport` (`runs/<id>/report.json`) | [`youtube/yt_pipeline/`](../youtube/yt_pipeline/), [`youtube/.claude/`](../youtube/.claude/) |
-| TikTok | 조사 후 확정 | — | (같은 계약을 따를 예정) | — |
+| TikTok | 2026-12 중단 | — | — | — |
 
 ---
 
@@ -301,6 +306,8 @@ flowchart LR
 ## 3. 빌리빌리 분기
 
 기획안 12장 「에이전트 6개 구조도」를 **수직(계층형) Supervisor** 구조로 구현하고, 선택 단계 두 개(7 사람 승인, 8 영상 해부)를 더했습니다. 둘 다 기본은 꺼져 있고(`BILI_HUMAN_REVIEW`, `BILI_LIVE_DISSECT`), 끄면 6개 흐름 그대로입니다. 에이전트끼리는 직접 대화하지 않고, 지시는 슈퍼바이저가, 데이터는 공유 작업 공간(Workspace)이 전달합니다.
+
+웹사이트에서는 같은 에이전트를 작업용 Mac 의 사이트 작업자가 돌리고(3-14), 승인된 分镜 은 에이전트 9·10·11 이 완성본 영상으로 만듭니다(3-15).
 
 ### 3-1. 전체 구조
 
@@ -752,6 +759,131 @@ flowchart LR
 | 무한 루프·비용 폭주 | 슈퍼바이저 최대 14단계, 에이전트 최대 6단계, 호출별 토큰·비용 기록(`usage`) |
 | 봇 차단 우회 | 하지 않음: 차단된 API 는 Aside 수집·사람 저장 스냅샷으로 대체 |
 
+웹사이트에서 돌 때 더해지는 안전장치는 3-14, 자동 영상의 안전장치는 3-15 에 있습니다.
+
+### 3-14. B站 웹사이트 · 사이트 작업자
+
+창작자는 웹사이트(https://cutscene-bilibili.vercel.app, 코드 [`bilibili/web/`](../bilibili/web/))에서 직접 씁니다.
+
+- **작업 흐름**
+  - 사이트가 Supabase 에 작업을 적으면, 작업용 Mac 의 사이트 작업자([`site_worker.py`](../bilibili/bili_agent/site_worker.py))가 가져가 위의 에이전트를 그대로 돌립니다.
+  - 사람 승인 창구만 n8n 대신 사이트 화면(`SiteReview`)으로 바꿨습니다.
+  - 사람을 기다리는 동안 작업자는 다른 작업을 하고, 批准·打回 가 오면 저장해 둔 지점에서 이어 합니다.
+- **돈과 관련된 것**: 크레딧 차감·환불, 하루 비용 상한, 결제는 DB 함수만 바꿀 수 있습니다. 브라우저도 작업자도 표를 직접 고치지 못합니다.
+- **DB 파일**: [`bilibili/web/supabase/`](../bilibili/web/supabase/) 001~012. 파일마다 PGlite 테스트(`*.test.mjs`)가 있습니다.
+
+```mermaid
+flowchart LR
+    U{"창작자<br/>(브라우저)"}:::human
+    subgraph WEB["B站 웹사이트 (Vercel)"]
+        P1["홈 · 오늘의 트렌드"]:::code
+        P2["작업: 게임 + 방향 한 줄<br/>기획안 · 批准 / 打回 / 放弃 · 分镜"]:::code
+        P3["자동 영상<br/>목소리 · 음악 고르기 → MP4"]:::code
+        P4["멤버십 · 가상 결제 /pricing"]:::code
+        P5["평가: 만족도 · 활용 여부 · 의견"]:::code
+        P6["관리 페이지 /manage<br/>글 고치기 · 数据 · CSV"]:::code
+    end
+    U --> P1 & P2 & P3 & P4 & P5
+    subgraph MAC["작업용 Mac · site-worker"]
+        SW["site_worker.py · 기획안 줄<br/>claim_job → 서브 슈퍼바이저 → finish_run<br/>사람을 기다리는 동안 다른 작업, 승인이 오면 이어서"]:::code
+        SF["site_film.py · 자동 영상 줄<br/>claim_film → 9 · 10 · 11 → 렌더 → finish_film (3-15)"]:::code
+        ST["site_trends.py · 오늘의 트렌드<br/>크롤러 새 파일 → 1~4단계 (LLM 없음)"]:::code
+    end
+    AG(["빌리빌리 서브 슈퍼바이저 → 5 기획안<br/>7 사람 승인 = 사이트 화면 (SiteReview)"]):::llm
+    AG ---|"그대로 실행"| SW
+    subgraph SB["Supabase (RLS)"]
+        F{{"DB 함수 (SECURITY DEFINER)<br/>create_job · claim_job · decide_job · finish_run<br/>create_film · claim_film · finish_film<br/>start_checkout · pay_virtual<br/>submit_feedback · manage_stats · put_trends"}}:::guard
+        T1[("profiles · credit_ledger")]:::store
+        T2[("jobs · job_runs · films")]:::store
+        T3[("membership_plans<br/>payments · memberships")]:::store
+        T4[("feedback · site_events")]:::store
+        T5[("games · trend_snapshots<br/>text_releases")]:::store
+    end
+    P2 & P3 & P4 & P5 & P6 -->|"RPC"| F
+    SW <-->|"secret key 는 이 Mac 에만"| F
+    SF <--> F
+    ST --> F
+    F --> T1 & T2 & T3 & T4 & T5
+
+    classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
+    classDef llm fill:#fff1e0,stroke:#e07b00,color:#111
+    classDef human fill:#ffe5e5,stroke:#d33,color:#111
+    classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
+    classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
+```
+
+| 상황 | 막는 곳 |
+|---|---|
+| 크레딧 없이 작업·영상 요청 | `create_job`·`create_film` 이 잔액을 확인하고 차감 (002, 004) |
+| 작업·영상이 실패하거나 작업자를 끔 | `fail_job`·`fail_film` 이 전액 환불, 끄면 하던 작업도 환불 |
+| Claude 비용 폭주 | 하루 비용 상한 `app_settings.daily_cost_limit_usd`($5). 넘으면 새 요청을 받지 않고 크레딧도 빼지 않음 (`cost_today`) |
+| 다른 사람의 작업·영상·결제를 봄 | RLS, 모든 쓰기는 `SECURITY DEFINER` 함수만 |
+| 강한 키가 브라우저에 나감 | 사이트는 publishable key 만, secret key 는 작업용 Mac 의 `.env` 에만 |
+| 창작자가 정한 방향의 자료가 없음 | 다른 주제로 바꾸지 않고 멈춘 뒤 전액 환불, 무엇을 찾아봤는지 화면에 보여 줌 (`site_worker`, 003) |
+| 검사를 통과하지 못한 기획안 | 사람이 「人工审核通过」 를 눌러야만 통과 (006) |
+| 진짜 돈이 오가는 결제 | 가상 결제만: 주문 번호 `VIRTUAL-`, 카드·계좌 정보는 받지 않음, 멤버십 기간 중 재구매·30분 지난 주문 거절 (009) |
+| 관리 페이지 무단 접근 | 비밀번호는 해시만 저장, 로그인하면 12시간짜리 httpOnly 쿠키, 15분 안에 10번 틀리면 잠금 (008) |
+| 통계에 개발·테스트 계정이 섞임 | `.test` 메일과 `internal_accounts` 를 기본으로 뺌 (011, 012) |
+
+실제 사용자 테스트 결과(완료율·소요 시간·평가·가상 결제·원가)는 [monetization_validation_bilibili.md](monetization_validation_bilibili.md)에 있습니다.
+
+### 3-15. 자동 영상 (9 소재 · 10 연출 · 11 녹화)
+
+승인된 分镜 으로 완성본 MP4 를 만듭니다. 사이트에서 「用分镜自动成片」을 누르면 사이트 작업자의 영상 줄([`site_film.py`](../bilibili/bili_agent/site_film.py))이 한 편씩 만듭니다.
+
+- **나눠 맡는 일**: 에이전트는 "무엇을 보여 줄지"만 정합니다. 카메라·전환·자막·효과음·시각은 코드가 규칙으로 만듭니다. 그래서 같은 입력이면 같은 영상이 나옵니다.
+- **비용**: AI 음성과 렌더는 이 Mac 에서 돌아 비용이 없습니다. 사용자 테스트에서 영상 한 편의 Claude 비용은 중앙값 $0.356 이었습니다.
+
+```mermaid
+flowchart TB
+    IN[("승인된 分镜<br/>镜头 · 대사 · 근거 페이지")]:::store --> M9
+    subgraph M9["9 소재 · w9_material"]
+        direction LR
+        a1["근거 페이지의<br/>그림 설명 모으기 (코드)"]:::code --> a2(["찾기 담당 w9_scout<br/>필요한 화면 · 더 볼 페이지"]):::llm
+        a2 --> a3["내려받기 · 중복 제거<br/>web_images (코드)"]:::code --> a4(["고르기 담당 w9_picker<br/>그림을 보고 镜头 에 배정"]):::llm
+    end
+    M9 --> VD
+    subgraph VD["AI 음성 · 10 연출"]
+        direction LR
+        V["AI 음성 · film_voice<br/>VoxCPM2, 이 Mac (무료)"]:::code --> D(["10 연출 · w10_director<br/>말마다 그림 · 정보 카드 (Claude 1회)"]):::llm
+        D --> G1{{"카드 글자 수 · 숫자 검사<br/>分镜 에 없는 숫자 금지"}}:::guard
+    end
+    VD --> C11
+    subgraph C11["11 녹화 · w11_clips"]
+        direction LR
+        b1(["찾기 w11_scout<br/>YouTube 검색"]):::llm --> b2{{"CC BY 확인 두 번<br/>clip_source · yt-dlp"}}:::guard
+        b2 --> b3(["훑기 w11_viewer · 고르기 w11_finder<br/>판정 w11_judge: 1초 단위로 같은 장면인지"]):::llm --> b4["쓸 몇 초만<br/>1080p 로 받기 (코드)"]:::code
+    end
+    C11 --> RN
+    subgraph RN["화면 · 렌더"]
+        direction LR
+        PG["화면 · film_page (코드)<br/>카메라 · 전환 · 카드 · 자막 · AI 配音 · 출처"]:::code --> R["렌더 · HyperFrames<br/>이 Mac (무료)"]:::code --> OUT[("film.mp4<br/>사이트에는 줄여서 7일 · 원본은 이 Mac")]:::store
+    end
+
+    classDef code fill:#e8f1ff,stroke:#3b6fd8,color:#111
+    classDef llm fill:#fff1e0,stroke:#e07b00,color:#111
+    classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
+    classDef guard fill:#f1e8ff,stroke:#7b3fd8,color:#111
+```
+
+| 단계 | 코드 | 프롬프트 | LLM |
+|---|---|---|---|
+| 9 소재 | [w9_material.py](../bilibili/bili_agent/agents/workers/w9_material.py), [web_images.py](../bilibili/bili_agent/tools/web_images.py) | `w9_scout.md`, `w9_picker.md` | ✅ ×2 |
+| AI 음성 | [film_voice.py](../bilibili/bili_agent/tools/film_voice.py), [film_tts.py](../bilibili/scripts/film_tts.py) | — | ❌ (이 Mac 의 음성 모델) |
+| 10 연출 | [w10_director.py](../bilibili/bili_agent/agents/workers/w10_director.py), [film_page.py](../bilibili/bili_agent/tools/film_page.py) | `w10_director.md` | ✅ ×1 |
+| 11 녹화 | [w11_clips.py](../bilibili/bili_agent/agents/workers/w11_clips.py), [clip_source.py](../bilibili/bili_agent/tools/clip_source.py) | `w11_scout.md`, `w11_viewer.md`, `w11_finder.md`, `w11_judge.md` | ✅ ×4 |
+| 렌더 · 묶기 | [film_maker.py](../bilibili/bili_agent/film_maker.py), [film_proc.py](../bilibili/bili_agent/tools/film_proc.py), [film/runtime.js](../bilibili/bili_agent/film/runtime.js) | — | ❌ |
+
+| 상황 | 막는 곳 |
+|---|---|
+| 아무 사이트나 열거나 집 안 네트워크 주소로 감 | 검색 결과에 나온 주소만, http(s) 만, 로컬·사설 주소 거절, robots.txt 준수, 사이트마다 간격 (`web_images`) |
+| 재사용이 허락되지 않은 녹화 | CC BY 로 표시된 것만, 검색 거름과 영상 정보에서 두 번 확인. 로그인·나이 확인 영상은 건너뛰고, 막히면 그날은 멈춤 (`clip_source`) |
+| 영상 전체·소리를 받음 | 쓸 몇 초만, 소리 없이 받음 |
+| 分镜 에 없는 숫자·사실이 화면에 나옴 | 연출표 검사: 잘못된 부분만 빼고 기본 연출로 채움 (`w10_director`) |
+| 합성 음성을 사람 목소리처럼 보임 | 화면에 늘 「AI 配音」, 그림마다 출처, 끝에 음악 출처 |
+| 녹화를 못 찾음 | 실패가 아님: 그 镜头 는 그림으로 만듦 |
+| 목소리·음악만 바꿔 다시 만듦 | 설계상 9·10 을 다시 부르지 않고(3 크레딧), 남겨 둔 그림·연출을 씀. 실측에서는 3번 중 2번 Claude 비용이 생겨 원인을 확인 중 ([보고서 5-3](monetization_validation_bilibili.md)) |
+
 ---
 
 ## 4. YouTube 분기
@@ -935,13 +1067,13 @@ flowchart LR
 
 ---
 
-## 5. TikTok 분기 (예정)
+## 5. TikTok 분기 (중단)
 
-담당 팀원이 합류했고 구조는 조사 후 확정합니다. 세 플랫폼이 같은 계약을 쓰도록, 붙일 자리는 이미 정해 두었습니다.
+TikTok 파트는 2026-12에 중단했습니다. 아래는 계획할 때 세 플랫폼이 같은 계약을 쓰도록 정해 둔 연결 자리이며, 기록으로 남겨 둡니다.
 
 ```mermaid
 flowchart LR
-    TS["팀 총괄 슈퍼바이저"]:::code -.->|"TikTokTask (예정)"| TT["TikTok 서브 슈퍼바이저<br/>(조사 후 확정)"]:::code
+    TS["팀 총괄 슈퍼바이저"]:::code -.->|"TikTokTask (계획만)"| TT["TikTok 서브 슈퍼바이저<br/>(2026-12 중단)"]:::code
     TT -.->|"TikTokReport · plan-v1"| TS
     TT -.->|"platform = tiktok"| DB[("팀 공용 DB<br/>platform 체크 제약에 tiktok 이미 포함")]:::store
 
@@ -949,7 +1081,7 @@ flowchart LR
     classDef store fill:#eaf6ea,stroke:#2e8b57,color:#111
 ```
 
-| 붙일 때 할 일 | 위치 |
+| 다시 붙인다면 할 일 | 위치 |
 |---|---|
 | `PLATFORMS` 에 `tiktok` 추가, `INTENT_MAP` 에 TikTok 열 추가 | [team_supervisor/contracts.py](../team_supervisor/contracts.py) |
 | 호출부 `run_tiktok` 또는 `load_tiktok` 추가 | [team_supervisor/platforms.py](../team_supervisor/platforms.py) |

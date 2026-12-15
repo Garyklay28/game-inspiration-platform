@@ -207,11 +207,11 @@ def page12():
         (C["yt"], "YouTube", "장유림 · youtube/", ["Claude Code 스킬 + 서브에이전트 6개",
                                                  "수집 → 정규화 → 점수 → 분석 → 기획안 → 검증 → 영상 생성·검수 → 성과 기록",
                                                  "쇼츠 · 한국어 기획안 · FFmpeg 렌더"], None),
-        (C["bili"], "빌리빌리", "곽우화 · bilibili/", ["Python + Claude API (Sonnet 5.5) · 에이전트 6 + 선택 2",
-                                                   "수집 → 정규화 → 점수 → 분석 → 策划案 (LangGraph) → 성과 기록",
-                                                   "선택: 사람 승인(n8n) · 영상 해부(Aside)"], None),
-        (C["tt"], "TikTok", "조사 후 확정", ["같은 계약(XxxTask → XxxReport)으로 추가 예정",
-                                         "실측 데이터 확보 후 설계"], "6 4"),
+        (C["bili"], "빌리빌리", "곽우화 · bilibili/", ["Python + Claude API (Sonnet 5.5) · 에이전트 6 + 선택 2 + 자동 영상 3",
+                                                   "수집 → 정규화 → 점수 → 분석 → 策划案 (LangGraph) → 자동 영상 MP4",
+                                                   "웹사이트에서는 Mac 의 사이트 작업자가 실행"], None),
+        (C["tt"], "TikTok", "2026-12 중단", ["담당 파트를 중단했습니다",
+                                          "같은 계약(XxxTask → XxxReport)으로 붙일 자리만 남겨 둠"], "6 4"),
     ]
     def body_h(lines):
         return sum(len(wrap(l, colw - 28, 11.5)) for l in lines) * 11.5 * LH + 6 * (len(lines) - 1)
@@ -252,8 +252,9 @@ def page12():
         ("2단 검증", "코드 규칙 검사 + LLM 의미 검토. 실패하면 기획 에이전트에게 되돌리고 수정 횟수에 상한을 둡니다. 빌리빌리는 사람 승인도 켤 수 있습니다."),
         ("장애 격리 · 출처 표시", "한 플랫폼이 실패해도 다른 결과는 보고합니다. 데이터는 live · snapshot · sample 로 표시합니다."),
     ])
-    p.note("코드: github.com/Garyklay28/game-inspiration-platform (bilibili/ · youtube/ · team_supervisor/) — "
-           "15장의 기능별 역할 분담 대신 플랫폼별로 서브 슈퍼바이저를 맡습니다.")
+    p.note("코드: github.com/Garyklay28/game-inspiration-platform (bilibili/ · youtube/ · team_supervisor/ · web/) — "
+           "15장의 기능별 역할 분담 대신 플랫폼별로 서브 슈퍼바이저를 맡습니다. 실행 중인 사이트: cutscene-eight.vercel.app · "
+           "cutscene-bilibili.vercel.app · game-inspiration-platform.vercel.app/youtube")
     p.save("page_12_team_architecture.svg")
 
 
@@ -262,7 +263,8 @@ def page13():
     p = Page("13")
     p.section("17", "빌리빌리 서브 슈퍼바이저 (곽우화)")
     p.para("08장의 빌리빌리 모드 기능을 12장의 에이전트 6개에 사람 승인·영상 해부(선택)를 더해 나누고, "
-           "서브 슈퍼바이저(Claude)가 호출 순서를 정합니다. 5 기획안 안에서만 LangGraph 를 씁니다.")
+           "서브 슈퍼바이저(Claude)가 호출 순서를 정합니다. 5 기획안 안에서만 LangGraph 를 씁니다. "
+           "승인된 分镜 은 자동 영상 에이전트 3개(9·10·11)가 완성본 MP4 로 만듭니다.")
 
     # 파이프라인
     steps = [("① 수집·정규화", "collector · normalizer"), ("② 점수 (코드)", "Score_bili"),
@@ -293,13 +295,13 @@ def page13():
     p.path("M%.1f %.1fL%.1f %.1fL%.1f %.1f" % (x4 - 5, top + sh + 9, x4, top + sh + 2, x4 + 5, top + sh + 9))
     p.text((x4 + x5) / 2, ly + 4, "고쳐 쓰기 (원고 최대 3개)", 11, "Semi Bold", C["navy"], anchor_center=True)
     y = ly + 4 + 11 * LH + 10
-    out = "(선택) 사람 승인 → 分镜 → 策划案 JSON·Markdown + BiliReport → 팀 총괄"
+    out = "(선택) 사람 승인 → 分镜 → 자동 영상 MP4 · 策划案 + BiliReport → 팀 총괄"
     ow = text_w(out, 12, True) + 32
     p.rect(X0 + CW - ow, y, ow, 34, C["white"], rx=6, stroke=C["bili"])
     p.text(X0 + CW - ow / 2, y + 9, out, 12, "Semi Bold", C["ink"], anchor_center=True)
     p.y = y + 34 + 24
 
-    p.subtitle("에이전트 6 + 선택 2")
+    p.subtitle("에이전트 6 + 선택 2 + 자동 영상 3")
     p.table([150, 330, 344], [
         ["에이전트", "하는 일", "코드 · 도구"],
         ["1 collector", "Aside 수집 결과 읽기, 부족하면 공개 API", "load_aside, collect_popular_games, collect_trending"],
@@ -310,18 +312,21 @@ def page13():
         ["6 performance", "업로드 성과 해석, 가중치 보정안 (적용은 사람)", "get_checkpoints, propose_weights"],
         ["7 human_review", "주제 확인 · 기획안 승인 (선택, LLM 없음)", "로컬 n8n 양식, 내용 SHA-256 대조"],
         ["8 dissector", "고른 게임의 최근 인기 영상 해부 → 做法手册 (선택)", "Aside 검색, 자막 원문 대조(코드)"],
+        ["9 material", "镜头 마다 쓸 실제 게임 화면을 근거 페이지·웹에서 찾아 배정", "web_images(코드), 찾기 · 고르기 담당"],
+        ["10 director", "말마다 어느 그림·정보 카드를 보일지 결정 (움직임·자막은 코드)", "film_page(코드), Claude 1회, 숫자 검사"],
+        ["11 clips", "자유 이용(CC BY) 게임 녹화의 몇 초를 찾아 그림 사이에 끼움", "clip_source · yt-dlp, 라이선스 두 번 확인"],
     ], size=11)
 
     p.subtitle("코드가 막는 것 · 데이터 · 실행 결과")
     p.cards([
         ("코드 가드레일", "앞 단계 없이 실행 · 같은 에이전트 중복 실행 · 원문에 없는 게임 사실 · 조회수 예측 표현이 든 제출 · "
-                     "승인 해시 불일치 → 모두 코드가 거부합니다."),
+                     "승인 해시 불일치 · CC BY 가 아닌 녹화 → 모두 코드가 거부합니다."),
         ("데이터 수집", "Aside 크롤러 결과가 1순위, 부족하면 공개 API(종합 인기·핫서치)로 보충합니다. 랭킹 API 의 "
                     "봇 차단(-352)은 우회하지 않습니다."),
-        ("실제 실행", "실제 실행 예시는 bilibili/docs/example_* 에 있습니다. 資料 조사(researcher)는 오프라인 테스트만 했고 "
-                  "실제 API 로는 아직 돌리지 않았습니다."),
-        ("모델 · 언어", "전 에이전트 claude-sonnet-5-5. 시스템 프롬프트 11개는 한국어, 策划案 본문은 간체 중국어. "
-                     "오프라인 테스트 205개(가짜 LLM 포함)."),
+        ("실제 실행", "웹사이트(cutscene-bilibili.vercel.app)에서 테스터 2명이 기획안 5개·영상 5편을 만들었습니다. "
+                  "완료율·시간·평가·원가: docs/monetization_validation_bilibili.md"),
+        ("모델 · 언어", "전 에이전트 claude-sonnet-5-5. 시스템 프롬프트 20개는 한국어, 策划案 본문은 간체 중국어. "
+                     "오프라인 테스트 504개(가짜 LLM 포함)."),
     ])
     p.note("코드: github.com/Garyklay28/game-inspiration-platform/tree/main/bilibili")
     p.save("page_13_bilibili_supervisor.svg")
