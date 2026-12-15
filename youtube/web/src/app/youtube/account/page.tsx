@@ -103,14 +103,14 @@ export default async function AccountPage({
             <div>
               <h2 className="text-xs tracking-[.1em] text-accent mb-3">/ 결제 내역</h2>
               <table className="w-full text-xs">
-                <thead><tr className="text-dim text-left border-b border-line"><th className="py-1.5">일시</th><th>종류</th><th className="text-right">금액</th><th className="text-right">크레딧</th></tr></thead>
+                <thead><tr className="text-dim text-left border-b border-line"><th className="py-1.5">일시</th><th>종류</th><th className="text-right">금액</th><th className="text-right pl-3">크레딧</th></tr></thead>
                 <tbody>
                   {stats.payments.map((p) => (
                     <tr key={p.ref} className="border-b border-line">
                       <td className="py-1.5">{when(p.createdAt)}</td>
                       <td>{p.kind === "topup" ? "추가 구매" : "구독"} · {p.item}</td>
                       <td className="text-right tabular-nums">₩{p.amountKrw.toLocaleString()}</td>
-                      <td className="text-right tabular-nums">+{p.credits.toLocaleString()}</td>
+                      <td className="text-right tabular-nums pl-3">+{p.credits.toLocaleString()}</td>
                     </tr>
                   ))}
                   {stats.payments.length === 0 && <tr><td colSpan={4} className="py-3 text-dim">결제 내역이 없습니다.</td></tr>}

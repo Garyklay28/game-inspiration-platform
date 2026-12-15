@@ -17,9 +17,10 @@ export default function BarChart({
   data: { day: string; value: number }[];
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = 520;
+  // 카드가 좁아서 그림 좌표도 좁게 잡는다(글자가 작아지지 않게).
+  const W = 300;
   const H = 150;
-  const padL = 44;
+  const padL = 36;
   const padB = 20;
   const padT = 14;
   const max = Math.max(...data.map((d) => d.value), 1);
@@ -46,7 +47,7 @@ export default function BarChart({
           {[0, 0.5, 1].map((f) => (
             <g key={f}>
               <line x1={padL} x2={W} y1={y(top * f)} y2={y(top * f)} stroke="rgba(242,237,230,0.12)" strokeWidth={1} />
-              <text x={padL - 6} y={y(top * f) + 3} textAnchor="end" fontSize={9} fill="rgba(242,237,230,0.72)">
+              <text x={padL - 6} y={y(top * f) + 3} textAnchor="end" fontSize={10} fill="rgba(242,237,230,0.72)">
                 {fmt(top * f)}
               </text>
             </g>
@@ -67,7 +68,7 @@ export default function BarChart({
                   />
                 )}
                 {(i === 0 || i === data.length - 1 || i === Math.floor(data.length / 2)) && (
-                  <text x={padL + slot * i + slot / 2} y={H - 6} textAnchor="middle" fontSize={9} fill="rgba(242,237,230,0.72)">
+                  <text x={padL + slot * i + slot / 2} y={H - 6} textAnchor="middle" fontSize={10} fill="rgba(242,237,230,0.72)">
                     {d.day.slice(5).replace("-", "/")}
                   </text>
                 )}
