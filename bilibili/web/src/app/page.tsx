@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Boot } from "@/components/Boot";
 import { Decode } from "@/components/Decode";
+import { Engine } from "@/components/Engine";
 import { Faq } from "@/components/Faq";
 import { Loader } from "@/components/Loader";
 import { Sample } from "@/components/Sample";
@@ -109,7 +110,15 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 3. 실제로 만든 영상 + 구간별 해부 */}
+      {/* 3. 구조: 에이전트 11개를 누르면 하는 일과 거르는 법 */}
+      <section className="sec" id="engine">
+        <Head word="ENGINE" title={<Txt k="bili.home.engine_title" />}>
+          <Txt k="bili.home.engine_note" />
+        </Head>
+        <Engine />
+      </section>
+
+      {/* 4. 실제로 만든 영상 + 구간별 해부 (幕后 를 켜면 에이전트 기록) */}
       <section className="sec" id="sample">
         <Head word="FILM" title={<Txt k="bili.home.film_title" />}>
           <Txt k="bili.home.film_note" />
@@ -117,7 +126,7 @@ export default async function Home() {
         <Sample />
       </section>
 
-      {/* 4. 오늘 맛보기 */}
+      {/* 5. 오늘 맛보기 */}
       <section className="sec" id="today">
         <Head word="TODAY" title={<Txt k="bili.home.today_title" />}>
           <T zh={`数据日期 ${dataDate(trends)} · B站游戏区`} ko={`데이터 날짜 ${dataDate(trends)} · B站 게임 분야`} />
@@ -167,7 +176,7 @@ export default async function Home() {
         </p>
       </section>
 
-      {/* 5. 자주 묻는 질문 */}
+      {/* 6. 자주 묻는 질문 */}
       <section className="sec sec--split" id="faq">
         <Decode as="h2" className="word" text="FAQ" stagger={0.08} />
         <Faq items={FAQ} />
