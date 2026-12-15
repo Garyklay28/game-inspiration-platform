@@ -80,6 +80,14 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
           <option value="작업중">작업중</option>
           <option value="완료">완료</option>
         </select>
+        {request.autoStatus && (
+          <p
+            className={`mt-1 text-[.65rem] normal-case ${request.autoStatus === "failed" ? "text-red-400" : "text-dim"}`}
+            title={request.autoError ?? undefined}
+          >
+            자동 제작: {request.autoStatus === "running" ? "진행 중" : request.autoStatus === "done" ? "완료" : `실패 — ${request.autoError ?? ""}`}
+          </p>
+        )}
       </td>
       <td className="py-2">
         {request.recordingPath ? (

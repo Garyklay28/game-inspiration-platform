@@ -121,6 +121,9 @@ export type ServiceRequest = {
   // wantsRecording이 "no"인데 화질 경고 확인 후 그대로 진행하면, 녹화 대신 올린
   // 이미지들의 Storage 경로. recordingPath와 같은 버킷, images/ 폴더.
   imagePaths: string[] | null;
+  // 12/15: 자동 제작 워커(youtube/auto/worker.py) 상태. null = 아직 워커가 안 집음.
+  autoStatus: "running" | "done" | "failed" | null;
+  autoError: string | null;
   createdAt: string; // ISO
 };
 

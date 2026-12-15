@@ -79,6 +79,11 @@ create table if not exists service_requests (
   -- 진행하면(화질 경고 확인 후) 녹화 대신 이미지로 제작 — image_paths에 담는다.
   wants_recording  text check (wants_recording in ('yes', 'no')),
   image_paths      jsonb,  -- 녹화 없이 진행할 때 올린 이미지들의 Storage 경로 배열
+  -- 12/15: 자동 제작 워커(youtube/auto/worker.py) 상태·결과.
+  auto_status      text check (auto_status in ('running', 'done', 'failed')),
+  auto_error       text,
+  auto_cost_krw    numeric,  -- 이 신청에 쓴 Claude API 비용(원, 추정)
+  edit_path        text,     -- 편집 기준 파일(edit.json)의 Storage 경로
   created_at       timestamptz not null default now()
 );
 

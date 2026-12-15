@@ -181,6 +181,8 @@ export async function createRequest(input: {
     recordingPath: input.recordingPath ?? null,
     wantsRecording: input.wantsRecording ?? null,
     imagePaths: input.imagePaths ?? null,
+    autoStatus: null,
+    autoError: null,
     createdAt: new Date().toISOString(),
   };
 
@@ -286,7 +288,7 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
   let query = sb
     .from("service_requests")
     .select(
-      "id, email, game, note, credits_reserved, status, video_url, recording_path, wants_recording, image_paths, created_at",
+      "id, email, game, note, credits_reserved, status, video_url, recording_path, wants_recording, image_paths, auto_status, auto_error, created_at",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -309,6 +311,8 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
     recordingPath: row.recording_path ?? null,
     wantsRecording: row.wants_recording ?? null,
     imagePaths: row.image_paths ?? null,
+    autoStatus: row.auto_status ?? null,
+    autoError: row.auto_error ?? null,
     createdAt: row.created_at,
   }));
 }
