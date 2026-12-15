@@ -40,7 +40,10 @@ create table if not exists credit_usage_log (
 -- 결제(토큰/크레딧 충전) 기록. 실제 PG 웹훅이 여기에 insert 한다.
 create table if not exists payments (
   id            bigserial primary key,
-  user_id       uuid not null references users(id) on delete cascade,
+  -- 12/15: 아직 로그인이 없어 결제 시점에 user_id를 채울 방법이 없다(app/db.ts의
+  -- recordVirtualPayment가 user_id 없이 insert함). nullable로 바꿔 실 삽입이
+  -- not-null 제약에 막히지 않게 한다 — 로그인 붙이면 다시 not null로.
+  user_id       uuid references users(id) on delete cascade,
   provider      text not null check (provider in ('google_pay_link', 'alipay', 'wechat_pay', 'kakao_pay')),
   amount_krw    integer not null,
   credits_granted integer not null,
