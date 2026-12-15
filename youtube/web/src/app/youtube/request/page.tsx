@@ -3,7 +3,7 @@
 // 로그인 기능은 아직 없어서, 신청 때 적은 이메일로 본인 신청만 나중에 조회한다
 // (/youtube/my). 제출되면 Admin 큐에 올라가고, 실제 쇼츠 제작·승인은 사람이
 // yt_pipeline으로 직접 한다 (AGENTS.md "사람이 정할 것").
-const GAMES = ["라이벌 (Rivals)", "알 훔치기 (Steal a Brainrot)", "브룩헤이븐 (Brookhaven RP)", "기타(직접 입력)"];
+import GameField from "./GameField";
 
 // searchParams를 읽는 라우트라 prerender가 안 됨 (checkout/success와 동일 이유).
 export const instant = false;
@@ -43,24 +43,7 @@ export default async function RequestPage({
           />
         </div>
 
-        <div>
-          <label className="block text-sm mb-1">게임</label>
-          <select
-            name="game"
-            required
-            defaultValue=""
-            className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
-          >
-            <option value="" disabled>
-              선택하세요
-            </option>
-            {GAMES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-        </div>
+        <GameField />
 
         <div>
           <label className="block text-sm mb-1">요청 사항 (선택)</label>
