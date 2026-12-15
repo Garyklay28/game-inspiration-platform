@@ -1,5 +1,9 @@
 import { getPricingTiers } from "@/lib/db";
 
+// getPricingTiers가 connection()을 쓰면서(요금제가 Supabase 연동 후 바뀔 수 있어
+// 정적 캐시에 구워지면 안 됨) 이 페이지도 블로킹 렌더가 필요해졌다.
+export const instant = false;
+
 const FAQS = [
   {
     q: "새 영상을 만들어주나요?",
@@ -22,29 +26,42 @@ const FAQS = [
 // YouTube 상세(후속) 페이지 — 장유림 담당 (12/4 회의 결정).
 // 실제 서비스가 하는 일: 업로드된 소스를 분석해 자르고 이어 붙이는 "영상 편집"이다.
 // (12/4 피드백: "영상 생성"이 아니라 "영상 편집"이 맞는 표현 — 썸네일만 이미지 "생성".)
+// 12/15: 메인 사이트(CUTSCENE) 팔레트·글꼴로 맞춤. 결제 후 실제로 크레딧을 쓸 수 있게
+// "내 신청 보기" 입구를 추가.
 export default async function YouTubePage() {
   const tiers = await getPricingTiers();
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-sm text-neutral-500 mb-2">YouTube 게임 쇼츠</p>
-      <h1 className="text-3xl font-bold mb-4">로블록스 쇼츠, 트렌드 분석부터 편집까지</h1>
-      <p className="text-neutral-700 mb-10">
+      <div className="flex items-center justify-between mb-10">
+        <p className="text-[.68rem] tracking-[.1em] text-dim">/ YOUTUBE 게임 쇼츠</p>
+        <a href="/youtube/my" className="text-[.68rem] tracking-[.1em] hover:text-accent">
+          내 신청 보기 →
+        </a>
+      </div>
+
+      <h1 className="text-3xl font-bold mb-4 tracking-tight normal-case">
+        로블록스 쇼츠, 트렌드 분석부터 편집까지
+      </h1>
+      <p className="text-dim mb-10 normal-case leading-relaxed">
         녹화한 게임 플레이 영상을 올리면, 에이전트가 트렌드를 분석해 기획안을 쓰고
         장면을 잘라 자막·BGM까지 붙여줍니다. 새 영상을 만들어내는 게 아니라,
         올린 소스를 편집하는 방식입니다.
       </p>
 
-      <h2 className="text-xl font-semibold mb-4">요금제</h2>
+      <h2 className="text-sm tracking-[.1em] text-accent mb-4">/ 요금제</h2>
       <div className="grid gap-4 sm:grid-cols-3 mb-12">
         {tiers.map((tier) => (
-          <div key={tier.id} className="rounded-lg border p-5 flex flex-col gap-3">
-            <h3 className="font-semibold">{tier.name}</h3>
+          <div
+            key={tier.id}
+            className="border border-line bg-panel p-5 flex flex-col gap-3"
+          >
+            <h3 className="font-semibold tracking-wide">{tier.name}</h3>
             <p className="text-2xl font-bold">
               {!tier.priceKrw ? "무료" : `₩${tier.priceKrw.toLocaleString()}/월`}
             </p>
-            <p className="text-sm text-neutral-500">크레딧 {tier.credits}개</p>
-            <ul className="text-sm text-neutral-700 space-y-1 flex-1">
+            <p className="text-sm text-dim">크레딧 {tier.credits}개</p>
+            <ul className="text-sm text-dim space-y-1 flex-1 normal-case">
               {tier.perks.map((p) => (
                 <li key={p}>· {p}</li>
               ))}
@@ -53,7 +70,7 @@ export default async function YouTubePage() {
               <input type="hidden" name="tier" value={tier.id} />
               <button
                 type="submit"
-                className="w-full rounded-md bg-black text-white py-2 text-sm"
+                className="w-full bg-accent text-background py-2 text-sm font-semibold tracking-wide hover:opacity-90"
               >
                 {!tier.priceKrw ? "무료로 시작" : "업그레이드"}
               </button>
@@ -62,17 +79,17 @@ export default async function YouTubePage() {
         ))}
       </div>
 
-      <h2 className="text-xl font-semibold mb-4">자주 묻는 질문</h2>
-      <div className="divide-y mb-10">
+      <h2 className="text-sm tracking-[.1em] text-accent mb-4">/ 자주 묻는 질문</h2>
+      <div className="divide-y divide-line mb-10 normal-case">
         {FAQS.map((f) => (
           <details key={f.q} className="py-3">
             <summary className="cursor-pointer font-medium">{f.q}</summary>
-            <p className="mt-2 text-sm text-neutral-600">{f.a}</p>
+            <p className="mt-2 text-sm text-dim">{f.a}</p>
           </details>
         ))}
       </div>
 
-      <p className="text-xs text-neutral-400">
+      <p className="text-xs text-dim normal-case leading-relaxed">
         결제: 구글 결제 링크(국제) / 알리페이·위챗페이(중국) / 카카오페이(국내) 연동 예정 —
         실제 결제 수단 연동(가맹점 키 발급 등)은 아직 안 돼 있습니다. 지금 버튼을 누르면
         결제가 성공했다고 가정하는 가상(mock) 결제가 처리되고 크레딧이 지급됩니다(실제

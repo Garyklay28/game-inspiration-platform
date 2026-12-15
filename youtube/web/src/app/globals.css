@@ -1,26 +1,48 @@
 @import "tailwindcss";
 
+/* 메인 사이트(CUTSCENE, web/css/main.css)와 같은 팔레트·글꼴로 맞춘다 — 12/15,
+   유튜브 쪽만 흰 배경 기본 SaaS 톤이라 따로 논다는 지적 반영. 컬러·폰트만 가져오고
+   main.css의 GSAP 스크램블·CRT 로더 같은 연출은 그대로 베끼지 않았다. */
+@font-face {
+  font-family: "Sometype Mono";
+  src: url("/fonts/sometype-mono-latin-wght.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #101010;
+  --foreground: #f2ede6;
+  --mid: #2f2b27;
+  --accent: #ff8a3d;
+  --dim: rgba(242, 237, 230, 0.72);
+  --line: rgba(242, 237, 230, 0.2);
+  --panel: #171410;
+  --font-cutscene: "Sometype Mono", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", ui-monospace, monospace;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-accent: var(--accent);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-panel: var(--panel);
+  --font-sans: var(--font-cutscene);
+  --font-mono: var(--font-cutscene);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+* { border-color: var(--line); }
+
+html { color-scheme: dark; }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-cutscene);
+  -webkit-font-smoothing: antialiased;
 }
+
+a { color: inherit; text-decoration: none; }
+
+::selection { background: var(--accent); color: var(--background); }

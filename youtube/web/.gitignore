@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.local.example
 
+# mock-data.ts의 데모용 파일 저장소 (src/lib/mock-store.ts) — Supabase 미설정 시에만 씀
+/.mock-store/
+
 # vercel
 .vercel
 

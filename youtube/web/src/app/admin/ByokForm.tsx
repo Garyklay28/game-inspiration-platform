@@ -25,12 +25,12 @@ export default function ByokForm() {
         value={key}
         onChange={(e) => setKey(e.target.value)}
         placeholder="sk-..."
-        className="flex-1 rounded-md border px-3 py-2 text-sm"
+        className="flex-1 border border-line bg-panel px-3 py-2 text-sm normal-case"
       />
-      <button type="submit" className="rounded-md border px-4 py-2 text-sm">
+      <button type="submit" className="border border-line px-4 py-2 text-sm hover:text-accent">
         등록
       </button>
-      {result && <p className="text-xs text-neutral-500 self-center">{result}</p>}
+      {result && <p className="text-xs text-dim self-center normal-case">{result}</p>}
     </form>
   );
 }

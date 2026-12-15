@@ -98,3 +98,22 @@ export const MOCK_PAYMENT_LOG: PaymentLogEntry[] = [
 export const mockServiceState = {
   generationStopped: false,
 };
+
+// 결제 후 "신청" — admin_page_requirements.md #4 "대시보드(사용자별 생성물 갤러리,
+// 다운로드)"의 고객 쪽 입구. 12/15: 결제가 끝난 뒤 갈 곳이 없다는 지적 반영 —
+// 결제로 받은 크레딧을 실제로 쓸 수 있게, "이 게임으로 쇼츠 만들어주세요" 신청을
+// 받아 Admin 큐에 쌓는다. 최종 영상 제작·승인은 사람(장유림)이 실제
+// yt_pipeline으로 직접 하고, 완료되면 Admin에서 videoUrl을 입력해 상태를 바꾼다
+// (AGENTS.md "사람이 정할 것: 최종본 공개 여부").
+export type ServiceRequest = {
+  id: string;
+  email: string;
+  game: string;
+  note: string;
+  creditsReserved: number;
+  status: "접수됨" | "작업중" | "완료";
+  videoUrl: string | null;
+  createdAt: string; // ISO
+};
+
+export const MOCK_REQUESTS: ServiceRequest[] = [];

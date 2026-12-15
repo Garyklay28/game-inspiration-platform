@@ -57,6 +57,21 @@ create table if not exists user_api_keys (
   created_at    timestamptz not null default now()
 );
 
+-- 결제 후 "이 게임으로 쇼츠 만들어주세요" 신청. admin_page_requirements.md #4
+-- (사용자별 생성물 갤러리·다운로드)의 고객 쪽 입구 — 12/15: 결제가 끝난 뒤
+-- 실제로 쓸 수 있는 경로가 없다는 지적 반영. 로그인 없이 결제 때 적은 이메일로
+-- 본인 신청만 조회한다. 실제 생성·최종본 공개 승인은 사람이 한다(AGENTS.md).
+create table if not exists service_requests (
+  id               bigserial primary key,
+  email            text not null,
+  game             text not null,
+  note             text,
+  credits_reserved integer not null default 0,
+  status           text not null default '접수됨' check (status in ('접수됨', '작업중', '완료')),
+  video_url        text,
+  created_at       timestamptz not null default now()
+);
+
 -- 긴급 생성중지 플래그. Admin 페이지의 "전체 생성 중지" 버튼이 여기를 갱신.
 create table if not exists service_status (
   id                 int primary key default 1 check (id = 1),  -- 싱글턴 행

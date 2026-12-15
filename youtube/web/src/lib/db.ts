@@ -1,19 +1,32 @@
+import { connection } from "next/server";
 import { getServerSupabase } from "./supabase";
+import { readStore, writeStore } from "./mock-store";
 import {
   MOCK_PAYMENT_LOG,
+  MOCK_REQUESTS,
   MOCK_USAGE_LOG,
   PRICING_TIERS,
   mockServiceState,
   type PaymentLogEntry,
   type PricingTier,
+  type ServiceRequest,
   type UsageLogEntry,
 } from "./mock-data";
 
 // 데이터 접근 계층. SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY 환경변수가 설정돼 있으면
 // 실제 web/supabase/credit_schema.sql 테이블을 쓰고, 없으면 mock-data.ts로 폴백한다.
 // (.env.local 에 키를 넣으면 코드 수정 없이 바로 실 데이터로 전환된다.)
+//
+// 12/15 버그 수정: 이 프로젝트는 cacheComponents(next.config.ts)가 켜져 있어, 일반
+// 함수 호출(mock 배열 읽기 포함)은 "동적"으로 인식되지 않으면 빌드 시점의 정적
+// 셸에 그대로 구워질 수 있다 — 그 결과 /api/checkout·/api/requests 로 방금 쓴
+// 값이 /admin·/youtube/my 읽기에는 안 보이는 문제가 있었다(결제·신청 직후 Admin에
+// 안 보임). 모든 읽기 함수 맨 앞에 connection()을 넣어 요청 시점까지 렌더를
+// 미루게 해서 고쳤다. Supabase 연결 시에도 동일하게 적용(실 DB 쿼리도 같은 문제가
+// 생길 수 있어서).
 
 export async function getPricingTiers(): Promise<PricingTier[]> {
+  await connection();
   const sb = getServerSupabase();
   if (!sb) return PRICING_TIERS;
 
@@ -34,8 +47,9 @@ export async function getPricingTiers(): Promise<PricingTier[]> {
 }
 
 export async function getUsageLog(): Promise<UsageLogEntry[]> {
+  await connection();
   const sb = getServerSupabase();
-  if (!sb) return MOCK_USAGE_LOG;
+  if (!sb) return readStore("usage_log", MOCK_USAGE_LOG);
 
   const { data, error } = await sb
     .from("credit_usage_log")
@@ -65,8 +79,9 @@ export async function getUsageLog(): Promise<UsageLogEntry[]> {
 }
 
 export async function getServiceStopped(): Promise<boolean> {
+  await connection();
   const sb = getServerSupabase();
-  if (!sb) return mockServiceState.generationStopped;
+  if (!sb) return readStore("service_stopped", mockServiceState).generationStopped;
 
   const { data, error } = await sb
     .from("service_status")
@@ -81,7 +96,7 @@ export async function getServiceStopped(): Promise<boolean> {
 export async function setServiceStopped(stopped: boolean): Promise<boolean> {
   const sb = getServerSupabase();
   if (!sb) {
-    mockServiceState.generationStopped = stopped;
+    writeStore("service_stopped", { generationStopped: stopped });
     return stopped;
   }
 
@@ -91,8 +106,8 @@ export async function setServiceStopped(stopped: boolean): Promise<boolean> {
     .eq("id", 1);
 
   if (error) {
-    // 쓰기 실패해도 조회는 되게 메모리 상태는 같이 맞춰 둔다.
-    mockServiceState.generationStopped = stopped;
+    // 쓰기 실패해도 조회는 되게 파일 상태는 같이 맞춰 둔다.
+    writeStore("service_stopped", { generationStopped: stopped });
   }
   return stopped;
 }
@@ -121,7 +136,9 @@ export async function recordVirtualPayment(
 
   const sb = getServerSupabase();
   if (!sb) {
-    MOCK_PAYMENT_LOG.unshift(entry);
+    const log = readStore("payment_log", MOCK_PAYMENT_LOG);
+    log.unshift(entry);
+    writeStore("payment_log", log);
     return entry;
   }
 
@@ -133,15 +150,132 @@ export async function recordVirtualPayment(
     status: entry.status,
   });
   if (error) {
-    // 실 DB 쓰기 실패해도 데모가 끊기지 않게 메모리에는 남긴다.
-    MOCK_PAYMENT_LOG.unshift(entry);
+    // 실 DB 쓰기 실패해도 데모가 끊기지 않게 파일에는 남긴다.
+    const log = readStore("payment_log", MOCK_PAYMENT_LOG);
+    log.unshift(entry);
+    writeStore("payment_log", log);
   }
   return entry;
 }
 
-export async function getPaymentLog(): Promise<PaymentLogEntry[]> {
+// 신청 생성 — 결제 후 "이 게임으로 만들어주세요" 접수. admin_page_requirements.md #4
+// (사용자별 생성물 갤러리·다운로드)의 고객 쪽 입구. 실제 생성은 사람이
+// yt_pipeline으로 직접 한다 — 여기서는 요청만 큐에 쌓는다.
+export async function createRequest(input: {
+  email: string;
+  game: string;
+  note: string;
+  creditsReserved: number;
+}): Promise<ServiceRequest> {
+  const entry: ServiceRequest = {
+    id: `r${Date.now()}`,
+    email: input.email,
+    game: input.game,
+    note: input.note,
+    creditsReserved: input.creditsReserved,
+    status: "접수됨",
+    videoUrl: null,
+    createdAt: new Date().toISOString(),
+  };
+
   const sb = getServerSupabase();
-  if (!sb) return MOCK_PAYMENT_LOG;
+  if (!sb) {
+    const all = readStore("requests", MOCK_REQUESTS);
+    all.unshift(entry);
+    writeStore("requests", all);
+    return entry;
+  }
+
+  const { error } = await sb.from("service_requests").insert({
+    email: entry.email,
+    game: entry.game,
+    note: entry.note,
+    credits_reserved: entry.creditsReserved,
+    status: entry.status,
+    video_url: entry.videoUrl,
+  });
+  if (error) {
+    // 실 DB 쓰기 실패해도 데모가 끊기지 않게 파일에는 남긴다.
+    const all = readStore("requests", MOCK_REQUESTS);
+    all.unshift(entry);
+    writeStore("requests", all);
+  }
+  return entry;
+}
+
+// email을 주면 그 사람(비로그인 — 결제/신청 때 적은 이메일 기준) 신청만, 안 주면 전체
+// (Admin용)를 최근순으로 돌려준다.
+export async function getRequests(email?: string): Promise<ServiceRequest[]> {
+  await connection();
+  const sb = getServerSupabase();
+  if (!sb) {
+    const all = readStore("requests", MOCK_REQUESTS);
+    return email ? all.filter((r) => r.email === email) : all;
+  }
+
+  let query = sb
+    .from("service_requests")
+    .select("id, email, game, note, credits_reserved, status, video_url, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (email) query = query.eq("email", email);
+
+  const { data, error } = await query;
+  if (error || !data) {
+    const all = readStore("requests", MOCK_REQUESTS);
+    return email ? all.filter((r) => r.email === email) : all;
+  }
+
+  return data.map((row) => ({
+    id: String(row.id),
+    email: row.email,
+    game: row.game,
+    note: row.note ?? "",
+    creditsReserved: row.credits_reserved,
+    status: row.status,
+    videoUrl: row.video_url,
+    createdAt: row.created_at,
+  }));
+}
+
+// Admin에서 상태·완성 영상 링크를 갱신한다 (최종본 공개 여부는 사람이 정한다 —
+// AGENTS.md "사람이 정할 것"). mock 모드에서는 파일 저장소를 바로 고친다.
+export async function updateRequest(
+  id: string,
+  patch: { status?: ServiceRequest["status"]; videoUrl?: string | null },
+): Promise<void> {
+  const sb = getServerSupabase();
+  if (!sb) {
+    const all = readStore("requests", MOCK_REQUESTS);
+    const r = all.find((x) => x.id === id);
+    if (r) {
+      if (patch.status) r.status = patch.status;
+      if (patch.videoUrl !== undefined) r.videoUrl = patch.videoUrl;
+      writeStore("requests", all);
+    }
+    return;
+  }
+
+  const update: Record<string, unknown> = {};
+  if (patch.status) update.status = patch.status;
+  if (patch.videoUrl !== undefined) update.video_url = patch.videoUrl;
+
+  const { error } = await sb.from("service_requests").update(update).eq("id", id);
+  if (error) {
+    const all = readStore("requests", MOCK_REQUESTS);
+    const r = all.find((x) => x.id === id);
+    if (r) {
+      if (patch.status) r.status = patch.status;
+      if (patch.videoUrl !== undefined) r.videoUrl = patch.videoUrl;
+      writeStore("requests", all);
+    }
+  }
+}
+
+export async function getPaymentLog(): Promise<PaymentLogEntry[]> {
+  await connection();
+  const sb = getServerSupabase();
+  if (!sb) return readStore("payment_log", MOCK_PAYMENT_LOG);
 
   const { data, error } = await sb
     .from("payments")
@@ -149,7 +283,7 @@ export async function getPaymentLog(): Promise<PaymentLogEntry[]> {
     .order("created_at", { ascending: false })
     .limit(50);
 
-  if (error || !data) return MOCK_PAYMENT_LOG;
+  if (error || !data) return readStore("payment_log", MOCK_PAYMENT_LOG);
 
   return data.map((row) => ({
     id: String(row.id),

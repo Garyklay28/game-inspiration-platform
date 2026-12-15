@@ -22,7 +22,7 @@ export default function LogoutButton() {
     <button
       onClick={onClick}
       disabled={loading}
-      className="text-xs rounded-md border px-3 py-1 text-neutral-600 disabled:opacity-50"
+      className="text-xs border border-line px-3 py-1 text-dim hover:text-accent disabled:opacity-50"
     >
       로그아웃
     </button>
