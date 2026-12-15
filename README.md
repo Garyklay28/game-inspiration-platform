@@ -23,7 +23,7 @@
 | 상세 구조도 — Figma | 기획안 파일 [「상세 구조도」 페이지](https://www.figma.com/design/QZJ3Ha10jKuiiH2awBCX0D/?node-id=113-2) (장별 섹션 8개, 편집 가능한 벡터) · 원본 보드·생성 도구 [docs/figma/structure/](docs/figma/structure/) |
 | 구조 선택: Supervisor vs 수평형 | 아래 「구조 선택」 |
 | 코드 (Python, Proof of Concept) | [`team_supervisor/`](team_supervisor/) · [`bilibili/bili_agent/`](bilibili/bili_agent/) · [`youtube/yt_pipeline/`](youtube/yt_pipeline/) |
-| B站 사이트 작업자 · 자동 영상 | 사이트의 작업을 Mac 에서 받아 에이전트를 실행: [`bilibili/README.md` 「웹사이트 작업자」](bilibili/README.md#웹사이트-작업자-b站-사이트) · [「자동 영상」](bilibili/README.md#자동-영상-自动成片) (9 소재 · 10 연출 · 11 녹화 → MP4) · 사이트 DB 함수 [`bilibili/web/supabase/`](bilibili/web/supabase/) (001~012) |
+| B站 사이트 작업자 · 자동 영상 | 사이트의 작업을 Mac 에서 받아 에이전트를 실행: [`bilibili/README.md` 「웹사이트 작업자」](bilibili/README.md#웹사이트-작업자-b站-사이트) · [「자동 영상」](bilibili/README.md#자동-영상-自动成片) (9 소재 · 10 연출 · 11 녹화 → MP4) · 사이트 DB 함수 [`bilibili/web/supabase/`](bilibili/web/supabase/) (001~014) |
 | 시스템 프롬프트 | 빌리빌리 20개 [`bilibili/bili_agent/prompts/`](bilibili/bili_agent/prompts/) · YouTube 6개 [`youtube/.claude/agents/`](youtube/.claude/agents/) |
 | **고객 가치 · 수익화 검증** | B站 **[docs/monetization_validation_bilibili.md](docs/monetization_validation_bilibili.md)** (실제 사용자 테스트·VoC·가상 결제·원가/판매가/이익, 로그 CSV 6종 [`docs/bilibili_test_logs/`](docs/bilibili_test_logs/), 테스터 안내서 [`docs/user_test_guide_bilibili.md`](docs/user_test_guide_bilibili.md)) · YouTube [docs/monetization_validation.md](docs/monetization_validation.md) |
 | 실제 생성 영상 (사용자 테스트) | B站 테스터 2명이 사이트에서 만든 영상 — [GitHub Release `bilibili-test-films-2026-12-15`](https://github.com/Garyklay28/game-inspiration-platform/releases/tag/bilibili-test-films-2026-12-15) (MP4 2편, 자료 출처 포함) |
