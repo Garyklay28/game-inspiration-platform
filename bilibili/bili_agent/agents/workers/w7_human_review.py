@@ -31,6 +31,7 @@ from ...workspace import Workspace
 from ..loop import over_budget, usage_with_cost
 from ..base import WorkerSpec, submit
 from . import w5_planner
+from .w5_evaluator import CANNOT_APPROVE
 
 MAX_TOPICS = 5
 EDITOR = WorkerSpec(name="editorial", stage="7 사람 승인 · 编辑规范", db_tables=[], prompt_file="w7_editorial.md", submit_tool=submit({
@@ -96,13 +97,23 @@ def _can_rewrite(ws: Workspace, round_: int) -> bool:
     return round_ <= config.PLAN_MAX_REWRITES and not over_budget(ws)
 
 
+def machine_ok(v: Dict) -> bool:
+    """기계 검사가 막을 이유가 없는가(점수가 낮은 것은 이유가 아니다). 硬标准 미통과, 评审을 못 받음,
+    评审이 '점수와 상관없이 발표하면 안 되는 문제'(방향 이탈·이미 지난 내용 포함)를 찾음 → False.
+    批准 을 막지는 않는다: 사람의 판단이 가장 높다(사용자 결정 2026-12-14). 이유를 보여 주고, 放弃 때 환불할지와 기록에만 쓴다."""
+    rv = v.get("reviewer") or {}
+    return bool((v.get("rule_check") or {}).get("passed") and rv.get("scores")
+                and not any(i["code"] in CANNOT_APPROVE for i in rv.get("issues") or []))
+
+
 def _plan_html(plan: Dict, v: Dict, round_: int, can_rewrite: bool, cost: Any) -> str:
     li = lambda items: "<ul>%s</ul>" % "".join("<li>%s</li>" % _esc(x) for x in items)  # noqa: E731
     tb = plan.get("thumbnail_brief") or {}
     parts = ["<p><b>%s</b>｜%s｜%s 秒｜分数 %s（仅供排序参考，非播放量预测）</p>" % (
         _esc(plan.get("game")), _esc(plan.get("content_type")), _esc(plan.get("target_duration_sec")),
         _esc((plan.get("score_reference") or {}).get("score"))),
-        "<p>%s</p>" % ("机器检查：通过" if v.get("passed") else "<b>机器检查：未通过，所以不能批准，只能打回或放弃</b>"),
+        "<p>%s</p>" % ("机器检查：通过" if v.get("passed") else "<b>硬标准通过，但 AI 评审没有全部达标。偏弱的地方写在下面，由你决定要不要批准</b>"
+                        if machine_ok(v) else "<b>机器检查：未通过，原因写在下面。你仍然可以人工审核通过</b>"),
         "<p><b>给谁看、看完得到什么：</b>%s</p>" % _esc(plan.get("audience_promise_zh")),
         "<h3>选题依据</h3><p>%s</p>" % _esc(plan.get("rationale_zh")),
         "<h3>开场钩子</h3>" + li("%s%s：%s" % (h.get("type"), "（采用）" if h.get("type") == plan.get("selected_hook") else "",
@@ -116,7 +127,8 @@ def _plan_html(plan: Dict, v: Dict, round_: int, can_rewrite: bool, cost: Any) -
                              for r in plan.get("reference_videos") or []),
         "<h3>事实和出处</h3>" + li("%s（%s）" % (x.get("claim_zh"), plan_rules.fact_source(x)) for x in plan.get("facts") or []),
         "<h3>标题候选</h3>" + li(plan.get("titles") or []),
-        "<h3>缩略图</h3><p>%s｜%s｜%s</p>" % (_esc(tb.get("aspect_ratio")), _esc(tb.get("text_zh")), _esc(tb.get("style_zh"))),
+        "<h3>缩略图</h3><p>%s｜%s｜%s</p>" % (_esc(tb.get("aspect_ratio")), _esc(tb.get("text_zh")), _esc(tb.get("style_zh"))) +
+        ("<p>生图提示词：%s</p>" % _esc(tb["image_prompt_zh"]) if tb.get("image_prompt_zh") else ""),
         "<h3>版权检查清单</h3>" + li(plan.get("copyright_checklist") or []),
         "<p>这里只审内容。批准以后程序会按这份内容写分镜（会产生少量 API 费用），分镜在结果文件里看，不再另发表单。</p>"]
     scores = (v.get("reviewer") or {}).get("scores") or []
@@ -138,9 +150,7 @@ def _plan_html(plan: Dict, v: Dict, round_: int, can_rewrite: bool, cost: Any) -
 
 def _plan_request(ws: Workspace, round_: int) -> Dict:
     plan, v = w5_planner.assemble_plan(ws), ws.cache.get("plan_validation") or {}
-    choices: Dict[str, Dict] = {}
-    if v.get("passed"):
-        choices[APPROVE] = {"action": "approve"}
+    choices: Dict[str, Dict] = {APPROVE: {"action": "approve"}}  # 기계 검사를 통과하지 못해도 사람은 통과시킬 수 있다
     can = _can_rewrite(ws, round_)
     if can:
         choices[REWRITE] = {"action": "rewrite"}
@@ -178,6 +188,8 @@ def _wait(ws: Workspace, client: ReviewClient, rec: Dict) -> Dict:
         return rec
     # 판정: 같은 요청·같은 단계·같은 내용에 대한 답만 인정한다
     choice = rec["choices"].get(r.get("decision") or "")
+    if choice is None and stage == "plan" and r.get("decision") == APPROVE:  # 批准 선택지가 없던 때(2026-12-14 이전)에 보낸 요청
+        choice = {"action": "approve"}
     if r["status"] == "expired":
         rec.update(status="expired", action="stop", comment="")
     elif r.get("review_id") != rec["review_id"] or r.get("stage") != stage or r.get("digest") != rec["digest"] or choice is None:
@@ -215,7 +227,7 @@ def stopped(ws: Workspace) -> bool:
 
 def learn_from_comments(ws: Workspace, llm) -> Optional[Dict]:
     """판정이 끝난 뒤: 아직 정리하지 않은 의견 → 편집 규범(LLM 1회) → 코드 검사 → wiki. 의견이 없으면 부르지 않는다."""
-    if not config.WIKI or llm is None:
+    if not config.WIKI or not config.WIKI_WRITE or llm is None:
         return None
     comments = wiki_review.pending_comments(reviews(ws))
     if not comments:

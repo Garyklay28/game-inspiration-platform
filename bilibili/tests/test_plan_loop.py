@@ -316,9 +316,10 @@ def test_truncated_output_is_not_a_submission():
 
 
 # ── 사람과 이어지는 부분 ─────────────────────────────────────
-def test_failed_plan_offers_no_approval_and_cost_cap_hides_rewrite(go, monkeypatch):  # noqa: F811
+def test_low_scores_still_offer_approval_and_cost_cap_hides_rewrite(go, monkeypatch):  # noqa: F811
     d, n8n, llm, _ = go(PRE + [ASK, PLAN, ASK, DONE], [(first, ""), (pick(hr.GIVE_UP), "")], reviewer_passes_from=99)
-    assert n8n.sent[1]["choices"] == [hr.REWRITE, hr.GIVE_UP] and "① 选题价值：2 分" in n8n.sent[1]["html"]
+    assert n8n.sent[1]["choices"] == [hr.APPROVE, hr.REWRITE, hr.GIVE_UP]     # 점수 미달은 사람이 보고 정한다
+    assert "① 选题价值：2 分" in n8n.sent[1]["html"] and "没有全部达标" in n8n.sent[1]["html"]
     monkeypatch.setattr(config, "PLAN_BUDGET_USD", 0.0)
     d, n8n, llm, _ = go(PRE + [ASK, PLAN, ASK, DONE], [(first, ""), (pick(hr.APPROVE), "")])
     assert n8n.sent[1]["choices"] == [hr.APPROVE, hr.GIVE_UP]
@@ -437,7 +438,7 @@ def test_topic_limits_block_even_full_marks(topic):
 def test_missing_topic_check_is_not_a_pass(topic):
     r = ev.judge({"scores": scores(5), "blocking_issues": [], "topic_check": topic}, HAY)
     assert not r["passed"] and r["invalid"] == ["topic_check"]
-    assert "缺少 topic_check" in ev.submission_problems({"scores": scores(5), "topic_check": topic}, HAY)
+    assert any(p.startswith("缺少 topic_check") for p in ev.submission_problems({"scores": scores(5), "topic_check": topic}, HAY))
 
 
 def test_minor_notes_never_block_but_are_shown():
@@ -481,6 +482,16 @@ def test_music_library_is_an_asset_source_not_a_shot_source():
     assert "音乐/音效库" in w5.PLAN_PROPS["assets_needed"]["items"]["properties"]["source"]["enum"]
     assert "H3" in {w["code"] for w in ps.check_shots(bad(lambda p: p["shots"][0].update(source="音乐/音效库")))["warnings"]}
 
+
+
+def test_the_writer_hands_over_a_cover_prompt():
+    # 2026-12-15 사용자: 封面 설명 말고 창작자가 복사해서 생图 모델에 넣을 提示词 를 준다
+    tb = w5.PLAN_PROPS["thumbnail_brief"]
+    assert "image_prompt_zh" in tb["properties"] and "image_prompt_zh" in tb["required"]
+    plan = copy.deepcopy(GOOD_PLAN)
+    plan["thumbnail_brief"]["image_prompt_zh"] = "角色立绘居中，背景深色，大字「零命也能满分」，16:9横版视频封面，高清"
+    assert "生图提示词：角色立绘居中" in plan_rules.plan_to_markdown(plan)
+    assert "生图提示词" not in plan_rules.plan_to_markdown(GOOD_PLAN)  # 그 전 기획안은 줄이 없다
 
 # ── 2026-12-03 사용자: 内容企划 관점에서 평가 ──────────────────
 def test_evaluator_judges_content_not_shots():
@@ -539,3 +550,66 @@ def test_failed_storyboard_can_be_resumed_without_asking_again(go, monkeypatch):
     r = BiliSupervisor(llm=LLM([ASK, DONE]), alias_store=AliasStore.load()).resume(Path(d["resume_from"])).to_dict()
     assert r["plan"]["status"] == "validated" and len(r["plan"]["shots"]) == 10 and r["resume_from"] is None
     assert len([p for p in n8n.sent if p["stage"] == "plan"]) == 1 and not Path(d["resume_from"]).exists()
+
+
+# ── H17 확정된 결론 (2026-12-14 사용자: 확인할 수 없는 논쟁을 영상에서 늘어놓지 않는다) ─────
+@pytest.mark.parametrize("text", [  # 실제 GTA6 기획안에서 나온 말
+    "有来源说做完《What's in the bag?》后房子开放；也有玩家反馈，第二章地板互动不可用。", "没提示的话就等第三章。有来源实测，红区消失。",
+    "各家说法不统一，我只告诉你有这些报告。", "金额有分歧：一说始终 $5,000，一说等于你存的数额。", "数额：来源说法不一", "这点尚未证实", "这点我没法下定论。",
+    "有些观点认为该存，而又有些观点认为不该存", "帮大家验证数额到底固定不固定", "据说能拿两次", "这个我还没查到", "目前没有定论"])
+def test_wavering_lines_are_caught(text):
+    assert ps.hedge(text)
+
+
+@pytest.mark.parametrize("text", [
+    "第二章就能回去取，从北边绕进去。", "很多人以为存得越多拿得越多，其实固定 $5,000。", "急用钱第二章去，想省事第三章去。", "数据说明这把武器更强", "根据传送点的位置，往左走",
+    "没有人说话的时候按三角", "你是第二章就取了，还是等到第三章？", "他手里有证据说明自己没撒谎", "有攻略的同学可以跳过", "地图上有说明", "再确认一次就能取走", "未确认订单会自动取消"])
+def test_settled_lines_are_left_alone(text):
+    assert not ps.hedge(text)
+
+
+def test_wavering_plan_is_rejected_unless_the_topic_is_a_debate():
+    waver = bad(lambda p: p["script_sections"][2].update(points_zh=p["script_sections"][2]["points_zh"] + "这点各家说法不统一。"))
+    e = [x for x in ps.check(waver, EVIDENCE)["errors"] if x["code"] == "H17"]
+    assert e and e[0]["location"] == "正文" and "说法不统一" in e[0]["problem"]
+    assert "H17" not in {x["code"] for x in ps.check(waver, EVIDENCE, settled=False)["errors"]}
+    shot = bad(lambda p: p["shots"][2].update(line_zh="有玩家说能拿两次"))
+    assert "H17" in {x["code"] for x in ps.check_shots(shot)["errors"]} and "H17" not in {x["code"] for x in ps.check_shots(shot, False)["errors"]}
+
+
+# ── H18: 아무도 녹화하지 않는다 (2026-12-14 사용자가 직접 녹화 편집 방식을 없앰) ──
+@pytest.mark.parametrize("fn", [
+    lambda p: p["shots"][1].update(source="自录"),
+    lambda p: p["shots"][1].update(visual_zh="主播自录：第二章小地图上的红区"),
+    lambda p: p["shots"][1].update(visual_zh="UP主录屏：诺艾尔挥剑"),
+    lambda p: p["shots"][1].update(framing_zh="录屏时把小地图放大"),
+    lambda p: p["shots"][1].update(line_zh="这一段我录给你看"),
+    lambda p: p["assets_needed"][0].update(how_to_get_zh="用自己的账号录制，使用 OBS"),
+    lambda p: p["assets_needed"][0].update(source="自录"),
+])
+def test_storyboard_never_asks_anyone_to_record(fn):
+    assert "H18" in {e["code"] for e in ps.check_shots(bad(fn))["errors"]}
+
+
+@pytest.mark.parametrize("fn", [
+    lambda p: p["script_sections"][2].update(points_zh="我录了三遍给你看，四星队能打满星。"),
+    lambda p: p["hooks"][0].update(line_zh="原神大剑挥一下就僵直？我拿实机录屏来对照。"),
+    lambda p: p["copyright_checklist"].append("不引用他人画面，全部自己录制"),
+    lambda p: p["hooks"][0].update(line_zh="这个位置我亲自实测过，真的能拿到。"),
+])
+def test_plan_never_claims_own_recording(fn):
+    assert "H18" in codes(bad(fn), pb=PB)
+
+
+@pytest.mark.parametrize("text", ["操作讲解用图示和文字标注完成，图示为自制示意，不使用他人录屏", "不搬运他人录屏或直播画面", "禁止录屏转载", "没有录制任何画面"])
+def test_promising_not_to_use_recordings_is_fine(text):
+    """2026-12-14 사이트: 첫 문장 때문에 세 원고가 모두 떨어졌다."""
+    assert "H18" not in codes(bad(lambda p: p["copyright_checklist"].append(text)), pb=PB)
+    assert "H18" not in {e["code"] for e in ps.check_shots(bad(lambda p: p["assets_needed"][0].update(how_to_get_zh=text)))["errors"]}
+
+
+@pytest.mark.parametrize("text", ["登录界面弹出", "我登录之后第一件事", "我打破了记录", "新纪录诞生的结算画面", "图鉴里收录的角色", "墙上的录音机", "主播台上的奖杯"])
+def test_ordinary_words_are_not_recording(text):
+    assert "H18" not in {e["code"] for e in ps.check_shots(bad(lambda p: p["shots"][1].update(visual_zh=text, line_zh="全程一共只用了四十秒钟")))["errors"]}
+    assert "H18" not in codes(bad(lambda p: p["hooks"][0].update(line_zh=text)), pb=PB)
+

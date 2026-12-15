@@ -14,8 +14,11 @@ from ... import config
 from ...tools import metrics, plan_rules, plan_standards, playbook, wiki, wiki_review
 from ...workspace import Workspace
 from ..base import GAME_ID_PROP, STR_LIST, WorkerSpec, submit, tool
-from .w5_researcher import facts_for
+from .w5_researcher import FACTUAL, FOUND, facts_for
 from .w4_analyst import LOOKUP_EVIDENCE, h_get_top_titles, h_lookup_evidence
+
+
+HAS_LENGTH = re.compile(r"(?:[\d一二两三四五六七八九十半]+\s*(?:多|来|几|个半|个)?\s*(?:分钟|分鐘|秒|min|分半)|\d+\s*(?:분|초))", re.I)
 
 
 def approved_game(ws: Workspace) -> Optional[str]:
@@ -65,12 +68,32 @@ def evidence(ws: Workspace, game_id: Optional[str]) -> Dict[str, Dict]:
 
 def research_view(ws: Workspace, game_id: Optional[str]) -> Optional[Dict]:
     r = facts_for(ws, game_id)
-    return r and {"topic_zh": r["topic_zh"], "angle_zh": r["angle_zh"],
-                  "facts": [{k: f[k] for k in ("id", "claim_zh", "quote", "title", "url")} for f in r["facts"]]}
+    if not r:
+        return None
+    out = {"topic_zh": r["topic_zh"], "angle_zh": r["angle_zh"],
+           "facts": [{k: f[k] for k in ("id", "question_id", "claim_zh", "quote", "title", "url", "corrects_zh") if f.get(k)} for f in r["facts"]]}
+    if r.get("questions"):
+        out["questions"] = questions_view(r)
+    return out
+
+
+def questions_view(r: Dict) -> List[Dict]:
+    """방향을 나눈 질문과 그 답을 받치는 사실 번호. answer_zh 는 넣지 않는다: 코드가 원문과 대조하지 못한 글이라
+    그대로 기획안에 들어가면 안 된다(2026-12-13 실측: 원문과 반대로 요약한 문장이 있었다). 못 찾은 질문은 무엇이 없는지만 알려 준다."""
+    return [dict({k: q[k] for k in ("id", "question_zh", "status", "facts", "sites")}, **({"缺什么": q.get("missing_zh") or ""} if q["status"] != FOUND else {}),
+                 **({"没有定论": "只讲这些事实都一致的部分，不一致的不讲"} if q.get("unsettled") else {}))
+            for q in r["questions"]]
+
+
+def settled(ws: Workspace) -> bool:
+    """H17 을 볼 것인가. 창작자의 방향이 논쟁·소문 자체를 다루면 보지 않는다."""
+    return not plan_standards.DEBATE.search(ws.task.topic or "")
 
 
 def research_brief(ws: Workspace, game: Dict, instruction: str) -> Dict:
     """资料 담당에게 줄 것: 手册·분석 요약만 (사용자 정보는 넣지 않는다 — 검색어로 밖에 나갈 수 있다)."""
+    if ws.task.topic:  # 창작자가 방향을 정했다 → 인기 영상·분석·슈퍼바이저 지시는 주지 않는다(선제를 그쪽으로 끌고 간다, 2026-12-13 GTA6 실측)
+        return {"游戏": dict({k: game[k] for k in ("zh", "en")}, 别名=game.get("aliases") or []), "创作者定的方向(原话)": ws.task.topic}
     gid, pb, analyst = game["game_id"], playbook_for(ws, game["game_id"]), ws.findings.get("analyst", {})
     return {"游戏": {k: game[k] for k in ("zh", "en")}, "指示": instruction, "分析": analyst.get("summary_ko"),
             "官方活动": official_activities(ws, gid)[:3],
@@ -92,7 +115,10 @@ def h_get_plan_context(ws: Workspace, game_id: Optional[str] = None) -> Dict:
     gid = g["game_id"]
     scores = ws.cache.get("game_scores") or []
     analyst = ws.findings.get("analyst", {})
+    topic = ws.task.topic
     ctx = {
+        **({"direction(창작자가 정한 방향, 원문. 이 영상의 주제는 이것뿐이다)": topic} if topic else {}),
+        "today(중국 시간)": ws.today,
         "game": {"game_id": gid, "zh": g["zh"], "ko": g["ko"], "en": g["en"]},
         "score": next((s for s in scores if s["game_id"] == gid), None),
         "official_activities": official_activities(ws, gid)[:3],
@@ -105,11 +131,15 @@ def h_get_plan_context(ws: Workspace, game_id: Optional[str] = None) -> Dict:
         "constraints": {"content_type": plan_rules.CONTENT_TYPES, "hook_types": plan_rules.HOOK_TYPES,
                         "sections_in_order": plan_rules.SECTIONS, "copyright_must_cover": list(plan_rules.COPYRIGHT_REQUIRED)},
     }
+    if topic:  # 데이터는 길이·제목·开场 에만 쓴다. 다른 선제로 끌고 갈 만한 것(점수·추천·활동 이야깃거리)은 아예 주지 않는다
+        for k in ("score", "aside_official_topics", "content_type_map(분석 유형→기획 유형, null=가장 가까운 것)"):
+            ctx.pop(k)
+        ctx["analysis"] = {k: analyst.get(k) for k in ("duration_advice", "title_review")}
     pb, ev = playbook_for(ws, gid), evidence(ws, gid)
     ctx["hard_standards(코드가 검사, 하나라도 어기면 반려)"] = plan_standards.STANDARDS_ZH
     ctx["fact_sources(facts.source_ref 에 쓸 수 있는 값)"] = {
         "video": "%stop_titles 의 bvid, 또는 lookup_evidence 로 찾은 bvid" % ("playbook.videos 와 " if pb else ""), "activity": list(ev["activity"]),
-        "web": list(ev["web"]), "stat": list(ev["stat"]), "hot_keyword": list(ev["hot_keyword"])[:60]}
+        "web": list(ev["web"]), "stat": list(ev["stat"]), "hot_keyword": [] if topic else list(ev["hot_keyword"])[:60]}
     ctx["game_research(选题方向和核对过原文的游戏事实)"] = research_view(ws, gid)
     if pb:
         ctx["playbook(이 게임 최근 인기 영상의 做法手册, 실시간 수집)"] = {
@@ -146,16 +176,36 @@ def assemble_plan(ws: Workspace) -> Optional[Dict]:
     return plan
 
 
+def direction_problems(ws: Workspace, plan: Dict) -> List[Dict]:
+    """H16: 창작자가 정한 방향으로 조사한 사실을 실제로 썼는가. 방향이 묻는 것(Q1)에 답하는 사실이 빠지면 안 된다."""
+    r = facts_for(ws, plan["game_id"]) or {}
+    qs, ids = r.get("questions") or [], {f["id"] for f in r.get("facts") or []}
+    if r.get("kind") != FACTUAL or not qs:
+        return []
+    used = {str(f.get("source_ref")) for f in plan["facts"] if f.get("source_kind") == "web"} & ids
+    need, core, out = min(config.TOPIC_MIN_USED, len(ids)), qs[0]["facts"], []
+    if core and not used & set(core):
+        out.append({"problem": "没有用上直接回答创作者方向的事实（%s %s）" % (qs[0]["id"], qs[0]["question_zh"]), "fix_hint": "把 %s 写进要点和 facts" % "、".join(core[:6])})
+    if len(used) < need:
+        out.append({"problem": "只用了 %d 条按方向查到的事实，至少 %d 条" % (len(used), need), "fix_hint": "从 game_research 里再选能让观众照着做的事实，写进要点和 facts"})
+    return [dict(e, code="H16", field="facts", location="facts") for e in out]
+
+
 def rule_check(ws: Workspace) -> Dict:
     """硬标准 + 사람이 정한 게임인지."""
     plan = assemble_plan(ws)
     has_activity = bool(official_activities(ws, plan["game_id"]))
-    result = plan_standards.check(plan, evidence(ws, plan["game_id"]), playbook_for(ws, plan["game_id"]), has_activity)
+    result = plan_standards.check(plan, evidence(ws, plan["game_id"]), playbook_for(ws, plan["game_id"]), has_activity, settled(ws))
     want = approved_game(ws)
     if want and plan["game_id"] != want:
         result = dict(result, passed=False, errors=result["errors"] + [
             {"code": "GAME", "field": "game_id", "location": "game_id", "fix_hint": "改成 %s" % want,
              "problem": "人工确认的选题是 %s，不能换成 %s" % (want, plan["game_id"])}])
+    if ws.task.topic:
+        more = direction_problems(ws, plan)
+        if HAS_LENGTH.search(ws.task.topic):  # 창작자가 길이를 말했으면 인기 영상의 길이에 맞추라고 하지 않는다
+            result = dict(result, errors=[e for e in result["errors"] if e["code"] != "H6"])
+        result = dict(result, errors=result["errors"] + more, passed=not (result["errors"] + more))
     refs = wiki.ref_problems(json.dumps(plan, ensure_ascii=False), plan["game_id"]) if config.WIKI else []
     if refs:
         result = dict(result, passed=False, errors=result["errors"] + [
@@ -176,7 +226,9 @@ PLAN_PROPS = {
         "end_sec": {"type": "integer"}, "points_zh": {"type": "string"}}, "required": ["section", "start_sec", "end_sec", "points_zh"]}},
     "titles": STR_LIST,
     "thumbnail_brief": {"type": "object", "properties": {"aspect_ratio": {"type": "string"}, "text_zh": {"type": "string"},
-                                                         "style_zh": {"type": "string"}}, "required": ["aspect_ratio", "text_zh", "style_zh"]},
+                                                         "style_zh": {"type": "string"},
+                                                         "image_prompt_zh": {"type": "string", "description": "创作者直接粘贴到生图模型的中文提示词"}},
+                        "required": ["aspect_ratio", "text_zh", "style_zh", "image_prompt_zh"]},
     "copyright_checklist": STR_LIST,
     "rationale_zh": {"type": "string"},
     "platform_extras": {"type": "object", "properties": {"activity_mission_id": {"type": "integer"}, "tags_zh": STR_LIST}},
@@ -190,7 +242,7 @@ PLAN_PROPS = {
         "source_ref": {"type": "string"}}, "required": ["id", "claim_zh", "source_kind", "source_ref"]}},
     "shots": {"type": "array", "items": {"type": "object", "properties": {
         "no": {"type": "integer"}, "start_sec": {"type": "number"}, "end_sec": {"type": "number"},
-        "visual_zh": {"type": "string", "description": "谁在做什么"}, "framing_zh": {"type": "string", "description": "景别或录屏位置"},
+        "visual_zh": {"type": "string", "description": "画面里看得到什么，一张截图就能看懂"}, "framing_zh": {"type": "string", "description": "重点看画面的哪里"},
         "line_zh": {"type": "string", "description": "台词原文"}, "screen_text_zh": {"type": "string"}, "audio_zh": {"type": "string", "description": "音效/BGM"},
         "source": {"type": "string", "enum": plan_standards.SOURCES}, "license_zh": {"type": "string"}, "fact_ids": STR_LIST},
         "required": ["no", "start_sec", "end_sec", "visual_zh", "framing_zh", "source"]}},
@@ -306,7 +358,7 @@ def storyboard(ws: Workspace, llm, comments: List[str]) -> Optional[Tuple[Dict, 
         return number_shots({k: v for k, v in coerce(inp).items() if k in SHOT_PROPS})
 
     def check(inp: Dict) -> Optional[str]:
-        errs = plan_standards.check_shots(dict(plan, **clean(inp)))["errors"]
+        errs = plan_standards.check_shots(dict(plan, **clean(inp)), settled(ws))["errors"]
         if errs and not rejected:  # 한 번만 다시 내게 하고, 그래도 남으면 결과에 표시한다
             rejected.append(1)
             return "；".join("%s：%s（%s）" % (e["location"], e["problem"], e["fix_hint"]) for e in errs)
@@ -318,7 +370,7 @@ def storyboard(ws: Workspace, llm, comments: List[str]) -> Optional[Tuple[Dict, 
                                   json.dumps(msg, ensure_ascii=False, default=str), "submit_findings", 3, terminal_check=check)
     ws.warnings += warns
     fields = clean(result) if result else {}
-    return (fields, plan_standards.check_shots(dict(plan, **fields))) if fields.get("shots") else None
+    return (fields, plan_standards.check_shots(dict(plan, **fields), settled(ws))) if fields.get("shots") else None
 
 
 def _sub(ws: Workspace, llm, spec: WorkerSpec, message: str) -> Optional[Dict]:
@@ -336,7 +388,7 @@ def write(ws: Workspace, llm, instruction: str, context: str) -> Optional[Dict]:
 def _brief_evidence(ws: Workspace, game_id: Optional[str]) -> Dict:
     """부분 수정에 필요한 근거만: 쓸 수 있는 출처, 手册 의 숫자·결론, 硬标准."""
     ctx, pb = h_get_plan_context(ws, game_id), playbook_for(ws, game_id)
-    out = {k: v for k, v in ctx.items() if k.startswith(("hard_standards", "fact_sources", "official_activities", "game_research"))}
+    out = {k: v for k, v in ctx.items() if k.startswith(("direction", "today", "hard_standards", "fact_sources", "official_activities", "game_research"))}
     if pb:
         out["手册"] = {"stats": pb["stats"], "conclusions": [{k: c.get(k) for k in ("topic", "statement_zh", "how_to_use_zh", "level")} for c in pb["conclusions"]],
                      "videos": [{"bvid": v["bvid"], "title": v["title"]} for v in pb["videos"]]}
@@ -353,11 +405,22 @@ def revise(ws: Workspace, llm, draft: Dict, problems: List[Dict], comments: List
                 json.dumps(msg, ensure_ascii=False))
 
 
+def direction_message(ws: Workspace, game: Optional[Dict]) -> Tuple[str, str]:
+    """창작자가 방향을 정한 작업의 (지시, 배경). 슈퍼바이저의 지시와 분석 요약은 넣지 않는다.
+    2026-12-13 실측: 슈퍼바이저가 방향을 '참고용, 지시 아님' 으로 바꿔 전하자 작성 담당이 다른 선제로 썼다."""
+    return ("game_id=%s. 창작자가 정한 방향 「%s」 으로 기획안을 씁니다. 이 방향 말고 다른 선제는 쓰지 않습니다." % ((game or {}).get("game_id"), ws.task.topic),
+            "[작업]\n오늘(중국 시간): %s\n게임: %s\n창작자가 정한 방향(원문): 「%s」" % (ws.today, (game or {}).get("zh"), ws.task.topic))
+
+
 def run(ws: Workspace, llm, instruction: str, context: str = "") -> Dict:
     """기획안 단계 전체. 사람 승인이 켜져 있으면 사람에게 넘기기 직전에서 멈추고, 이어서 7 사람 승인이 진행한다."""
     from ..plan_graph import PlanLoop  # 순환 import 방지
     loop = PlanLoop(ws, llm)
+    if ws.task.topic:
+        instruction, context = direction_message(ws, research_game(ws, instruction))
     st = loop.start(instruction, context)
+    if ws.cache.get("plan_stopped"):
+        return {"ok": False, "reason": st["stop_reason"], "next": "다른 주제로 바꾸거나 다시 부르지 말고 submit_report 하세요."}
     v = ws.cache.get("plan_validation")
     if not st.get("best") or not v:
         return {"ok": False, "reason": st.get("stop_reason") or "plan_writer 가 기획안을 제출하지 못함"}
