@@ -110,7 +110,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 3. 구조: 에이전트 11개를 누르면 하는 일과 거르는 법 */}
+      {/* 3. 구조: 사이트 전체를 한 장으로 (세 단계 × 출처·하는 일·받는 것) */}
       <section className="sec" id="engine">
         <Head word="ENGINE" title={<Txt k="bili.home.engine_title" />}>
           <Txt k="bili.home.engine_note" />
