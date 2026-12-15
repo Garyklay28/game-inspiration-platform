@@ -2,5 +2,5 @@
 // 아직 배포 전이면 빈 문자열로 둔다 → 버튼을 누르면 "准备中 / 준비 중" 안내만 띄운다.
 window.CUTSCENE_CONFIG = {
   bilibiliUrl: "https://cutscene-bilibili.vercel.app",
-  youtubeUrl: "",
+  youtubeUrl: "https://game-inspiration-platform.vercel.app/youtube",
 };
