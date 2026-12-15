@@ -6,7 +6,7 @@
 <text font-family="Inter" font-size="14" font-weight="700" fill="#ffffff"><tspan x="130.0" y="115.1">17</tspan></text>
 <text font-family="Inter" font-size="24" font-weight="700" fill="#1f1f26"><tspan x="169.1" y="119.9">빌리빌리 서브 슈퍼바이저 (곽우화)</tspan></text>
 <rect x="120.0" y="150.0" width="824.0" height="2.0" fill="#1f2b4d"/>
-<text font-family="Inter" font-size="13" font-weight="400" fill="#1f1f26"><tspan x="120.0" y="188.0">08장의 빌리빌리 모드 기능을 12장의 에이전트 6개에 사람 승인·영상 해부(선택)를 더해 나누고, 서브 슈퍼바이저(Claude)가 호출 순서를</tspan><tspan x="120.0" y="206.9">정합니다. 5 기획안 안에서만 LangGraph 를 씁니다.</tspan></text>
+<text font-family="Inter" font-size="13" font-weight="400" fill="#1f1f26"><tspan x="120.0" y="188.0">08장의 빌리빌리 모드 기능을 12장의 에이전트 6개에 사람 승인·영상 해부(선택)를 더해 나누고, 서브 슈퍼바이저(Claude)가 호출 순서를</tspan><tspan x="120.0" y="206.9">정합니다. 5 기획안 안에서만 LangGraph 를 씁니다. 승인된 分镜 은 자동 영상 에이전트 3개(9·10·11)가 완성본 MP4 로 만듭니다.</tspan></text>
 <rect x="120.0" y="229.7" width="147.2" height="80.8" fill="#f4f5f7" rx="8" stroke="#e3e5ea" stroke-width="1"/>
 <rect x="130.0" y="237.7" width="127.2" height="3.0" fill="#00a1d6" rx="1.5"/>
 <text font-family="Inter" font-size="13" font-weight="700" fill="#1f1f26"><tspan x="130.0" y="259.7">① 수집·정규화</tspan></text>
@@ -37,10 +37,10 @@
 <path d="M870.4 310.4V326.4H701.2V313.4" stroke="#1f2b4d" stroke-width="2" fill="none" stroke-linejoin="round"/>
 <path d="M696.2 319.4L701.2 312.4L706.2 319.4" stroke="#1f2b4d" stroke-width="2" fill="none" stroke-linejoin="round"/>
 <text font-family="Inter" font-size="11" font-weight="600" fill="#1f2b4d"><tspan x="722.8" y="342.3">고쳐 쓰기 (원고 최대 3개)</tspan></text>
-<rect x="482.9" y="356.4" width="461.1" height="34.0" fill="#ffffff" rx="6" stroke="#00a1d6" stroke-width="1"/>
-<text font-family="Inter" font-size="12" font-weight="600" fill="#1f1f26"><tspan x="498.9" y="378.4">(선택) 사람 승인 → 分镜 → 策划案 JSON·Markdown + BiliReport → 팀 총괄</tspan></text>
-<text font-family="Inter" font-size="16" font-weight="700" fill="#1f1f26"><tspan x="120.0" y="431.7">에이전트 6 + 선택 2</tspan></text>
-<rect x="120.0" y="447.6" width="824.0" height="287.6" fill="#ffffff" rx="8" stroke="#e3e5ea" stroke-width="1"/>
+<rect x="496.2" y="356.4" width="447.8" height="34.0" fill="#ffffff" rx="6" stroke="#00a1d6" stroke-width="1"/>
+<text font-family="Inter" font-size="12" font-weight="600" fill="#1f1f26"><tspan x="512.2" y="378.4">(선택) 사람 승인 → 分镜 → 자동 영상 MP4 · 策划案 + BiliReport → 팀 총괄</tspan></text>
+<text font-family="Inter" font-size="16" font-weight="700" fill="#1f1f26"><tspan x="120.0" y="431.7">에이전트 6 + 선택 2 + 자동 영상 3</tspan></text>
+<rect x="120.0" y="447.6" width="824.0" height="399.3" fill="#ffffff" rx="8" stroke="#e3e5ea" stroke-width="1"/>
 <path d="M128.0 447.6H936.0V479.5H128.0Z" fill="#1f2b4d"/>
 <rect x="120.0" y="447.6" width="824.0" height="31.9" fill="#1f2b4d" rx="8"/>
 <rect x="120.0" y="455.6" width="824.0" height="23.9" fill="#1f2b4d"/>
@@ -71,22 +71,32 @@
 <text font-family="Inter" font-size="11" font-weight="600" fill="#1f1f26"><tspan x="132.0" y="691.1">7 human_review</tspan></text>
 <text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="282.0" y="691.1">주제 확인 · 기획안 승인 (선택, LLM 없음)</tspan></text>
 <text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="612.0" y="691.1">로컬 n8n 양식, 내용 SHA-256 대조</tspan></text>
-<rect x="121.0" y="703.2" width="822.0" height="30.9" fill="#f4f5f7"/>
+<rect x="121.0" y="703.2" width="822.0" height="31.9" fill="#f4f5f7"/>
 <text font-family="Inter" font-size="11" font-weight="600" fill="#1f1f26"><tspan x="132.0" y="723.1">8 dissector</tspan></text>
 <text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="282.0" y="723.1">고른 게임의 최근 인기 영상 해부 → 做法手册 (선택)</tspan></text>
 <text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="612.0" y="723.1">Aside 검색, 자막 원문 대조(코드)</tspan></text>
-<text font-family="Inter" font-size="16" font-weight="700" fill="#1f1f26"><tspan x="120.0" y="772.4">코드가 막는 것 · 데이터 · 실행 결과</tspan></text>
-<rect x="120.0" y="788.4" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
-<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="136.0" y="816.4">코드 가드레일</tspan></text>
-<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="136.0" y="840.2">앞 단계 없이 실행 · 같은 에이전트 중복 실행 · 원문에 없는 게임 사실 ·</tspan><tspan x="136.0" y="857.6">조회수 예측 표현이 든 제출 · 승인 해시 불일치 → 모두 코드가</tspan><tspan x="136.0" y="875.0">거부합니다.</tspan></text>
-<rect x="538.0" y="788.4" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
-<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="554.0" y="816.4">데이터 수집</tspan></text>
-<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="554.0" y="840.2">Aside 크롤러 결과가 1순위, 부족하면 공개 API(종합 인기·핫서치)로</tspan><tspan x="554.0" y="857.6">보충합니다. 랭킹 API 의 봇 차단(-352)은 우회하지 않습니다.</tspan></text>
-<rect x="120.0" y="905.4" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
-<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="136.0" y="933.4">실제 실행</tspan></text>
-<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="136.0" y="957.2">실제 실행 예시는 bilibili/docs/example_* 에 있습니다. 資料</tspan><tspan x="136.0" y="974.6">조사(researcher)는 오프라인 테스트만 했고 실제 API 로는 아직</tspan><tspan x="136.0" y="992.0">돌리지 않았습니다.</tspan></text>
-<rect x="538.0" y="905.4" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
-<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="554.0" y="933.4">모델 · 언어</tspan></text>
-<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="554.0" y="957.2">전 에이전트 claude-sonnet-5-5. 시스템 프롬프트 11개는 한국어,</tspan><tspan x="554.0" y="974.6">策划案 본문은 간체 중국어. 오프라인 테스트 205개(가짜 LLM 포함).</tspan></text>
-<rect x="120.0" y="1030.4" width="824.0" height="41.4" fill="#f4f5f7" rx="8"/>
-<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="136.0" y="1055.4">코드: github.com/Garyklay28/game-inspiration-platform/tree/main/bilibili</tspan></text></svg>
+<text font-family="Inter" font-size="11" font-weight="600" fill="#1f1f26"><tspan x="132.0" y="755.0">9 material</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="282.0" y="755.0">镜头 마다 쓸 실제 게임 화면을 근거 페이지·웹에서 찾아 배정</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="612.0" y="755.0">web_images(코드), 찾기 · 고르기 담당</tspan></text>
+<rect x="121.0" y="767.1" width="822.0" height="47.9" fill="#f4f5f7"/>
+<text font-family="Inter" font-size="11" font-weight="600" fill="#1f1f26"><tspan x="132.0" y="787.0">10 director</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="282.0" y="787.0">말마다 어느 그림·정보 카드를 보일지 결정 (움직임·자막은</tspan><tspan x="282.0" y="802.9">코드)</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="612.0" y="787.0">film_page(코드), Claude 1회, 숫자 검사</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="600" fill="#1f1f26"><tspan x="132.0" y="834.9">11 clips</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="282.0" y="834.9">자유 이용(CC BY) 게임 녹화의 몇 초를 찾아 그림 사이에 끼움</tspan></text>
+<text font-family="Inter" font-size="11" font-weight="400" fill="#1f1f26"><tspan x="612.0" y="834.9">clip_source · yt-dlp, 라이선스 두 번 확인</tspan></text>
+<text font-family="Inter" font-size="16" font-weight="700" fill="#1f1f26"><tspan x="120.0" y="884.2">코드가 막는 것 · 데이터 · 실행 결과</tspan></text>
+<rect x="120.0" y="900.1" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
+<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="136.0" y="928.2">코드 가드레일</tspan></text>
+<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="136.0" y="952.0">앞 단계 없이 실행 · 같은 에이전트 중복 실행 · 원문에 없는 게임 사실 ·</tspan><tspan x="136.0" y="969.4">조회수 예측 표현이 든 제출 · 승인 해시 불일치 · CC BY 가 아닌 녹화</tspan><tspan x="136.0" y="986.8">→ 모두 코드가 거부합니다.</tspan></text>
+<rect x="538.0" y="900.1" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
+<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="554.0" y="928.2">데이터 수집</tspan></text>
+<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="554.0" y="952.0">Aside 크롤러 결과가 1순위, 부족하면 공개 API(종합 인기·핫서치)로</tspan><tspan x="554.0" y="969.4">보충합니다. 랭킹 API 의 봇 차단(-352)은 우회하지 않습니다.</tspan></text>
+<rect x="120.0" y="1017.2" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
+<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="136.0" y="1045.2">실제 실행</tspan></text>
+<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="136.0" y="1069.0">웹사이트(cutscene-bilibili.vercel.app)에서 테스터 2명이 기획안</tspan><tspan x="136.0" y="1086.4">5개·영상 5편을 만들었습니다. 완료율·시간·평가·원가:</tspan><tspan x="136.0" y="1103.8">docs/monetization_validation_bilibili.md</tspan></text>
+<rect x="538.0" y="1017.2" width="406.0" height="105.0" fill="#f4f5f7" rx="8"/>
+<text font-family="Inter" font-size="13" font-weight="700" fill="#1f2b4d"><tspan x="554.0" y="1045.2">모델 · 언어</tspan></text>
+<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="554.0" y="1069.0">전 에이전트 claude-sonnet-5-5. 시스템 프롬프트 20개는 한국어,</tspan><tspan x="554.0" y="1086.4">策划案 본문은 간체 중국어. 오프라인 테스트 504개(가짜 LLM 포함).</tspan></text>
+<rect x="120.0" y="1142.2" width="824.0" height="41.4" fill="#f4f5f7" rx="8"/>
+<text font-family="Inter" font-size="12" font-weight="400" fill="#1f1f26"><tspan x="136.0" y="1167.2">코드: github.com/Garyklay28/game-inspiration-platform/tree/main/bilibili</tspan></text></svg>
