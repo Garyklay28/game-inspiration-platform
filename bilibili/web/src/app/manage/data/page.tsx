@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ManageLogin } from "@/components/Manage";
 import { ManageTabs } from "@/components/ManageTabs";
 import { T } from "@/components/T";
+import { manageRole } from "@/lib/manage-admin";
 import { CSV_KINDS, type CsvKind, manageStats, type ManageStats } from "@/lib/manage-data";
 import { MANAGE_COOKIE } from "@/lib/site-texts";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -259,7 +260,8 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
 
 export default async function ManageDataPage({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const all = (await searchParams).all === "1";
-  const s = hasSupabase ? await manageStats((await cookies()).get(MANAGE_COOKIE)?.value, all) : "failed";
+  const tok = (await cookies()).get(MANAGE_COOKIE)?.value;
+  const [s, role] = hasSupabase ? await Promise.all([manageStats(tok, all), manageRole(tok)]) : (["failed", null] as const);
   return (
     <main className="page manage">
       <header className="page-head">
@@ -274,7 +276,7 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
           />
         </p>
       </header>
-      {s === "signed_out" ? (
+      {s === "signed_out" || (s !== "failed" && !role) ? (
         <ManageLogin />
       ) : s === "failed" ? (
         <p className="note">
@@ -282,7 +284,7 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
         </p>
       ) : (
         <>
-          <ManageTabs on="data" />
+          <ManageTabs on="data" role={role ?? "viewer"} />
           <Room s={s} all={all} />
         </>
       )}

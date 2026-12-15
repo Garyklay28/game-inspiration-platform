@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ManageLogin, ManageRoom } from "@/components/Manage";
 import { ManageTabs } from "@/components/ManageTabs";
+import { manageRole } from "@/lib/manage-admin";
 import { T } from "@/components/T";
 import { MAIN_URL } from "@/lib/site";
 import { MANAGE_COOKIE, manageTexts } from "@/lib/site-texts";
@@ -18,7 +19,8 @@ export const dynamic = "force-dynamic";
 const PREVIEW_MAIN = process.env.NODE_ENV === "development" ? "http://localhost:8770" : MAIN_URL;
 
 export default async function ManagePage() {
-  const data = hasSupabase ? await manageTexts((await cookies()).get(MANAGE_COOKIE)?.value) : null;
+  const tok = (await cookies()).get(MANAGE_COOKIE)?.value;
+  const [data, role] = hasSupabase ? await Promise.all([manageTexts(tok), manageRole(tok)]) : [null, null];
   return (
     <main className="page manage">
       <header className="page-head">
@@ -37,10 +39,10 @@ export default async function ManagePage() {
         <p className="note">
           <T zh="这个网站还没有连上数据库。" ko="이 사이트가 아직 데이터베이스에 연결되지 않았습니다." />
         </p>
-      ) : data ? (
+      ) : data && role ? (
         <>
-          <ManageTabs on="texts" />
-          <ManageRoom initial={data} mainUrl={PREVIEW_MAIN} />
+          <ManageTabs on="texts" role={role} />
+          <ManageRoom initial={data} mainUrl={PREVIEW_MAIN} readOnly={role !== "admin"} />
         </>
       ) : (
         <ManageLogin />

@@ -12,6 +12,7 @@ const ERR: Record<string, TextPair> = {
   manage_locked: { zh: "错的次数太多了，请 15 分钟后再试。", ko: "너무 많이 틀렸습니다. 15분 뒤에 다시 해 주세요." },
   manage_not_set: { zh: "还没有设置管理密码。", ko: "관리 비밀번호가 아직 없습니다." },
   manage_signed_out: { zh: "登录已过期，请重新登录。", ko: "로그인이 끝났습니다. 다시 로그인해 주세요." },
+  manage_read_only: { zh: "只读模式不能修改。", ko: "읽기 전용이라 고칠 수 없습니다." },
   text_empty: { zh: "文字不能为空。想用原来的文字，请点「恢复原文」。", ko: "글이 비어 있으면 안 됩니다. 원래 글로 돌리려면 「원래 글로」를 누르세요." },
   text_too_long: { zh: "太长了，每段最多 1000 字。", ko: "너무 깁니다. 한 칸에 1000자까지입니다." },
   no_change: { zh: "没有要发布的修改。", ko: "발표할 고침이 없습니다." },
@@ -139,7 +140,8 @@ function Preview({ page, data, rev, mainUrl }: { page: PageId; data: ManageData;
   );
 }
 
-export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl: string }) {
+/** readOnly: 읽기 전용 비밀번호로 들어왔을 때. 보기만 하고 고치는 버튼은 보이지 않는다 (DB 도 manage_read_only 로 막는다) */
+export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: ManageData; mainUrl: string; readOnly?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
   const [vals, setVals] = useState<TextMap>(() => Object.fromEntries(KEYS.map((k) => [k, draftOf(initial, k)])));
@@ -175,7 +177,7 @@ export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl:
 
   const save = (k: string) => {
     const v = vals[k];
-    if (same(v, draftOf(data, k))) return;
+    if (readOnly || same(v, draftOf(data, k))) return;
     setSaving(k);
     start(async () => {
       apply(await act.saveDraft(k, v.zh, v.ko), undefined, k);
@@ -238,7 +240,7 @@ export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl:
             </small>
           )}
         </p>
-        {pending.length > 0 && (
+        {pending.length > 0 && !readOnly && (
           <div className="mpub__acts">
             <label className="mpub__note">
               <span>
@@ -285,7 +287,7 @@ export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl:
                       <T zh="保存中…" ko="저장 중…" />
                     </small>
                   )}
-                  {changed && (
+                  {changed && !readOnly && (
                     <button type="button" className="mfield__reset" disabled={busy} onClick={() => reset(k)}>
                       <T zh="恢复原文" ko="원래 글로" />
                     </button>
@@ -300,6 +302,7 @@ export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl:
                         value={v[l]}
                         rows={Math.max(2, v[l].split("\n").length)}
                         maxLength={1000}
+                        readOnly={readOnly}
                         onChange={(ev) => setVals((all) => ({ ...all, [k]: { ...all[k], [l]: ev.target.value } }))}
                         onBlur={() => save(k)}
                       />
@@ -343,7 +346,7 @@ export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl:
                   <span className="tag tag--pink">
                     <T zh="网站上正在用" ko="사이트에 보이는 중" />
                   </span>
-                ) : (
+                ) : readOnly ? null : (
                   <button type="button" className="mbtn" disabled={busy} onClick={() => run(`restore-${r.id}`, () => act.restore(r.id), (x) => ({ zh: `已恢复到第 ${r.id} 版（记作第 ${x.ok ? x.id : ""} 版）。`, ko: `${r.id}번째 판으로 되돌렸습니다 (${x.ok ? x.id : ""}번째 판으로 기록).` }))}>
                     {armed === `restore-${r.id}` ? <T zh="确认恢复" ko="되돌리기 확인" /> : <T zh="恢复这一版" ko="이 판으로 되돌리기" />}
                   </button>

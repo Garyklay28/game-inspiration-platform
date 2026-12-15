@@ -12,7 +12,7 @@
 | B站 버전 | https://cutscene-bilibili.vercel.app — 가입(30 크레딧 무료) → 기획안 → 콘티 → 자동 영상, 멤버십·가상 결제는 [`/pricing`](https://cutscene-bilibili.vercel.app/pricing) | [`bilibili/web/`](bilibili/web/) (Next.js + Supabase) |
 | YouTube 버전 | https://game-inspiration-platform.vercel.app/youtube | [`youtube/web/`](youtube/web/) |
 
-두 관리 페이지(B站 [`/manage`](https://cutscene-bilibili.vercel.app/manage), YouTube `/admin`)는 비밀번호로 보호됩니다. 비밀번호는 담당자가 따로 전달합니다.
+두 관리 페이지(B站 [`/manage`](https://cutscene-bilibili.vercel.app/manage), YouTube `/admin`)는 비밀번호로 보호됩니다. 비밀번호는 담당자가 따로 전달합니다. B站 관리 페이지에는 글·데이터·사용자·작업 칸과 긴급 정지가 있고, 보기만 하는 읽기 전용 비밀번호가 따로 있습니다.
 
 ## 기말프로젝트 제출 안내 — 에이전트 아키텍처 · 코드 · 프롬프트 · 수익화 검증
 
@@ -134,7 +134,7 @@ python -m team_supervisor --intent deep_dive --platforms youtube --youtube-run <
 python -m pytest -q tests_team                 # 총괄: 라우팅·어댑터 (11)
 (cd bilibili && python -m pytest -q)           # 빌리빌리 (504, Python 3.10+)
 # B站 사이트 DB 함수: bilibili/web/supabase/*.test.mjs (로컬 PGlite, 실제 DB 를 쓰지 않음)
-(cd bilibili/web && npm i --no-save @electric-sql/pglite && node supabase/013_delete_account.test.mjs)
+(cd bilibili/web && npm i --no-save @electric-sql/pglite && node supabase/014_manage_admin.test.mjs)
 (cd youtube && python -m pytest -q)            # YouTube (17, 렌더·썸네일 테스트 2개는 libass·drawtext 포함 ffmpeg 필요)
 ```
 

@@ -7,7 +7,8 @@ import { TEXTS } from "@/lib/texts";
 
 export type Result = { ok: true; data: ManageData; id?: number } | { ok: false; error: string };
 
-const KNOWN = ["wrong_password", "manage_locked", "manage_not_set", "manage_signed_out", "text_empty", "text_too_long", "no_change", "not_found"];
+const KNOWN = ["wrong_password", "manage_locked", "manage_not_set", "manage_signed_out", "manage_read_only", "text_empty", "text_too_long", "no_change", "not_found",
+  "bad_delta", "note_required", "insufficient_credits", "not_live", "bad_limit", "bad_value"];
 const why = (e: unknown) => KNOWN.find((k) => String((e as Error)?.message ?? e).includes(k)) ?? "failed";
 const token = async () => (await cookies()).get(MANAGE_COOKIE)?.value;
 
@@ -77,4 +78,34 @@ export async function publish(note: string) {
 
 export async function restore(id: number) {
   return change("restore_text_release", { p_id: Number(id) }, true);
+}
+
+// ── 014: 「用户」「任务」 와 긴급 정지 (관리 표만. 읽기 전용 표는 DB 가 manage_read_only 로 막는다) ──
+export type Done = { ok: true } | { ok: false; error: string };
+
+async function admin(fn: string, args: Record<string, unknown>, path: string): Promise<Done> {
+  try {
+    await rpc(fn, { p_token: await token(), ...args });
+  } catch (e) {
+    return { ok: false, error: why(e) };
+  }
+  revalidatePath(path);
+  return { ok: true };
+}
+
+export async function adjustCredits(user: string, delta: number, note: string) {
+  return admin("manage_adjust_credits", { p_user: String(user), p_delta: Math.trunc(Number(delta)), p_note: String(note ?? "").slice(0, 200) }, "/manage/users");
+}
+
+export async function stopTask(kind: "job" | "film", id: string) {
+  if (kind !== "job" && kind !== "film") return { ok: false, error: "not_found" } as Done;
+  return admin("manage_stop_task", { p_kind: kind, p_id: String(id) }, "/manage/tasks");
+}
+
+export async function setStopped(stopped: boolean) {
+  return admin("manage_set_stopped", { p_stopped: Boolean(stopped) }, "/manage/tasks");
+}
+
+export async function setDailyLimit(usd: number) {
+  return admin("manage_set_daily_limit", { p_usd: Number(usd) }, "/manage/tasks");
 }

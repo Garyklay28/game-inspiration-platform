@@ -84,6 +84,7 @@ export const STAGES: { id: Stage; name: Text }[] = [
 export function filmFailText(error: string | null): Text {
   if (error === "no_pictures")
     return { zh: "没有找到能用的游戏画面，没有做成片，积分已退回。", ko: "쓸 수 있는 게임 화면을 찾지 못해 영상을 만들지 않았습니다. 크레딧은 돌려드렸습니다." };
+  if (error === "admin_stopped") return { zh: "管理员停止了这次制作，积分已退回。", ko: "관리자가 이번 제작을 멈췄습니다. 크레딧은 돌려드렸습니다." };
   if (error === "worker_lost" || error === "worker_stopped")
     return { zh: "制作中途断开了，积分已退回，可以重新开始。", ko: "만드는 도중에 끊겼습니다. 크레딧은 돌려드렸으니 다시 시작할 수 있습니다." };
   return { zh: "这次没有做成，积分已退回，可以重新开始。", ko: "이번에는 완성하지 못했습니다. 크레딧은 돌려드렸으니 다시 시작할 수 있습니다." };

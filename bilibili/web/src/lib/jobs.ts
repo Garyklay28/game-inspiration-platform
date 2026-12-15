@@ -137,6 +137,7 @@ export function errorText(message: string | undefined): Text {
 
 /** 실패한 작업에 보일 설명 (환불은 DB 가 이미 했다) */
 export function failText(error: string | null): Text {
+  if (error === "admin_stopped") return { zh: "管理员停止了这次生成，积分已退回。", ko: "관리자가 이번 생성을 멈췄습니다. 크레딧은 돌려드렸습니다." };
   if (error === "worker_lost" || error === "worker_stopped")
     return { zh: "生成服务中途断开，积分已退回。", ko: "생성 서버가 도중에 끊겼습니다. 크레딧은 돌려드렸습니다." };
   if (error === "no_material")
