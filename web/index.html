@@ -15,6 +15,16 @@
     document.documentElement.lang = l === "ko" ? "ko" : "zh-CN";
     document.documentElement.dataset.lang = l;
   })();
+  // 관리 페이지(B站 사이트의 /manage)에서 발표한 글을 일찍 받기 시작한다. 늦거나 안 되면 js/i18n.js 의 글 그대로
+  (function () {
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var from = local ? "http://localhost:3010" : "https://cutscene-bilibili.vercel.app";
+    window.CUTSCENE_TEXTS_ORIGIN = from;
+    window.CUTSCENE_TEXTS = fetch(from + "/api/texts")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && d.texts; })
+      .catch(function () { return null; });
+  })();
 </script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 <script src="vendor/gsap.min.js" defer></script>

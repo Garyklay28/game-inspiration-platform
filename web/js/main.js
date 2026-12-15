@@ -23,7 +23,32 @@ function applyLang() {
   $$("[data-i18n]").forEach((el) => { el.innerHTML = t(el.dataset.i18n); delete el.dataset.split; el._chars = null; });
   $$("[data-set-lang]").forEach((b) => b.classList.toggle("on", b.dataset.setLang === lang));
 }
+
+// ---------- 관리 페이지에서 고친 글 ----------
+// 고친 글은 글자 그대로만 넣는다 (HTML 로 해석하지 않고, 줄바꿈만 <br>). i18n.js 에 있는 키만 바꾼다.
+const BASE = { zh: { ...(I18N.zh || {}) }, ko: { ...(I18N.ko || {}) } };
+const escText = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]).replace(/\n/g, "<br>");
+function useTexts(map) {
+  ["zh", "ko"].forEach((l) => { I18N[l] = I18N[l] || {}; Object.assign(I18N[l], BASE[l]); });
+  Object.entries(map || {}).forEach(([k, v]) => {
+    if (!(k in BASE.zh) || typeof v?.zh !== "string" || typeof v?.ko !== "string" || !v.zh || !v.ko) return;
+    I18N.zh[k] = escText(v.zh);
+    I18N.ko[k] = escText(v.ko);
+  });
+}
+// 발표된 글: 머리에서 받기 시작한 것을 최대 1.2초 기다린다
+useTexts(await Promise.race([window.CUTSCENE_TEXTS || null, new Promise((r) => setTimeout(r, 1200, null))]));
 applyLang();
+// 관리 페이지의 미리 보기: 관리 페이지가 보낸 초안을 그대로 보인다 (그 페이지 안의 틀에서만)
+if (new URLSearchParams(location.search).has("preview") && window.parent !== window) {
+  const from = window.CUTSCENE_TEXTS_ORIGIN;
+  addEventListener("message", (e) => {
+    if (e.origin !== from || e.data?.type !== "cutscene-texts") return;
+    useTexts(e.data.texts);
+    applyLang();
+  });
+  window.parent.postMessage({ type: "cutscene-preview-ready" }, from);
+}
 
 // ---------- 글자 분해 + 0/1 해독 ----------
 const HAN = "\\u2E80-\\u9FFF\\uF900-\\uFAFF\\u3000-\\u303F\\uFF00-\\uFFEF";
