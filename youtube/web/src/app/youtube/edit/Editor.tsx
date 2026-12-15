@@ -131,6 +131,12 @@ export default function Editor(props: {
     return () => cancelAnimationFrame(raf);
   }, [playing, seek, applySeg]);
 
+  // 영상 정보가 화면이 준비되기 전에 이미 읽혔으면 onLoadedMetadata 를 놓치므로 한 번 더 본다.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && v.readyState >= 1 && v.duration) setSrcDur(v.duration);
+  }, []);
+
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
