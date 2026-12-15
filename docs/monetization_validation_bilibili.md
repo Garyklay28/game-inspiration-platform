@@ -173,10 +173,13 @@
 | `3b063943` | B 胡桃 | f-bright | 107.6초 | 17 | 8.8분 | $0.468 | CC BY 영상 3개 | 5/5, 그대로 사용 |
 
 - **테스터 A의 영상 4개**: 같은 콘티로 목소리만 바꿔 네 번 만든 것이다. 게임 녹화를 섞는 기능은 12-14 19:14에 들어갔는데, 이 4개는 그 전에 만들어져서 이미지로만 구성됐다.
-- **테스터 B의 영상**: 게임 녹화가 섞였다. 녹화 출처는 YouTube 채널 MoonLilithYT, SSGoatanks, TheAlphaNomad의 CC BY 영상이다. 출처 URL은 작업 폴더의 `material.json`에 남아 있다.
-- **파일 보관과 전달**:
-  - 원본 MP4(60~88MB)는 작업용 Mac의 `bilibili-supervisor-agent/outputs/site_film/<기획안>/<영상>/film.mp4`에 보관했다. 용량이 커서 저장소에는 넣지 않았고, 따로 전달한다.
-  - 사이트에서는 만든 사람 계정으로만 볼 수 있고, 7일 뒤 지워진다. 臭猿은 12-21, 胡桃는 12-22에 지워진다.
+- **테스터 B의 영상**: 게임 녹화가 섞였다. 녹화 출처는 YouTube 채널 MoonLilithYT, SSGoatanks, TheAlphaNomad의 CC BY 영상이다.
+- **제출 영상 2편**: 테스터가 평가한 두 편을 원본 화질(1920×1080) 그대로 GitHub Release에 올렸다. 저장소가 커지지 않도록 저장소 파일이 아니라 Release 첨부로 넣었다.
+  - Release 페이지(영상 설명과 녹화·이미지 출처 전체): https://github.com/Garyklay28/game-inspiration-platform/releases/tag/bilibili-test-films-2026-12-15
+  - 테스터 A, 臭猿 `f41dab1b` (60MB): https://github.com/Garyklay28/game-inspiration-platform/releases/download/bilibili-test-films-2026-12-15/bilibili-test-A-gta6-skunk-ape.mp4
+  - 테스터 B, 胡桃 `3b063943` (88MB): https://github.com/Garyklay28/game-inspiration-platform/releases/download/bilibili-test-films-2026-12-15/bilibili-test-B-naraka-kurumi.mp4
+- **나머지 3편**(목소리만 다른 臭猿 버전)은 작업용 Mac의 `bilibili-supervisor-agent/outputs/site_film/<기획안>/<영상>/film.mp4`에 보관했다.
+- 사이트에서는 만든 사람 계정으로만 볼 수 있고, 7일 뒤 지워진다. 臭猿은 12-21, 胡桃는 12-22에 지워진다.
 
 ### 4-2. 이용·생성 로그 CSV
 
@@ -332,7 +335,8 @@ Claude 비용은 작업 프로그램이 호출할 때마다 토큰 수 × 단가
 - 두 테스터에게 다음 두 가지 동의를 받았는지 확인한다.
   - 의견 원문을 익명으로 인용하는 것
   - 만든 영상을 보고서와 함께 내는 것
-- 영상 5개를 처음부터 끝까지 직접 보고 듣는다. 발음, 자막 속 이름·게임 용어, 녹화 출처 표기를 확인한다.
+- 영상을 처음부터 끝까지 직접 보고 듣는다. 발음, 자막 속 이름·게임 용어, 녹화 출처 표기를 확인한다.
+- GTA6 영상의 이미지는 여러 게임 사이트에 실린 게임 화면이다(저작권 Rockstar Games). 수업 과제용으로 공개했으니, 과제가 끝나면 Release를 내릴지 정한다.
 - 실제 운영 계획에 맞춰 환율과 고정비 배분을 다시 계산한다.
 
 **다음 단계 (원가·완료율 개선)**
