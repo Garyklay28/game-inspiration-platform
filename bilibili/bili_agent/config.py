@@ -38,7 +38,9 @@ CACHE_WRITE_X = 1.25  # 5분 캐시 쓰기 = 입력 단가의 1.25배
 CACHE_READ_X = {"claude-sonnet-5-5": 0.05, "claude-opus-5-5": 0.05}  # 캐시 읽기 배수. 표에 없는 모델은 0.1
 # 에이전트별 생각의 깊이(output_config.effort). 여기 없으면 모델 기본값(Sonnet 5.5 는 high).
 # 2026-12-03: 비용의 절반이 작성 담당의 출력이라 낮췄다. 품질 변화는 실제 실행으로 확인해야 한다.
-EFFORT = {"supervisor": "low", "collector": "low", "normalizer": "low", "analyst": "medium", "plan_writer": "medium", "plan_evaluator": "medium", "storyboard": "medium", "researcher": "medium", "editorial": "low"}
+EFFORT = {"supervisor": "low", "collector": "low", "normalizer": "low", "analyst": "medium", "plan_writer": "medium", "plan_evaluator": "medium", "storyboard": "medium", "researcher": "medium", "editorial": "low",
+          "material_scout": "low", "material_picker": "medium", "film_director": "medium",
+          "clip_viewer": "low"}  # clip_scout·clip_judge 를 낮추면 가장 좋은 녹화를 놓치고 다른 결말을 맞다고 한다(2026-12-14 실측)
 # 덮어쓰기: BILI_EFFORT="plan_writer=high,analyst=low"
 EFFORT.update(dict(kv.strip().split("=", 1) for kv in os.getenv("BILI_EFFORT", "").split(",") if "=" in kv))
 
@@ -74,13 +76,27 @@ PLAN_RESEARCH = os.getenv("BILI_PLAN_RESEARCH", "1") == "1"            # 쓰기 
 RESEARCH_SEARCHES = int(os.getenv("BILI_RESEARCH_SEARCHES", "4"))      # web_search 는 1,000회에 $10 (2026-12 공시)
 RESEARCH_FETCHES = int(os.getenv("BILI_RESEARCH_FETCHES", "4"))        # web_fetch 는 읽은 글의 토큰 비용만
 RESEARCH_PAGE_TOKENS = int(os.getenv("BILI_RESEARCH_PAGE_TOKENS", "6000"))
-RESEARCH_MAX_STEPS = 5  # 위의 횟수 한도는 API 요청 하나마다 적용된다 → 요청 수도 묶어 둔다
+RESEARCH_MAX_STEPS = 5  # 위의 횟수 한도는 도구 결과만 주고받는 동안 요청을 넘어 합쳐서 센다(2026-12-13 확인: 두 번째 요청에서 max_uses_exceeded)
 WEB_SEARCH_USD = 0.01
+# 창작자가 방향을 정한 작업: 그 방향 하나를 끝까지 찾는다. 아래 최소를 채우기 전에는 '자료가 없다' 고 할 수 없다(코드가 돌려보낸다)
+TOPIC_SEARCHES = int(os.getenv("BILI_TOPIC_SEARCHES", "8"))    # 조사 한 번(돌려보낸 것까지 합쳐) 전체 횟수
+TOPIC_FETCHES = int(os.getenv("BILI_TOPIC_FETCHES", "10"))
+TOPIC_BUDGET_USD = float(os.getenv("BILI_TOPIC_BUDGET_USD", "0.6"))  # 조사에 이만큼 썼으면 모자라도 더 시키지 않는다
+TOPIC_MIN_SEARCHES = int(os.getenv("BILI_TOPIC_MIN_SEARCHES", "5"))
+TOPIC_MIN_PAGES = int(os.getenv("BILI_TOPIC_MIN_PAGES", "4"))
+TOPIC_PAGE_TOKENS = int(os.getenv("BILI_TOPIC_PAGE_TOKENS", "9000"))  # 6000 이면 메뉴·그림 주소가 긴 공략 페이지가 본문 중간에서 잘린다(2026-12-13 실측)
+TOPIC_MIN_FACTS = int(os.getenv("BILI_TOPIC_MIN_FACTS", "12"))  # 이보다 적으면 한 번 돌려보내 읽은 페이지에서 더 옮기게 한다
+TOPIC_MIN_SITES = int(os.getenv("BILI_TOPIC_MIN_SITES", "2"))   # 방향의 핵심 답(Q1)을 받치는 서로 다른 사이트 수. 모자라면 한 번 더 찾게 한다
+TOPIC_RETRIES = int(os.getenv("BILI_TOPIC_RETRIES", "3"))       # 모자란 것을 채우라고 돌려보내는 최대 횟수
+TOPIC_MAX_STEPS = 8
+TOPIC_MIN_USED = int(os.getenv("BILI_TOPIC_MIN_USED", "5"))     # 기획안이 실제로 써야 하는 조사 사실 수(H16, 찾은 것이 더 적으면 그만큼)
 PLAN_GRAPH_DB = ROOT_DIR / "outputs" / "plan_graph.sqlite"             # 사람을 기다리는 동안의 루프 상태
 
 # ── 장기 기억 (LLM Wiki, data/wiki/) ─────────────────────
 # 켜면 해부한 手册 의 共性·单例 을 게임별 페이지에 쌓고, 다음 기획안이 그것을 읽는다(코드만, 비용 없음).
 WIKI = os.getenv("BILI_WIKI", "1") == "1"
+# 0 이면 읽기만 한다. 웹사이트 작업은 항상 읽기만: 모르는 사람의 의견이 모두의 기획안 규칙이 되거나 저장소 파일이 바뀌지 않게 한다.
+WIKI_WRITE = os.getenv("BILI_WIKI_WRITE", "1") == "1"
 WIKI_DIR = Path(os.getenv("BILI_WIKI_DIR", "").strip() or DATA_DIR / "wiki")
 WIKI_STALE_DAYS = int(os.getenv("BILI_WIKI_STALE_DAYS", "60"))  # 이 기간 새 영상으로 확인되지 않은 결론은 过期
 WIKI_PLANNER_LIMIT = int(os.getenv("BILI_WIKI_PLANNER_LIMIT", "10"))  # 기획안에 넘기는 결론 수
@@ -97,7 +113,62 @@ REVIEW_WAIT_MIN = float(os.getenv("BILI_REVIEW_WAIT_MIN", "30"))  # 이만큼 �
 REVIEW_POLL_S = float(os.getenv("BILI_REVIEW_POLL_S", "5"))
 PENDING_DIR = ROOT_DIR / "outputs" / "pending"
 
+# ── B站 웹사이트 작업자 (main.py site-worker) ─────────────
+# 사이트 전용 Supabase. 아래 팀 공용 DB 와는 별개라 이름을 따로 쓴다. SECRET_KEY 는 이 컴퓨터의 .env 에만 둔다.
+SITE_SUPABASE_URL = os.getenv("BILI_SITE_SUPABASE_URL", "").strip().rstrip("/")
+SITE_SUPABASE_SECRET_KEY = os.getenv("BILI_SITE_SUPABASE_SECRET_KEY", "").strip()
+SITE_URL = os.getenv("BILI_SITE_URL", "https://cutscene-bilibili.vercel.app").strip().rstrip("/")  # 새 트렌드를 올린 뒤 페이지를 열어 바로 바뀌게 한다
+SITE_DIR = ROOT_DIR / "outputs" / "site"  # 작업별 결과 사본
+SITE_FILM_DIR = ROOT_DIR / "outputs" / "site_film"  # 작업별 자동 영상: 그림과 연출은 남겨 두고, 목소리만 바꿀 때 다시 쓴다(무료)
+SITE_FILM_MB = float(os.getenv("BILI_SITE_FILM_MB", "46"))  # 사이트에 올리는 파일 크기. Supabase 무료 플랜은 파일 하나 50MB 까지
+
 # ── Supabase (선택) ──────────────────────────────────────
 # 두 값이 모두 있으면 별칭 사전을 Supabase에서 읽고, 없으면 data/alias_dictionary.json 사용
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+
+# ── 9 素材 (自动成片 1단계: 镜头 마다 웹에서 그림 찾기) ───────
+WEB_INTERVAL_S = float(os.getenv("BILI_WEB_INTERVAL_S", "2"))          # 같은 사이트에 요청하는 간격(초)
+MATERIAL_SEARCHES = int(os.getenv("BILI_MATERIAL_SEARCHES", "8"))      # web_search 횟수 (한 번에 약 1만 토큰)
+MATERIAL_BUDGET_USD = float(os.getenv("BILI_MATERIAL_BUDGET_USD", "0.4"))  # 찾기에 이만큼 썼으면 빠진 것이 있어도 더 시키지 않는다
+MATERIAL_PAGES = int(os.getenv("BILI_MATERIAL_PAGES", "14"))           # 검색해서 더 여는 페이지 수
+MATERIAL_DOWNLOADS = int(os.getenv("BILI_MATERIAL_DOWNLOADS", "110"))  # 글로 추려서 내려받는 그림 수
+MATERIAL_LOOK = int(os.getenv("BILI_MATERIAL_LOOK", "80"))             # 담당이 눈으로 보는 그림 수(요청 하나에 최대 100장)
+MATERIAL_LOOK_W = int(os.getenv("BILI_MATERIAL_LOOK_W", "768"))        # 보여 줄 때의 너비. 메뉴 글자를 읽을 수 있는 최소
+MATERIAL_DIR = ROOT_DIR / "outputs" / "material"
+# 게임마다 정해진 wiki (문서 주소의 앞부분, 문서 이름의 언어). 2026-12-14 에 프로그램으로 열리는 것을 확인한 곳만. 없는 게임은 담당이 검색한다
+GAME_WIKI = {
+    "gta6": ("https://gta.wiki/w/", "en"),
+    "genshin_impact": ("https://wiki.biligame.com/ys/", "zh"),
+    "honkai_star_rail": ("https://wiki.biligame.com/sr/", "zh"),
+    "zenless_zone_zero": ("https://wiki.biligame.com/zzz/", "zh"),
+    "wuthering_waves": ("https://wutheringwaves.wiki.gg/wiki/", "en"),
+    "arknights": ("https://prts.wiki/w/", "zh"),
+    "arknights_endfield": ("https://endfield.wiki.gg/wiki/", "en"),
+    "minecraft": ("https://minecraft.wiki/w/", "en"),
+    "league_of_legends": ("https://wiki.leagueoflegends.com/en-us/", "en"),
+    "valorant": ("https://wiki.playvalorant.com/en-us/", "en"),
+}
+
+# ── 11 录像 (자동成片: 자유 이용 녹화에서 镜头 마다 몇 초씩 찾기) ──
+CLIPS = os.getenv("BILI_CLIPS", "1") == "1"                  # 0 이면 그림만으로 만든다
+CLIP_QUERIES = int(os.getenv("BILI_CLIP_QUERIES", "5"))      # 검색 횟수(무료)
+CLIP_LOOK = int(os.getenv("BILI_CLIP_LOOK", "5"))            # 제목이 그럴듯해서 내용까지 훑어보는 녹화 수
+CLIP_VIDEOS = int(os.getenv("BILI_CLIP_VIDEOS", "3"))        # 그중 실제로 쓰는 녹화 수
+CLIP_SHARE = float(os.getenv("BILI_CLIP_SHARE", "0.75"))     # 녹화를 쓰는 镜头 의 목표 비율(사용자 요구: 65–70% 아래로 내려가지 않게). 맞는 화면이 없으면 모자랄 수 있다
+CLIP_MB = float(os.getenv("BILI_CLIP_MB", "250"))            # 한 편에 남기는 조각 파일의 한도
+
+# ── 10 剪辑 (自动成片 2단계: 分镜 + 그림 → 움직이는 화면) ────
+FILM_ASSETS = Path(os.getenv("BILI_FILM_ASSETS", "").strip() or ROOT_DIR / "outputs" / "film_assets")  # 목소리 기준 음성·효과음·음악(저장소에 올리지 않는다)
+FILM_VOICE_DIR = ROOT_DIR / "outputs" / "film_voice"   # 읽은 말은 다시 쓴다(같은 목소리·같은 말이면 다시 만들지 않는다)
+FILM_DIR = ROOT_DIR / "outputs" / "film"
+FILM_VOICE = os.getenv("BILI_FILM_VOICE", "m-young")   # 年轻解说 (2026-12-14 사용자가 고름)
+FILM_TTS_PYTHON = Path(os.getenv("BILI_FILM_TTS_PYTHON", "").strip() or Path.home() / ".venvs" / "voxcpm" / "bin" / "python")
+FILM_LOOK_W = 1024                                     # 연출 담당에게 보여 주는 그림의 너비. 중요한 곳을 픽셀로 짚게 하려면 글자가 읽혀야 한다
+FILM_RENDERER = "hyperframes@0.10.41"
+
+
+def film_env() -> dict:
+    """배음·렌더 프로그램에 주는 환경. 키는 넘기지 않고, 사용 통계 전송과 모델 내려받기를 끈다."""
+    keep = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "TMPDIR", "SHELL", "USER")}
+    return dict(keep, HF_HUB_OFFLINE="1", HYPERFRAMES_TELEMETRY="0", DO_NOT_TRACK="1", LANG=keep.get("LANG") or "en_US.UTF-8")

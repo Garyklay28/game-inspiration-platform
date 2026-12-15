@@ -158,7 +158,7 @@ def plan_to_markdown(plan: Dict, validation: Optional[Dict] = None) -> str:
                                          str(s.get("points_zh", "")).replace("\n", " ")))
     cell = lambda x: str("" if x is None else x).replace("|", "/").replace("\n", " ")  # noqa: E731
     if plan.get("shots"):
-        L += ["", "## 分镜表", "| 镜头 | 时间 | 画面 | 景别/录屏位置 | 台词 | 屏幕文字 | 音效/BGM | 素材 | 事实 |", "|---|---|---|---|---|---|---|---|---|"]
+        L += ["", "## 分镜表", "| 镜头 | 时间 | 画面 | 景别/重点位置 | 台词 | 屏幕文字 | 音效/BGM | 素材 | 事实 |", "|---|---|---|---|---|---|---|---|---|"]
         for s in plan["shots"]:
             L.append("| %s | %s–%ss | %s | %s | %s | %s | %s | %s | %s |" % tuple(cell(x) for x in (
                 s.get("no"), s.get("start_sec"), s.get("end_sec"), s.get("visual_zh"), s.get("framing_zh"), s.get("line_zh"),
@@ -175,7 +175,7 @@ def plan_to_markdown(plan: Dict, validation: Optional[Dict] = None) -> str:
     L += ["", "## 标题候选"] + ["%d. %s" % (i + 1, t) for i, t in enumerate(plan.get("titles", []))]
     tb = plan.get("thumbnail_brief") or {}
     L += ["", "## 缩略图 brief", "- 比例：%s" % tb.get("aspect_ratio"), "- 文案：%s" % tb.get("text_zh"),
-          "- 风格：%s" % tb.get("style_zh"), "", "## 版权检查清单"]
+          "- 风格：%s" % tb.get("style_zh")] + (["- 生图提示词：%s" % tb["image_prompt_zh"]] if tb.get("image_prompt_zh") else []) + ["", "## 版权检查清单"]
     L += ["- [ ] %s" % c for c in plan.get("copyright_checklist", [])]
     L += ["", "## 数据来源"] + ["- %s（%s）" % (d.get("name"), d.get("origin")) for d in plan.get("data_sources", [])]
     if validation:

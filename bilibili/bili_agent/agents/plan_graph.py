@@ -3,6 +3,7 @@
 왜 LangGraph 인가: '고쳐서 다시 검사' 하는 반복과 '사람을 기다리며 며칠 멈췄다가 이어 가기' 를 그래프와 저장소가 맡는다.
 그래프가 맡는 범위는 이 구간뿐이고 1~4 단계와 슈퍼바이저는 그대로다.
 
+  research(资料) ─창작자가 정한 방향의 자료가 없음→ END (다른 선제로 바꾸지 않는다)
   research(资料) → write → hard_check ─통과→ score → decide ─다시→ write
                 └─실패──────────────→ decide ─끝→ handoff ⏸ → submit_review → wait_human ⏸ ─打回→ research
                                                                                     ├批准→ storyboard(分镜) → END
@@ -29,6 +30,7 @@ from .workers import w5_researcher as researcher
 # 이 필드의 문제를 고치다 보면 같이 바뀌는 것이 당연한 필드(과한 수정 경고에서 제외)
 RELATED = {"target_duration_sec": ["script_sections"], "script_sections": ["target_duration_sec", "facts"], "facts": ["script_sections"]}
 REVISION_NOISE = {"rationale_zh"}
+OFF_TOPIC = ("topic", "direction", "expired")  # 일부만 고쳐서는 안 되는 문제 → 근거 전체를 다시 보고 쓴다
 NO_REVIEW = {"passed": None, "scores": [], "issues": [], "invalid": [], "minor": [], "total": 0}
 
 
@@ -41,6 +43,7 @@ class State(TypedDict, total=False):
     draft: Optional[Dict]
     validation: Optional[Dict]
     best: Optional[Dict]    # {draft, validation, attempt, rank}
+    kept: Optional[Dict]    # 사람이 보고 돌려보낸 원고. 새 원고를 못 쓰면 이것을 그대로 다시 보여 준다
     history: List[Dict]
     comments: List[str]
     stop_reason: Optional[str]
@@ -57,7 +60,7 @@ def _fail_set(v: Dict) -> List[str]:
 
 
 def _rank(v: Dict) -> List[int]:
-    on_topic = not any(i["code"] == "topic" for i in v["reviewer"]["issues"])  # 选题限制 을 어긴 원고는 점수가 높아도 뒤로
+    on_topic = not any(i["code"] in OFF_TOPIC for i in v["reviewer"]["issues"])  # 选题限制·방향을 어겼거나 이미 지난 내용은 점수가 높아도 뒤로
     return [int(v["passed"]), int(v["rule_check"]["passed"]), int(on_topic), v["reviewer"]["total"], -len(v["rule_check"]["errors"])]
 
 
@@ -79,11 +82,25 @@ class PlanLoop:
 
     # ── 노드 ───────────────────────────────────────────────
     def research(self, st: State) -> Dict:
-        """쓰기 전에(그리고 사람이 돌려보낼 때마다) 选题 방향과 게임 사실을 찾는다. 못 찾아도 쓰기는 계속한다."""
+        """쓰기 전에(그리고 사람이 돌려보낼 때마다) 选题 방향과 게임 사실을 찾는다.
+
+        창작자가 방향을 정하지 않았으면 못 찾아도 쓰기는 계속한다. 정했으면 다른 선제로 바꾸지 않고 여기서 멈춘다(사이트는 크레딧을 돌려준다).
+        """
         game = w5.research_game(self.ws, st["instruction"])
         if config.PLAN_RESEARCH and game and not over_budget(self.ws):
             researcher.research(self.ws, self.llm, w5.research_brief(self.ws, game, st["instruction"]), game, st["comments"])
-        return {}
+        if not (config.PLAN_RESEARCH and self.ws.task.topic and st["human_round"] == 0):
+            return {}
+        r = researcher.facts_for(self.ws, (game or {}).get("game_id"))
+        if r and r.get("enough"):
+            return {}
+        why = "no_material" if r else "research_failed"
+        text = ("按这个方向没有查到足够的资料，没有换题，也没有写策划案" if r else "查资料时出错，没有写策划案") + \
+            ("。可以考虑：" + "；".join(r["alternatives_zh"]) if r and r["alternatives_zh"] else "")
+        self.ws.cache["plan_stopped"] = why
+        self.ws.warnings.append(text)
+        self.ws.log("planner", "stopped", why, ok=False)
+        return {"outcome": "stopped", "stop_reason": text}
 
     def write(self, st: State) -> Dict:
         n = st["attempt"] + 1
@@ -93,7 +110,7 @@ class PlanLoop:
         if base is None:
             draft, changed = w5.write(self.ws, self.llm, st["instruction"], st["context"]), []
         else:
-            full = (st["human_round"] > 0 and st["phase_attempt"] == 0) or any(p["code"] == "topic" for p in problems)
+            full = (st["human_round"] > 0 and st["phase_attempt"] == 0) or any(p["code"] in OFF_TOPIC for p in problems)
             new = w5.revise(self.ws, self.llm, base, problems, comments, st["context"], full)
             draft, changed = w5.merge_revision(base, new) if new else (None, [])
             if not comments:
@@ -126,7 +143,12 @@ class PlanLoop:
 
     def decide(self, st: State) -> Dict:
         if st.get("outcome") == "write_failed":  # 새 원고가 없다 → 지금까지 가장 좋은 것으로 끝낸다
-            return {"outcome": "handoff" if st.get("best") else "failed"}
+            if st.get("best"):
+                return {"outcome": "handoff"}
+            if not st.get("kept"):
+                return {"outcome": "failed"}
+            # 2026-12-14 사이트: 의견이 "挺好的" 라 고칠 것이 없었는데 실패로 처리해 원고까지 버리고 환불했다
+            return {"outcome": "handoff", "best": dict(st["kept"], kept=True), "stop_reason": "%s，保留上一稿" % st.get("stop_reason")}
         v = st["validation"]
         cost = usage_with_cost(self.ws).get("estimated_cost_usd")
         row = {"attempt": st["attempt"], "human_round": st["human_round"], "passed": v["passed"], "rule_errors": len(v["rule_check"]["errors"]),
@@ -172,7 +194,8 @@ class PlanLoop:
             return {"outcome": ans.get("action") or "stop", "comments": st["comments"] + note}
         best = st["best"]  # 사람이 본 원고에서 이어 고친다. 가장 좋은 원고는 의견을 반영한 것 중에서 다시 고른다
         return {"outcome": "rewrite", "human_round": st["human_round"] + 1, "phase_attempt": 0, "comments": st["comments"] + [ans["comment"]],
-                "draft": best["draft"], "validation": best["validation"], "best": None, "stop_reason": None}
+                "draft": best["draft"], "validation": best["validation"], "best": None, "kept": {k: best[k] for k in ("draft", "validation", "attempt", "rank")},
+                "stop_reason": None}
 
     def storyboard(self, st: State) -> Dict:
         """批准 된 내용에 分镜 을 붙인다. 못 쓰면 승인은 그대로 두고, 사람 승인이 켜져 있으면 이어하기로 다시 시도할 수 있게 멈춘다."""
@@ -200,7 +223,7 @@ class PlanLoop:
     def _publish(self, st: State) -> None:
         b = st["best"]
         self._show(b["draft"], b["attempt"])
-        v = dict(b["validation"], rounds=st["history"], stop_reason=st.get("stop_reason"))
+        v = dict(b["validation"], rounds=st["history"], stop_reason=st.get("stop_reason"), kept_previous=bool(b.get("kept")))
         self.ws.cache["plan_validation"] = v
         self.ws.findings["planner"] = {"summary_ko": b["draft"].get("summary_ko", ""), "plan_id": v["plan_id"],
                                        "status": "validated" if v["passed"] else "needs_review"}
@@ -212,7 +235,7 @@ class PlanLoop:
         for n in ("research", "write", "hard_check", "score", "decide", "handoff", "submit_review", "wait_human", "storyboard"):
             g.add_node(n, getattr(self, n))
         g.add_edge(START, "research")
-        g.add_edge("research", "write")
+        g.add_conditional_edges("research", lambda s: END if s.get("outcome") == "stopped" else "write", ["write", END])
         g.add_conditional_edges("write", lambda s: "decide" if s.get("outcome") == "write_failed" else "hard_check", ["decide", "hard_check"])
         g.add_conditional_edges("hard_check", lambda s: "score" if s["validation"]["rule_check"]["passed"] else "decide", ["score", "decide"])
         g.add_edge("score", "decide")
@@ -249,7 +272,7 @@ class PlanLoop:
             self.discard()
         self.thread = self.ws.cache["plan_thread"] = uuid.uuid4().hex
         return self._invoke({"instruction": instruction, "context": context, "human_round": 0, "attempt": 0, "phase_attempt": 0,
-                             "draft": None, "validation": None, "best": None, "history": [], "comments": [], "stop_reason": None, "outcome": None})
+                             "draft": None, "validation": None, "best": None, "kept": None, "history": [], "comments": [], "stop_reason": None, "outcome": None})
 
     def where(self) -> Optional[str]:
         """지금 멈춰 있는 노드 이름. 끝났거나 기록이 없으면 None."""
