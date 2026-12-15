@@ -134,10 +134,30 @@ ENCODE = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "y
           "-c:a", "aac", "-b:a", "192k", "-r", str(FPS), "-movflags", "+faststart"]
 
 
+def seg_len(seg: dict) -> float:
+    """결과 영상에서 이 구간이 차지하는 길이(초). 속도를 반영한다."""
+    return (seg["out"] - seg["in"]) / seg.get("speed", 1.0)
+
+
+def atempo_chain(speed: float) -> str:
+    """atempo 는 한 번에 0.5~2배만 되므로 나눠서 잇는다. 1배면 빈 문자열."""
+    if abs(speed - 1.0) < 1e-6:
+        return ""
+    out, rest = [], speed
+    while rest > 2.0:
+        out.append("atempo=2.0")
+        rest /= 2.0
+    while rest < 0.5:
+        out.append("atempo=0.5")
+        rest /= 0.5
+    out.append(f"atempo={rest:.6f}")
+    return ",".join(out) + ","
+
+
 def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir: Path) -> None:
     subs, t = [], 0.0
     for seg in timeline:
-        d = seg["out"] - seg["in"]
+        d = seg_len(seg)
         subs.append((t, t + d, seg["caption"]))
         t += d
     write_ass(subs, workdir / "subs.ass")
@@ -145,20 +165,21 @@ def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir
     parts, labels = [], ""
     for i, seg in enumerate(timeline):
         cx = seg.get("crop_x", 0.5)
+        speed = seg.get("speed", 1.0)
+        gain = seg.get("gain_db", 0.0)
         parts.append(
-            f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=PTS-STARTPTS,"
+            f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=(PTS-STARTPTS)/{speed},"
             f"scale={W}:{H}:force_original_aspect_ratio=increase,"
             f"crop={W}:{H}:(iw-{W})*{cx}:(ih-{H})/2,fps={FPS},setsar=1[v{i}]"
         )
-        if info["has_audio"]:
+        if info["has_audio"] and gain > -60:
             parts.append(
                 f"[0:a]atrim=start={seg['in']}:end={seg['out']},asetpts=PTS-STARTPTS,"
+                f"{atempo_chain(speed)}volume={gain}dB,"
                 f"aresample=48000,aformat=channel_layouts=stereo[a{i}]"
             )
         else:
-            parts.append(
-                f"anullsrc=r=48000:cl=stereo,atrim=duration={seg['out'] - seg['in']}[a{i}]"
-            )
+            parts.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={seg_len(seg)}[a{i}]")
         labels += f"[v{i}][a{i}]"
     parts.append(f"{labels}concat=n={len(timeline)}:v=1:a=1[vc][ac]")
     parts.append("[vc]subtitles=subs.ass[vo]")
@@ -328,6 +349,30 @@ def clean_timeline(plan: dict, duration: float) -> list[dict]:
     return out
 
 
+def clean_user_timeline(raw: object, duration: float) -> list[dict]:
+    """편집 화면에서 온 타임라인. 겹침·순서는 고객 뜻대로 두고 값의 범위만 맞춘다."""
+    def num(v: object, lo: float, hi: float, default: float) -> float:
+        return min(hi, max(lo, float(v))) if isinstance(v, (int, float)) else default
+
+    out = []
+    for s in raw if isinstance(raw, list) else []:
+        if not isinstance(s, dict):
+            continue
+        a = num(s.get("in"), 0.0, duration, 0.0)
+        b = num(s.get("out"), 0.0, duration, 0.0)
+        if b - a < 0.3:
+            continue
+        out.append({"in": round(a, 2), "out": round(b, 2),
+                    "crop_x": num(s.get("crop_x"), 0.0, 1.0, 0.5),
+                    "speed": num(s.get("speed"), 0.25, 4.0, 1.0),
+                    "gain_db": num(s.get("gain_db"), -60.0, 12.0, 0.0),
+                    "caption": wrap_caption(str(s.get("caption", "")))})
+    total = sum(seg_len(s) for s in out)
+    if not out or total < 3 or total > 180 or len(out) > 40:
+        raise WorkerError("편집본의 길이나 구간 수가 허용 범위를 벗어났습니다.")
+    return out
+
+
 def clean_slides(plan: dict, n_images: int) -> list[dict]:
     out, total = [], 0.0
     for s in plan.get("slides", []):
@@ -375,6 +420,11 @@ class Supabase:
              f"&status=eq.{urllib.parse.quote('접수됨')}&auto_status=is.null"
              "&or=(recording_path.not.is.null,image_paths.not.is.null)"
              f"&order=created_at.asc&limit={limit}")
+        return json.loads(self._req("GET", q))
+
+    def rerenders(self, limit: int) -> list[dict]:
+        q = ("/rest/v1/service_requests?select=id,recording_path,rerender_edit_path"
+             f"&rerender_edit_path=not.is.null&order=created_at.asc&limit={limit}")
         return json.loads(self._req("GET", q))
 
     def patch(self, rid: int, fields: dict, only_if_unclaimed: bool = False) -> list[dict]:
@@ -460,6 +510,38 @@ def process(sb: Supabase, row: dict) -> None:
                        "auto_cost_krw": round(budget.spent, 1)})
 
 
+def rerender(sb: Supabase, row: dict) -> None:
+    """고객이 편집 화면에서 고친 타임라인으로 다시 렌더한다. Claude 호출 없음(비용 0)."""
+    rid = row["id"]
+    print(f"[{rid}] 편집본 다시 렌더")
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td)
+            ej = work / "edit.json"
+            sb.download(row["rerender_edit_path"], ej)
+            edit = json.loads(ej.read_text(encoding="utf-8"))
+            src = work / ("source" + (Path(row["recording_path"]).suffix or ".mp4"))
+            sb.download(row["recording_path"], src)
+            info = probe(src)
+            timeline = clean_user_timeline(edit.get("timeline"), info["duration"])
+            out = work / "final.mp4"
+            render_video(src, info, timeline, out, work)
+            check = qa(out, sum(seg_len(s) for s in timeline))
+            if not check["passed"]:
+                raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
+            video_path = f"finals/edit-{rid}-{int(time.time())}.mp4"
+            sb.upload(video_path, out, "video/mp4")
+            sb.patch(rid, {"status": "완료", "video_url": video_path,
+                           "edit_path": row["rerender_edit_path"], "rerender_edit_path": None,
+                           "auto_error": None})
+            print(f"[{rid}] 다시 렌더 완료 · {check['duration']:.1f}초")
+    except Exception as e:
+        msg = str(e)[:300]
+        print(f"[{rid}] 다시 렌더 실패: {msg}")
+        # 요청을 비워 같은 편집본을 계속 다시 시도하지 않게 한다. 이전 영상은 그대로 남는다.
+        sb.patch(rid, {"rerender_edit_path": None, "auto_error": "편집본 내보내기 실패: " + msg})
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=3)
@@ -472,16 +554,15 @@ def main() -> int:
         src = Path(a.local).resolve()
         info = probe(src)
         plan = json.loads(Path(a.plan_file).read_text(encoding="utf-8"))
-        timeline = clean_timeline(plan, info["duration"])
+        timeline = (clean_user_timeline(plan["timeline"], info["duration"]) if "timeline" in plan
+                    else clean_timeline(plan, info["duration"]))
         with tempfile.TemporaryDirectory() as td:
             out = Path(a.out).resolve()
             render_video(src, info, timeline, out, Path(td))
-        print(json.dumps(qa(out, sum(s["out"] - s["in"] for s in timeline)), ensure_ascii=False))
+        print(json.dumps(qa(out, sum(seg_len(s) for s in timeline)), ensure_ascii=False))
         return 0
 
     missing = [k for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY") if not os.environ.get(k)]
-    if not (os.environ.get("ANTHROPIC_ACCESS_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")):
-        missing.append("ANTHROPIC_ACCESS_TOKEN")
     if missing:
         # 키를 아직 안 넣은 상태에서 5분마다 실패 알림이 가지 않게 조용히 끝낸다.
         print("설정 안 된 키: " + ", ".join(missing) + " — 아무것도 하지 않고 끝냅니다.")
@@ -492,6 +573,11 @@ def main() -> int:
     print(f"대기 중인 신청 {len(rows)}건")
     for row in rows:
         process(sb, row)
+    again = sb.rerenders(a.limit)
+    print(f"다시 렌더할 편집본 {len(again)}건")
+    for row in again:
+        if row.get("recording_path"):
+            rerender(sb, row)
     return 0
 
 

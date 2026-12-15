@@ -84,6 +84,9 @@ create table if not exists service_requests (
   auto_error       text,
   auto_cost_krw    numeric,  -- 이 신청에 쓴 Claude API 비용(원, 추정)
   edit_path        text,     -- 편집 기준 파일(edit.json)의 Storage 경로
+  -- 12/15: 고객이 편집 화면에서 내보내기를 누르면 수정본 경로가 들어가고, 워커가 다시
+  -- 렌더한 뒤 비운다.
+  rerender_edit_path text,
   created_at       timestamptz not null default now()
 );
 

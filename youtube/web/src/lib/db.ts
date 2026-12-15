@@ -183,6 +183,8 @@ export async function createRequest(input: {
     imagePaths: input.imagePaths ?? null,
     autoStatus: null,
     autoError: null,
+    editPath: null,
+    rerenderEditPath: null,
     createdAt: new Date().toISOString(),
   };
 
@@ -288,7 +290,7 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
   let query = sb
     .from("service_requests")
     .select(
-      "id, email, game, note, credits_reserved, status, video_url, recording_path, wants_recording, image_paths, auto_status, auto_error, created_at",
+      "id, email, game, note, credits_reserved, status, video_url, recording_path, wants_recording, image_paths, auto_status, auto_error, edit_path, rerender_edit_path, created_at",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -313,6 +315,8 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
     imagePaths: row.image_paths ?? null,
     autoStatus: row.auto_status ?? null,
     autoError: row.auto_error ?? null,
+    editPath: row.edit_path ?? null,
+    rerenderEditPath: row.rerender_edit_path ?? null,
     createdAt: row.created_at,
   }));
 }
@@ -375,4 +379,97 @@ export async function getPaymentLog(): Promise<PaymentLogEntry[]> {
     status: row.status,
     createdAt: row.created_at,
   }));
+}
+
+// ───────── 편집 화면(/youtube/edit) ─────────
+// 워커가 저장한 edit.json 을 읽고, 고객이 고친 edit.json 을 저장해 다시 렌더를 요청한다.
+
+export type EditSegment = {
+  in: number; // 원본 영상에서의 시작(초)
+  out: number; // 원본 영상에서의 끝(초)
+  crop_x: number; // 세로로 자를 때 가로 위치 0~1
+  caption: string;
+  speed: number; // 재생 속도 배수 (1 = 원래 속도)
+  gain_db: number; // 소리 크기 조절 (0 = 원래 크기, -60 이하는 음소거)
+};
+
+export type EditDoc = {
+  kind: "video" | "images";
+  title: string;
+  timeline: EditSegment[];
+};
+
+const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
+  const n = typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  return Math.min(hi, Math.max(lo, n));
+};
+
+// 브라우저에서 온 값은 믿지 않고 여기서 범위를 다시 맞춘다 (워커도 한 번 더 한다).
+export function sanitizeTimeline(raw: unknown): EditSegment[] {
+  if (!Array.isArray(raw)) return [];
+  const out: EditSegment[] = [];
+  for (const item of raw.slice(0, 40)) {
+    if (!item || typeof item !== "object") continue;
+    const s = item as Record<string, unknown>;
+    const a = clamp(s.in, 0, 36000, 0);
+    const b = clamp(s.out, 0, 36000, 0);
+    if (b - a < 0.3) continue;
+    out.push({
+      in: Math.round(a * 100) / 100,
+      out: Math.round(b * 100) / 100,
+      crop_x: clamp(s.crop_x, 0, 1, 0.5),
+      caption: String(s.caption ?? "").slice(0, 80),
+      speed: clamp(s.speed, 0.25, 4, 1),
+      gain_db: clamp(s.gain_db, -60, 12, 0),
+    });
+  }
+  return out;
+}
+
+export async function readEditDoc(path: string | null): Promise<EditDoc | null> {
+  if (!path) return null;
+  const sb = getServerSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.storage.from(RECORDINGS_BUCKET).download(path);
+  if (error || !data) return null;
+  try {
+    const json = JSON.parse(await data.text()) as Record<string, unknown>;
+    return {
+      kind: json.kind === "images" ? "images" : "video",
+      title: String(json.title ?? ""),
+      timeline: sanitizeTimeline(json.timeline),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// 고객이 고친 편집본을 저장하고 다시 렌더를 요청한다. 신청의 이메일이 맞을 때만.
+export async function requestRerender(
+  id: string,
+  email: string,
+  timeline: EditSegment[],
+  title: string,
+): Promise<"ok" | "not_found" | "busy" | "failed"> {
+  const sb = getServerSupabase();
+  if (!sb) return "failed";
+
+  const { data: row, error } = await sb
+    .from("service_requests")
+    .select("id, email, recording_path, rerender_edit_path")
+    .eq("id", id)
+    .eq("email", email)
+    .maybeSingle();
+  if (error || !row || !row.recording_path) return "not_found";
+  if (row.rerender_edit_path) return "busy";
+
+  const path = `edits/user-${row.id}-${Date.now()}.json`;
+  const body = JSON.stringify({ request_id: row.id, kind: "video", source: row.recording_path, title, timeline }, null, 2);
+  const up = await sb.storage
+    .from(RECORDINGS_BUCKET)
+    .upload(path, Buffer.from(body, "utf-8"), { contentType: "application/json", upsert: false });
+  if (up.error) return "failed";
+
+  const upd = await sb.from("service_requests").update({ rerender_edit_path: path }).eq("id", row.id);
+  return upd.error ? "failed" : "ok";
 }

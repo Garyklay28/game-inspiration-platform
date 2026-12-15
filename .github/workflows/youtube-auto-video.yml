@@ -40,8 +40,10 @@ jobs:
           fi
           n=$(curl -sS "$SUPABASE_URL/rest/v1/service_requests?select=id&status=eq.%EC%A0%91%EC%88%98%EB%90%A8&auto_status=is.null&or=(recording_path.not.is.null,image_paths.not.is.null)&limit=3" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length')
-          echo "대기 $n 건"
-          echo "count=$n" >> "$GITHUB_OUTPUT"
+          m=$(curl -sS "$SUPABASE_URL/rest/v1/service_requests?select=id&rerender_edit_path=not.is.null&limit=3" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length')
+          echo "새 신청 $n 건, 다시 렌더 $m 건"
+          echo "count=$((n + m))" >> "$GITHUB_OUTPUT"
       - name: GitHub OIDC 토큰 받기
         if: steps.check.outputs.count != '0'
         uses: actions/github-script@v8

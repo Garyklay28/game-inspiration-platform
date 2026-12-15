@@ -124,6 +124,11 @@ export type ServiceRequest = {
   // 12/15: 자동 제작 워커(youtube/auto/worker.py) 상태. null = 아직 워커가 안 집음.
   autoStatus: "running" | "done" | "failed" | null;
   autoError: string | null;
+  // 12/15: 편집 기준 파일(edit.json)의 Storage 경로. 편집 화면(/youtube/edit)이 읽는다.
+  editPath: string | null;
+  // 고객이 편집 화면에서 "내보내기"를 누르면 수정본 경로가 여기 들어가고, 워커가
+  // 다시 렌더한 뒤 비운다. 값이 있으면 "내보내는 중".
+  rerenderEditPath: string | null;
   createdAt: string; // ISO
 };
 

@@ -80,6 +80,14 @@ export default async function MyRequestsPage({
                 영상 다운로드 →
               </a>
             )}
+            {r.status === "완료" && r.editPath && r.recordingPath && (
+              <Link
+                href={`/youtube/edit?id=${r.id}&email=${encodeURIComponent(email)}`}
+                className="inline-block ml-2 border border-line px-4 py-2 text-sm hover:text-accent"
+              >
+                {r.rerenderEditPath ? "내보내는 중… (편집 화면)" : "편집하기"}
+              </Link>
+            )}
           </div>
         ))}
       </div>
