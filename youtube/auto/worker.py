@@ -228,16 +228,22 @@ RULES = (
 
 
 def call_claude(content: list[dict], budget: Budget, n_images: int) -> dict:
+    # GitHub Actions 에서는 저장된 키 없이 워크로드 아이덴티티로 받은 단기 토큰을 쓴다
+    # (ANTHROPIC_ACCESS_TOKEN). 로컬 등에서는 ANTHROPIC_API_KEY 도 받는다.
+    token = os.environ.get("ANTHROPIC_ACCESS_TOKEN")
     key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key:
-        raise WorkerError("ANTHROPIC_API_KEY 가 설정되지 않았습니다.")
+    if token:
+        auth = {"authorization": f"Bearer {token}", "anthropic-version": "2026-10-21"}
+    elif key:
+        auth = {"x-api-key": key, "anthropic-version": "2023-06-01"}
+    else:
+        raise WorkerError("ANTHROPIC_ACCESS_TOKEN / ANTHROPIC_API_KEY 가 설정되지 않았습니다.")
     budget.check(n_images)
     body = json.dumps({"model": MODEL, "max_tokens": MAX_OUT_TOKENS,
                        "messages": [{"role": "user", "content": content}]}).encode()
     req = urllib.request.Request(
         "https://api.anthropic.com/v1/messages", data=body, method="POST",
-        headers={"x-api-key": key, "anthropic-version": "2023-06-01",
-                 "content-type": "application/json"})
+        headers={**auth, "content-type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=180) as r:
             data = json.loads(r.read())
@@ -473,8 +479,9 @@ def main() -> int:
         print(json.dumps(qa(out, sum(s["out"] - s["in"] for s in timeline)), ensure_ascii=False))
         return 0
 
-    missing = [k for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ANTHROPIC_API_KEY")
-               if not os.environ.get(k)]
+    missing = [k for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY") if not os.environ.get(k)]
+    if not (os.environ.get("ANTHROPIC_ACCESS_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")):
+        missing.append("ANTHROPIC_ACCESS_TOKEN")
     if missing:
         # 키를 아직 안 넣은 상태에서 5분마다 실패 알림이 가지 않게 조용히 끝낸다.
         print("설정 안 된 키: " + ", ".join(missing) + " — 아무것도 하지 않고 끝냅니다.")

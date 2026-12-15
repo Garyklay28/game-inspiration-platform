@@ -1,12 +1,20 @@
 # 유튜브 신청 자동 제작 (12/15). 5분마다 대기 중인 신청을 확인해 youtube/auto/worker.py 로
-# 기획·렌더·업로드까지 돌린다. 키(Secrets)는 사이트를 배포하는 포크에만 있으므로
-# 그 저장소에서만 실행한다.
+# 기획·렌더·업로드까지 돌린다. 사이트를 배포하는 포크에서만 실행한다.
+#
+# Claude API 는 저장된 키 없이 워크로드 아이덴티티(GitHub OIDC)로 인증한다.
+# Claude Console > 키 > 워크로드 ID 의 규칙 youtube-auto-video 가
+# JangYurim0607/game-inspiration-platform 의 main 브랜치 실행만 허용한다.
+# 아래 ID 들은 비밀 값이 아니라 식별자다.
 name: youtube-auto-video
 
 on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
 
 concurrency:
   group: youtube-auto-video
@@ -17,14 +25,52 @@ jobs:
     if: github.repository == 'JangYurim0607/game-inspiration-platform'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://lwvwgjhcvkleyytbmbxh.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      COST_CAP_KRW: "1500"
     steps:
       - uses: actions/checkout@v4
+      - name: 대기 중인 신청이 있는지 확인
+        id: check
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "SUPABASE_SERVICE_ROLE_KEY 가 아직 없습니다. 아무것도 하지 않습니다."
+            echo "count=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          n=$(curl -sS "$SUPABASE_URL/rest/v1/service_requests?select=id&status=eq.%EC%A0%91%EC%88%98%EB%90%A8&auto_status=is.null&or=(recording_path.not.is.null,image_paths.not.is.null)&limit=3" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length')
+          echo "대기 $n 건"
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+      - name: GitHub OIDC 토큰 받기
+        if: steps.check.outputs.count != '0'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('https://api.anthropic.com');
+            core.setSecret(token);
+            core.exportVariable('JWT', token);
+      - name: Anthropic 단기 토큰으로 교환
+        if: steps.check.outputs.count != '0'
+        run: |
+          ACCESS_TOKEN=$(curl -sS https://api.anthropic.com/v1/oauth/token \
+            -H "content-type: application/json" \
+            --data @- <<JSON | jq -er '.access_token // error(tojson)'
+          {
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": "$JWT",
+            "federation_rule_id": "fdrl_01437kEyD8hUK7pAdzkQZunU",
+            "organization_id": "dd62b54c-db02-46bc-91d8-abb9530431c3",
+            "service_account_id": "svac_01RGWuBcJ8S9DQdHHErgHNZt",
+            "workspace_id": "wrkspc_01GSzUNtp3sbPV2uTuphrew2"
+          }
+          JSON
+          )
+          echo "::add-mask::$ACCESS_TOKEN"
+          echo "ANTHROPIC_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
       - name: ffmpeg와 한글 글꼴 설치
+        if: steps.check.outputs.count != '0'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
       - name: 대기 중인 신청 처리
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          COST_CAP_KRW: "1500"
+        if: steps.check.outputs.count != '0'
         run: python3 youtube/auto/worker.py
