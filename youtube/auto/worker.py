@@ -473,6 +473,13 @@ def main() -> int:
         print(json.dumps(qa(out, sum(s["out"] - s["in"] for s in timeline)), ensure_ascii=False))
         return 0
 
+    missing = [k for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ANTHROPIC_API_KEY")
+               if not os.environ.get(k)]
+    if missing:
+        # 키를 아직 안 넣은 상태에서 5분마다 실패 알림이 가지 않게 조용히 끝낸다.
+        print("설정 안 된 키: " + ", ".join(missing) + " — 아무것도 하지 않고 끝냅니다.")
+        return 0
+
     sb = Supabase()
     rows = sb.pending(a.limit)
     print(f"대기 중인 신청 {len(rows)}건")
