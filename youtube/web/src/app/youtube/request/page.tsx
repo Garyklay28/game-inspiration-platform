@@ -3,7 +3,7 @@
 // 로그인 기능은 아직 없어서, 신청 때 적은 이메일로 본인 신청만 나중에 조회한다
 // (/youtube/my). 제출되면 Admin 큐에 올라가고, 실제 쇼츠 제작·승인은 사람이
 // yt_pipeline으로 직접 한다 (AGENTS.md "사람이 정할 것").
-import GameField from "./GameField";
+import RequestForm from "./RequestForm";
 
 // searchParams를 읽는 라우트라 prerender가 안 됨 (checkout/success와 동일 이유).
 export const instant = false;
@@ -28,40 +28,7 @@ export default async function RequestPage({
         페이지에서 다운로드 링크를 확인할 수 있어요.
       </p>
 
-      <form action="/api/requests" method="post" className="space-y-5">
-        <input type="hidden" name="credits" value={credits} />
-        {ref && <p className="text-xs text-dim">결제 거래번호: {ref}</p>}
-
-        <div>
-          <label className="block text-sm mb-1">이메일 (신청 조회용)</label>
-          <input
-            type="email"
-            name="email"
-            required
-            placeholder="you@example.com"
-            className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
-          />
-        </div>
-
-        <GameField />
-
-        <div>
-          <label className="block text-sm mb-1">요청 사항 (선택)</label>
-          <textarea
-            name="note"
-            rows={4}
-            placeholder="원하는 각도, 참고하고 싶은 영상, 녹화본 보관 위치 등"
-            className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="w-full bg-accent text-background py-3 text-sm font-semibold tracking-wide hover:opacity-90"
-        >
-          신청하기
-        </button>
-      </form>
+      <RequestForm credits={credits} paymentRef={ref} />
     </main>
   );
 }

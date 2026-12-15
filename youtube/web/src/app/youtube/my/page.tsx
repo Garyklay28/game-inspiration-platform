@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getRequests } from "@/lib/db";
+import { getRequests, getSignedVideoUrl } from "@/lib/db";
 
 const STATUS_LABEL: Record<string, string> = {
   접수됨: "접수됨 — 순서대로 처리돼요",
@@ -24,6 +24,9 @@ export default async function MyRequestsPage({
   const submitted = sp.submitted === "1";
 
   const requests = email ? await getRequests(email) : [];
+  const downloadUrls = await Promise.all(
+    requests.map((r) => (r.status === "완료" ? getSignedVideoUrl(r.videoUrl) : Promise.resolve(null))),
+  );
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
@@ -55,7 +58,7 @@ export default async function MyRequestsPage({
       )}
 
       <div className="space-y-4">
-        {requests.map((r) => (
+        {requests.map((r, i) => (
           <div key={r.id} className="border border-line bg-panel p-5">
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-semibold">{r.game}</h3>
@@ -67,9 +70,9 @@ export default async function MyRequestsPage({
             <p className="text-xs text-dim mb-3">
               크레딧 {r.creditsReserved}개 · {new Date(r.createdAt).toLocaleString("ko-KR")}
             </p>
-            {r.status === "완료" && r.videoUrl && (
+            {r.status === "완료" && downloadUrls[i] && (
               <a
-                href={r.videoUrl}
+                href={downloadUrls[i]!}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-block bg-accent text-background px-4 py-2 text-sm font-semibold tracking-wide hover:opacity-90"

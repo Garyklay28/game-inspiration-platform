@@ -72,6 +72,9 @@ create table if not exists service_requests (
   credits_reserved integer not null default 0,
   status           text not null default '접수됨' check (status in ('접수됨', '작업중', '완료')),
   video_url        text,
+  -- 12/15: 고객이 신청할 때 직접 올린 원본 녹화 — Storage(yt-recordings, 비공개)의
+  -- 객체 경로. video_url도 완성본을 그 버킷에 올리면 같은 방식(경로)으로 저장된다.
+  recording_path   text,
   created_at       timestamptz not null default now()
 );
 

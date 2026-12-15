@@ -166,6 +166,7 @@ export async function createRequest(input: {
   game: string;
   note: string;
   creditsReserved: number;
+  recordingPath?: string | null;
 }): Promise<ServiceRequest> {
   const entry: ServiceRequest = {
     id: `r${Date.now()}`,
@@ -175,6 +176,7 @@ export async function createRequest(input: {
     creditsReserved: input.creditsReserved,
     status: "접수됨",
     videoUrl: null,
+    recordingPath: input.recordingPath ?? null,
     createdAt: new Date().toISOString(),
   };
 
@@ -193,6 +195,7 @@ export async function createRequest(input: {
     credits_reserved: entry.creditsReserved,
     status: entry.status,
     video_url: entry.videoUrl,
+    recording_path: entry.recordingPath,
   });
   if (error) {
     // 실 DB 쓰기 실패해도 데모가 끊기지 않게 파일에는 남긴다.
@@ -201,6 +204,67 @@ export async function createRequest(input: {
     writeStore("requests", all);
   }
   return entry;
+}
+
+// 녹화 원본(고객 업로드)·완성 영상(admin 업로드) 공용 스토리지 헬퍼.
+// yt-recordings 버킷은 비공개라, video_url/recording_path 컬럼에는 "http"로 시작하지
+// 않는 객체 경로를 저장하고, 보여줄 때마다 getSignedVideoUrl로 짧은 수명의 링크를 만든다.
+const RECORDINGS_BUCKET = "yt-recordings";
+
+export async function uploadToRecordingsBucket(
+  folder: "recordings" | "finals",
+  filename: string,
+  file: Blob,
+): Promise<string | null> {
+  const sb = getServerSupabase();
+  if (!sb) return null;
+
+  const safeName = filename.replace(/[^\w.\-가-힣]/g, "_");
+  const path = `${folder}/${Date.now()}-${safeName}`;
+  const buf = Buffer.from(await file.arrayBuffer());
+
+  const { error } = await sb.storage.from(RECORDINGS_BUCKET).upload(path, buf, {
+    contentType: file.type || "application/octet-stream",
+    upsert: false,
+  });
+  if (error) return null;
+  return path;
+}
+
+// 12/15: Vercel 서버리스 함수는 요청 본문이 4.5MB로 제한돼 있어, 녹화 영상처럼 큰
+// 파일은 우리 서버를 거치지 않고 브라우저가 Supabase Storage로 직접 올려야 한다.
+// 여기서 짧은 시간만 유효한 "서명된 업로드 URL"을 만들어 주면, 브라우저는 그 주소로
+// 바로 PUT 요청을 보낸다(우리 서버 코드는 파일 바이트를 거치지 않는다).
+export async function createRecordingUploadUrl(
+  folder: "recordings" | "finals",
+  filename: string,
+): Promise<{ path: string; signedUrl: string } | null> {
+  const sb = getServerSupabase();
+  if (!sb) return null;
+
+  const safeName = filename.replace(/[^\w.\-가-힣]/g, "_");
+  const path = `${folder}/${Date.now()}-${safeName}`;
+
+  const { data, error } = await sb.storage.from(RECORDINGS_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) return null;
+  return { path, signedUrl: data.signedUrl };
+}
+
+export async function getSignedVideoUrl(
+  pathOrUrl: string | null,
+  ttlSeconds = 3600,
+): Promise<string | null> {
+  if (!pathOrUrl) return null;
+  if (/^https?:\/\//.test(pathOrUrl)) return pathOrUrl; // 외부 링크는 그대로
+
+  const sb = getServerSupabase();
+  if (!sb) return null;
+
+  const { data, error } = await sb.storage
+    .from(RECORDINGS_BUCKET)
+    .createSignedUrl(pathOrUrl, ttlSeconds);
+  if (error || !data) return null;
+  return data.signedUrl;
 }
 
 // email을 주면 그 사람(비로그인 — 결제/신청 때 적은 이메일 기준) 신청만, 안 주면 전체
@@ -215,7 +279,7 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
 
   let query = sb
     .from("service_requests")
-    .select("id, email, game, note, credits_reserved, status, video_url, created_at")
+    .select("id, email, game, note, credits_reserved, status, video_url, recording_path, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (email) query = query.eq("email", email);
@@ -234,6 +298,7 @@ export async function getRequests(email?: string): Promise<ServiceRequest[]> {
     creditsReserved: row.credits_reserved,
     status: row.status,
     videoUrl: row.video_url,
+    recordingPath: row.recording_path ?? null,
     createdAt: row.created_at,
   }));
 }

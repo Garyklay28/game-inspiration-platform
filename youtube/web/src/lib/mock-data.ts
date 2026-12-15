@@ -113,6 +113,9 @@ export type ServiceRequest = {
   creditsReserved: number;
   status: "접수됨" | "작업중" | "완료";
   videoUrl: string | null;
+  // 12/15: 고객이 신청할 때 직접 올린 원본 녹화 파일 — Supabase Storage(yt-recordings
+  // 버킷, 비공개)의 객체 경로. http로 시작하지 않으면 보여줄 때 서명된 URL을 새로 만든다.
+  recordingPath: string | null;
   createdAt: string; // ISO
 };
 

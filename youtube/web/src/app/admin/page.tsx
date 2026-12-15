@@ -90,7 +90,8 @@ export default async function AdminPage() {
                 <th className="py-2 font-normal">요청사항</th>
                 <th className="py-2 font-normal">크레딧</th>
                 <th className="py-2 font-normal">상태</th>
-                <th className="py-2 font-normal">완성 영상 링크</th>
+                <th className="py-2 font-normal">원본 녹화</th>
+                <th className="py-2 font-normal">완성 영상</th>
                 <th className="py-2 font-normal">신청일</th>
                 <th className="py-2 font-normal"></th>
               </tr>
