@@ -134,7 +134,7 @@ python -m team_supervisor --intent deep_dive --platforms youtube --youtube-run <
 python -m pytest -q tests_team                 # 총괄: 라우팅·어댑터 (11)
 (cd bilibili && python -m pytest -q)           # 빌리빌리 (504, Python 3.10+)
 # B站 사이트 DB 함수: bilibili/web/supabase/*.test.mjs (로컬 PGlite, 실제 DB 를 쓰지 않음)
-(cd bilibili/web && npm i --no-save @electric-sql/pglite && node supabase/012_internal_and_prices.test.mjs)
+(cd bilibili/web && npm i --no-save @electric-sql/pglite && node supabase/013_delete_account.test.mjs)
 (cd youtube && python -m pytest -q)            # YouTube (17, 렌더·썸네일 테스트 2개는 libass·drawtext 포함 ffmpeg 필요)
 ```
 

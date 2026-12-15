@@ -592,6 +592,22 @@ html[data-lang="ko"] .sb__seg:hover::after, html[data-lang="ko"] .sb__neg:hover:
 .ledger__table td.plus { color: var(--pink); }
 .ledger__table td.minus { color: var(--text); }
 
+/* 계정 설정: 비밀번호 바꾸기 + 회원 탈퇴 */
+.set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px var(--gut); margin-top: 18px; align-items: start; }
+.set .auth { max-width: none; }
+.set__box { padding: clamp(18px, 1.6vw, 26px); border: 1px solid var(--line); border-radius: 12px; }
+.set__leave summary { cursor: pointer; list-style: none; color: var(--dim); }
+.set__leave summary::-webkit-details-marker { display: none; }
+.set__leave summary::after { content: " ↓"; color: var(--faint); }
+.set__leave[open] summary { color: var(--pink); }
+.set__leave[open] summary::after { content: " ↑"; }
+.set__leave .auth { margin-top: 18px; }
+.set__list { display: grid; gap: 8px; font-size: var(--t-note); line-height: 1.7; color: var(--dim); text-transform: none; }
+.set__list li { padding-left: 14px; position: relative; }
+.set__list li::before { content: "·"; position: absolute; left: 2px; color: var(--pink); }
+.set__danger { background: transparent; color: var(--pink); border: 1px solid var(--pink); }
+.set__danger:disabled { cursor: not-allowed; }
+
 /* ---------- 기획안 생성 ---------- */
 .make { display: grid; gap: clamp(28px, 2.5vw, 48px); padding-top: clamp(28px, 2.8vw, 52px); }
 .make__row { display: grid; grid-template-columns: var(--split); gap: 18px var(--gut); align-items: start; }
@@ -887,6 +903,7 @@ p.job__status { margin: 26px 0 18px; }
 .acct__member a { color: var(--pink); border-bottom: 1px solid rgba(251, 114, 153, .5); }
 
 @media (max-width: 990px) {
+  .set { grid-template-columns: minmax(0, 1fr); }
   .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pay { grid-template-columns: 1fr; }
   .manage__grid.has-preview { grid-template-columns: minmax(0, 1fr); }

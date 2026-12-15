@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   description: "登录或注册 CUTSCENE B站版，用积分生成策划案和分镜。",
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; bye?: string }> }) {
+  const { error, bye } = await searchParams;
   const supabase = await serverSupabase();
   let bonus: number | null = null;
   if (supabase) {
@@ -34,6 +34,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             ko="로그인하면 크레딧으로 고른 게임의 기획안과 콘티를 만들 수 있습니다."
           />
         </p>
+        {bye && (
+          <p className="auth__msg auth__msg--ok" role="status">
+            <T zh="账号已经注销。谢谢你用过 CUTSCENE。" ko="탈퇴가 끝났습니다. CUTSCENE 를 써 주셔서 고맙습니다." />
+          </p>
+        )}
         <AuthForm linkError={error === "link"} bonus={bonus} />
       </div>
     </main>

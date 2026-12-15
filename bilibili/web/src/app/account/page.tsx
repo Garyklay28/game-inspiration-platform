@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AccountSettings } from "@/components/AccountSettings";
 import { Decode } from "@/components/Decode";
 import { SignOut } from "@/components/SignOut";
 import { T } from "@/components/T";
@@ -183,6 +184,8 @@ export default async function AccountPage() {
           </table>
         )}
       </section>
+
+      <AccountSettings email={claims.email as string} credits={credits} member={!!membership} />
     </main>
   );
 }
