@@ -41,7 +41,7 @@ export default async function YouTubePage() {
       </div>
 
       <h1 className="text-3xl font-bold mb-4 tracking-tight normal-case">
-        로블록스 쇼츠, 트렌드 분석부터 편집까지
+        게임 쇼츠, 트렌드 분석부터 편집까지
       </h1>
       <p className="text-dim mb-10 normal-case leading-relaxed">
         녹화한 게임 플레이 영상을 올리면, 에이전트가 트렌드를 분석해 기획안을 쓰고

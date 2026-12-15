@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "YouTube 쇼츠 — 인스피레이션 플랫폼",
-  description: "로블록스 게임 쇼츠 자동 편집 · Admin",
+  description: "게임 쇼츠 자동 편집 · Admin",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
