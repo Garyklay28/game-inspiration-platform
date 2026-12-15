@@ -3,7 +3,9 @@
 // 로그인 기능은 아직 없어서, 신청 때 적은 이메일로 본인 신청만 나중에 조회한다
 // (/youtube/my). 제출되면 Admin 큐에 올라가고, 실제 쇼츠 제작·승인은 사람이
 // yt_pipeline으로 직접 한다 (AGENTS.md "사람이 정할 것").
+import Link from "next/link";
 import RequestForm from "./RequestForm";
+import { REQUEST_COST, getCurrentAccount } from "@/lib/account";
 
 // searchParams를 읽는 라우트라 prerender가 안 됨 (checkout/success와 동일 이유).
 export const instant = false;
@@ -14,21 +16,37 @@ export default async function RequestPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const sp = await searchParams;
-  const credits = typeof sp.credits === "string" ? sp.credits : "";
   const ref = typeof sp.ref === "string" ? sp.ref : "";
+  const account = await getCurrentAccount();
+  const enough = !!account && account.balance >= REQUEST_COST;
 
   return (
     <main className="mx-auto max-w-lg px-6 py-16">
       <p className="text-[.68rem] tracking-[.1em] text-dim mb-2">/ 쇼츠 제작 신청</p>
       <h1 className="text-2xl font-bold mb-2">어떤 게임으로 만들까요?</h1>
       <p className="text-dim mb-8 normal-case leading-relaxed">
-        {credits ? `보유 크레딧 ${credits}개로 ` : ""}
-        신청을 넣으면 Admin 큐에 올라가고, 실제 쇼츠는 운영자가 녹화 영상을
-        받아 직접 편집·검수한 뒤 완료 처리합니다. 완료되면 아래 &quot;내 신청 보기&quot;
-        페이지에서 다운로드 링크를 확인할 수 있어요.
+        신청 1건에 크레딧 {REQUEST_COST}개를 씁니다. 녹화 영상을 올리면 자동으로 컷과 자막을 잡아
+        세로 쇼츠를 만들고, 완료되면 &quot;내 신청&quot;에서 내려받거나 편집할 수 있어요.
       </p>
 
-      <RequestForm credits={credits} paymentRef={ref} />
+      {!account ? (
+        <p className="text-sm normal-case">
+          신청하려면 먼저{" "}
+          <Link href="/youtube/account" className="text-accent underline">
+            이메일로 시작
+          </Link>
+          해주세요.
+        </p>
+      ) : !enough ? (
+        <p className="text-sm normal-case">
+          크레딧이 모자랍니다(잔량 {account.balance}개, 필요 {REQUEST_COST}개).{" "}
+          <Link href="/youtube#credits" className="text-accent underline">
+            크레딧 충전하기
+          </Link>
+        </p>
+      ) : (
+        <RequestForm email={account.email} paymentRef={ref} />
+      )}
     </main>
   );
 }

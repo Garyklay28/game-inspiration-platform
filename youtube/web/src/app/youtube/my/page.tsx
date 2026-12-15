@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getRequests, getSignedVideoUrl } from "@/lib/db";
+import { currentEmail } from "@/lib/account";
 
 const STATUS_LABEL: Record<string, string> = {
   접수됨: "접수됨 — 순서대로 처리돼요",
@@ -20,7 +21,7 @@ export default async function MyRequestsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const sp = await searchParams;
-  const email = typeof sp.email === "string" ? sp.email : "";
+  const email = typeof sp.email === "string" ? sp.email : ((await currentEmail()) ?? "");
   const submitted = sp.submitted === "1";
 
   const requests = email ? await getRequests(email) : [];
@@ -68,7 +69,7 @@ export default async function MyRequestsPage({
             </div>
             {r.note && <p className="text-sm text-dim normal-case mb-2">{r.note}</p>}
             <p className="text-xs text-dim mb-3">
-              크레딧 {r.creditsReserved}개 · {new Date(r.createdAt).toLocaleString("ko-KR")}
+              크레딧 {r.creditsReserved}개 · {new Date(r.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
             </p>
             {r.status === "완료" && downloadUrls[i] && (
               <a

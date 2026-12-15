@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createRequest } from "@/lib/db";
+import { REQUEST_COST, getCurrentAccount, spendCredits } from "@/lib/account";
 
 // 결제로 받은 크레딧을 실제로 쓰는 경로. 12/15: 결제 완료 화면이
 // 요금제/Admin으로만 돌아가고 "써볼" 곳이 없다는 지적 반영 — 신청을 받아
@@ -10,25 +11,33 @@ import { createRequest } from "@/lib/db";
 // (/api/requests/upload-url), 여기는 그 결과 경로(recordingPath)만 받는다.
 export async function POST(req: Request) {
   const form = await req.formData();
-  const email = String(form.get("email") ?? "").trim();
   const game = String(form.get("game") ?? "").trim();
   const note = String(form.get("note") ?? "").trim();
-  const credits = Number(form.get("credits") ?? 0) || 0;
   const recordingPath = String(form.get("recordingPath") ?? "").trim() || null;
   const wantsRecordingRaw = String(form.get("wantsRecording") ?? "").trim();
   const wantsRecording = wantsRecordingRaw === "yes" || wantsRecordingRaw === "no" ? wantsRecordingRaw : null;
   const imagePathsRaw = String(form.get("imagePaths") ?? "").trim();
   const imagePaths = imagePathsRaw ? (JSON.parse(imagePathsRaw) as string[]) : null;
 
-  if (!email || !game) {
+  if (!game) {
     return NextResponse.json({ status: "missing_fields" }, { status: 400 });
   }
 
+  // 12/15: 신청은 계정(이메일)으로 하고, 1건에 REQUEST_COST 크레딧을 쓴다.
+  const account = await getCurrentAccount();
+  if (!account) {
+    return NextResponse.json({ status: "no_account" }, { status: 401 });
+  }
+  if (!(await spendCredits(account, REQUEST_COST, "video_edit"))) {
+    return NextResponse.json({ status: "insufficient_credits", need: REQUEST_COST }, { status: 402 });
+  }
+
+  const email = account.email;
   await createRequest({
     email,
     game,
     note,
-    creditsReserved: credits,
+    creditsReserved: REQUEST_COST,
     recordingPath,
     wantsRecording,
     imagePaths,

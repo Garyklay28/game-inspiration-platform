@@ -139,7 +139,7 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
         {uploading && <p className="text-[.65rem] text-dim">업로드 중…</p>}
         {uploadError && <p className="text-[.65rem] text-red-400">{uploadError}</p>}
       </td>
-      <td className="py-2 text-dim">{new Date(request.createdAt).toLocaleString("ko-KR")}</td>
+      <td className="py-2 text-dim">{new Date(request.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</td>
       <td className="py-2">
         <button
           onClick={() => save()}

@@ -12,7 +12,7 @@ import GameField from "./GameField";
 // 떨어질 수 있다는 경고를 보여주고, 그래도 진행하면 녹화 대신 이미지를 올리게 한다
 // (이미지로 영상을 만든다). 완전 자동 생성·편집 기능 자체는 아직 없고, 이건 그
 // 전 단계인 "신청 접수" 흐름만 바꾼 것 — 실제 제작은 여전히 사람이 한다.
-export default function RequestForm({ credits, paymentRef }: { credits: string; paymentRef: string }) {
+export default function RequestForm({ email, paymentRef }: { email: string; paymentRef: string }) {
   const formRef = useRef<HTMLFormElement>(null);
 
   const [wantsRecording, setWantsRecording] = useState<"" | "yes" | "no">("");
@@ -85,7 +85,13 @@ export default function RequestForm({ credits, paymentRef }: { credits: string; 
       window.location.href = res.url;
     } else {
       setSubmitting(false);
-      setUploadError("신청 제출에 실패했습니다. 다시 시도해주세요.");
+      setUploadError(
+        res.status === 402
+          ? "크레딧이 모자랍니다. 요금제 화면에서 충전한 뒤 다시 신청해주세요."
+          : res.status === 401
+            ? "계정을 확인할 수 없습니다. 이메일로 다시 시작해주세요."
+            : "신청 제출에 실패했습니다. 다시 시도해주세요.",
+      );
     }
   }
 
@@ -102,20 +108,13 @@ export default function RequestForm({ credits, paymentRef }: { credits: string; 
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
-      <input type="hidden" name="credits" value={credits} />
       <input type="hidden" name="recordingPath" value={recordingPath} />
       <input type="hidden" name="wantsRecording" value={wantsRecording} />
       {paymentRef && <p className="text-xs text-dim">결제 거래번호: {paymentRef}</p>}
 
       <div>
-        <label className="block text-sm mb-1">이메일 (신청 조회용)</label>
-        <input
-          type="email"
-          name="email"
-          required
-          placeholder="you@example.com"
-          className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
-        />
+        <label className="block text-sm mb-1">계정</label>
+        <p className="border border-line bg-panel px-3 py-2 text-sm normal-case text-dim">{email}</p>
       </div>
 
       <GameField />

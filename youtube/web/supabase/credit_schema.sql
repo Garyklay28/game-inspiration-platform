@@ -49,6 +49,9 @@ create table if not exists payments (
   credits_granted integer not null,
   provider_ref  text,                        -- PG사 거래 ID
   status        text not null default 'pending' check (status in ('pending', 'succeeded', 'failed')),
+  -- 12/15: 월 구독인지 추가 크레딧 구매인지, 무엇을 샀는지(요금제 id 또는 팩 id).
+  kind          text check (kind in ('subscription', 'topup')),
+  item          text,
   created_at    timestamptz not null default now()
 );
 

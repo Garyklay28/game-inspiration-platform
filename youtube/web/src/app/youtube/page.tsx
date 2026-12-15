@@ -1,4 +1,5 @@
 import { getPricingTiers } from "@/lib/db";
+import { CREDIT_PACKS } from "@/lib/account";
 
 // getPricingTiers가 connection()을 쓰면서(요금제가 Supabase 연동 후 바뀔 수 있어
 // 정적 캐시에 구워지면 안 됨) 이 페이지도 블로킹 렌더가 필요해졌다.
@@ -78,6 +79,31 @@ export default async function YouTubePage() {
                 className="w-full bg-accent text-background py-2 text-sm font-semibold tracking-wide hover:opacity-90"
               >
                 {!tier.priceKrw ? "무료로 시작" : "업그레이드"}
+              </button>
+            </form>
+          </div>
+        ))}
+      </div>
+
+      <h2 id="credits" className="text-sm tracking-[.1em] text-accent mb-2 scroll-mt-16">/ 추가 크레딧</h2>
+      <p className="text-sm text-dim mb-4 normal-case">
+        월 구독과 별개로 필요할 때 한 번 사서 씁니다. 구독 크레딧에 더해집니다.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-3 mb-12">
+        {CREDIT_PACKS.map((pack) => (
+          <div key={pack.id} className="border border-line bg-panel p-5 flex flex-col gap-3">
+            <h3 className="font-semibold tracking-wide normal-case">{pack.name}</h3>
+            <p className="text-2xl font-bold">₩{pack.priceKrw.toLocaleString()}</p>
+            <p className="text-sm text-dim normal-case">
+              크레딧 1개당 약 ₩{Math.round(pack.priceKrw / pack.credits)} · 신청 약 {Math.floor(pack.credits / 20)}건
+            </p>
+            <form action="/api/checkout" method="post" className="mt-auto">
+              <input type="hidden" name="pack" value={pack.id} />
+              <button
+                type="submit"
+                className="w-full border border-accent text-accent py-2 text-sm font-semibold tracking-wide hover:bg-accent hover:text-background"
+              >
+                구매
               </button>
             </form>
           </div>

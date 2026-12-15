@@ -267,7 +267,7 @@ export default function Editor(props: {
   const btn = "border border-line px-2 py-1 text-xs normal-case hover:text-accent disabled:opacity-40";
 
   return (
-    <div className="flex flex-col h-screen min-h-[640px] text-sm normal-case select-none">
+    <div className="flex flex-col h-[calc(100vh-2.25rem)] min-h-[620px] text-sm normal-case select-none">
       {/* 위 막대 */}
       <header className="flex items-center gap-3 border-b border-line px-4 py-2 bg-panel">
         <a href={props.backHref} className="text-xs text-dim hover:text-accent">

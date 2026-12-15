@@ -48,15 +48,15 @@ export default async function CheckoutSuccessPage({
       </div>
 
       <Link
-        href={`/youtube/request?credits=${encodeURIComponent(credits)}&ref=${encodeURIComponent(ref)}`}
+        href={`/youtube/request?ref=${encodeURIComponent(ref)}`}
         className="block w-full bg-accent text-background py-3 text-sm font-semibold tracking-wide hover:opacity-90 mb-3"
       >
         이 크레딧으로 쇼츠 제작 신청하기 →
       </Link>
 
       <div className="flex justify-center gap-3">
-        <Link href="/youtube/my" className="border border-line px-4 py-2 text-sm hover:text-accent">
-          내 신청 내역 보기
+        <Link href="/youtube/account" className="border border-line px-4 py-2 text-sm hover:text-accent">
+          마이페이지에서 잔량 보기
         </Link>
         <Link href="/youtube" className="border border-line px-4 py-2 text-sm hover:text-accent">
           요금제로 돌아가기
