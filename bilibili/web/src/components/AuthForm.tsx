@@ -14,7 +14,7 @@ const ERRORS: Record<string, { zh: string; ko: string }> = {
   invalid_credentials: { zh: "邮箱或密码不对。", ko: "이메일 또는 비밀번호가 맞지 않습니다." },
   user_already_exists: { zh: "这个邮箱已经注册过，请直接登录。", ko: "이미 가입한 이메일입니다. 로그인해 주세요." },
   email_exists: { zh: "这个邮箱已经注册过，请直接登录。", ko: "이미 가입한 이메일입니다. 로그인해 주세요." },
-  weak_password: { zh: "密码太简单，请至少 8 位并混合字母和数字。", ko: "비밀번호가 너무 단순합니다. 8자 이상, 영문과 숫자를 섞어 주세요." },
+  weak_password: { zh: "密码太简单了，请用至少 8 位、同时有字母和数字的密码。", ko: "비밀번호가 너무 단순합니다. 8자 이상, 영문과 숫자를 섞어 주세요." },
   email_not_confirmed: { zh: "邮箱还没确认，请先点确认邮件里的链接。", ko: "이메일 인증이 아직입니다. 인증 메일의 링크를 먼저 눌러 주세요." },
   over_email_send_rate_limit: { zh: "发信太频繁，请稍后再试。", ko: "메일을 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요." },
   over_request_rate_limit: { zh: "操作太频繁，请稍后再试。", ko: "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." },
@@ -37,7 +37,7 @@ export function AuthForm({ linkError = false, bonus = null }: { linkError?: bool
   if (!supabase) {
     return (
       <p className="auth__note">
-        <T zh="账户功能还没开通。" ko="계정 기능이 아직 열리지 않았습니다." />
+        <T zh="账号功能还没开通。" ko="계정 기능이 아직 열리지 않았습니다." />
       </p>
     );
   }

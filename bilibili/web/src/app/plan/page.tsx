@@ -8,7 +8,7 @@ import { dataDate, getTrends } from "@/lib/trends";
 
 export const metadata: Metadata = {
   title: "生成策划案 | CUTSCENE BILIBILI",
-  description: "选一款游戏，让 AI 代理写 B站视频策划案，批准后再写分镜。",
+  description: "选一款游戏，让 AI 智能体写 B站视频策划案，批准后再写分镜。",
 };
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ game?: string; idea?: string | string[] }> }) {
@@ -36,8 +36,8 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <Decode as="h1" className="page-head__title" text="PLAN" stagger={0.06} />
         <p className="page-head__meta">
           <T
-            zh="AI 代理看 B站数据、查游戏资料，写成策划案。你批准之后才写分镜。"
-            ko="AI 에이전트가 B站 데이터와 게임 자료를 보고 기획안을 씁니다. 승인해야 콘티를 만듭니다."
+            zh="AI 智能体先看 B站数据、查游戏资料，写出策划案；你点「批准」后才会写分镜。"
+            ko="AI 에이전트가 B站 데이터와 게임 자료를 먼저 보고 기획안을 씁니다. 「승인」을 눌러야 콘티를 만듭니다."
           />
         </p>
       </header>

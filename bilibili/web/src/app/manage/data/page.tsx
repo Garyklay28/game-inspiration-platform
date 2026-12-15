@@ -134,18 +134,18 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
 
       <section className="mdata__sec">
         <h2 className="title">
-          <T zh="原价和售价" ko="원가와 판매가" />
+          <T zh="成本和售价" ko="원가와 판매가" />
         </h2>
         <p className="note">
           <T
-            zh={`原价 = 网站记录下来的 Claude 实际费用；配音、剪辑在自己的电脑上做，不另算。汇率按 1 美元 ≈ ${USD_CNY} 元（2026-12-14 中间价约 6.69）。目标毛利率 ${TARGET * 100}%，低于的会标红。一条完整视频 = 策划案 ${s.pricing.plan} + 分镜 ${s.pricing.storyboard} + 成片 ${s.pricing.film} = ${per} 积分。`}
+            zh={`成本 = 网站记录下来的 Claude 实际费用；配音、剪辑在自己的电脑上做，不另算。汇率按 1 美元 ≈ ${USD_CNY} 元（2026-12-14 中间价约 6.69）。目标毛利率 ${TARGET * 100}%，低于的会标红。一条完整视频 = 策划案 ${s.pricing.plan} + 分镜 ${s.pricing.storyboard} + 成片 ${s.pricing.film} = ${per} 积分。`}
             ko={`원가 = 사이트에 기록된 실제 Claude 비용입니다. 목소리·편집은 우리 컴퓨터에서 해서 따로 들지 않습니다. 환율은 1달러 ≈ ${USD_CNY}위안(2026-12-14 중간 환율 약 6.69)입니다. 목표 이익률은 ${TARGET * 100}%이고, 밑돌면 빨갛게 표시합니다. 영상 1건 = 기획안 ${s.pricing.plan} + 콘티 ${s.pricing.storyboard} + 영상 ${s.pricing.film} = ${per} 크레딧.`}
           />
         </p>
         <div className="mdata__tiles">
-          <Tile big={cny(p.cost_median)} label={<T zh="每份策划案（含分镜）原价，中位数" ko="기획안 1건(콘티 포함) 원가, 중앙값" />} sub={<T zh={`${usd(p.cost_median)} · 平均 ${usd(p.cost_avg)} · 共 ${p.done} 份`} ko={`${usd(p.cost_median)} · 평균 ${usd(p.cost_avg)} · ${p.done}건`} />} />
-          <Tile big={cny(f.cost_median)} label={<T zh="每条成片原价，中位数" ko="영상 1편 원가, 중앙값" />} sub={<T zh={`${usd(f.cost_median)} · 平均 ${usd(f.cost_avg)} · 共 ${f.done} 条`} ko={`${usd(f.cost_median)} · 평균 ${usd(f.cost_avg)} · ${f.done}편`} />} />
-          <Tile big={cny(unit)} label={<T zh="一条完整视频的原价" ko="영상 1건 전체 원가" />} sub={<T zh="上面两项相加" ko="위 두 칸의 합" />} />
+          <Tile big={cny(p.cost_median)} label={<T zh="每份策划案（含分镜）成本，中位数" ko="기획안 1건(콘티 포함) 원가, 중앙값" />} sub={<T zh={`${usd(p.cost_median)} · 平均 ${usd(p.cost_avg)} · 共 ${p.done} 份`} ko={`${usd(p.cost_median)} · 평균 ${usd(p.cost_avg)} · ${p.done}건`} />} />
+          <Tile big={cny(f.cost_median)} label={<T zh="每条成片成本，中位数" ko="영상 1편 원가, 중앙값" />} sub={<T zh={`${usd(f.cost_median)} · 平均 ${usd(f.cost_avg)} · 共 ${f.done} 条`} ko={`${usd(f.cost_median)} · 평균 ${usd(f.cost_avg)} · ${f.done}편`} />} />
+          <Tile big={cny(unit)} label={<T zh="一条完整视频的成本" ko="영상 1건 전체 원가" />} sub={<T zh="上面两项相加" ko="위 두 칸의 합" />} />
           <Tile big={usd(Math.round((p.cost_all + f.cost_all) * 100) / 100)} label={<T zh="累计 Claude 费用" ko="지금까지 쓴 Claude 비용" />} sub={<T zh="包括失败和放弃的" ko="실패·포기한 것도 포함" />} />
         </div>
         <div className="mtable-wrap">
@@ -157,7 +157,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
                 <th><T zh="积分" ko="크레딧" /></th>
                 <th><T zh="约几条视频" ko="영상 약" /></th>
                 <th><T zh="每条售价" ko="1건 판매가" /></th>
-                <th><T zh="每条原价" ko="1건 원가" /></th>
+                <th><T zh="每条成本" ko="1건 원가" /></th>
                 <th><T zh="每条毛利" ko="1건 이익" /></th>
                 <th><T zh="毛利率" ko="이익률" /></th>
               </tr>
@@ -235,7 +235,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
         </h2>
         <p className="note">
           <T
-            zh="CSV 里有所有账号，test 列是 1 的是测试或内部账号。用户只写编号（U001 …，按注册先后），不含邮箱。时间是北京时间，用 Excel 打开中文不会乱码。"
+            zh="CSV 里有所有账号，test 列是 1 的是测试或内部账号。用户只写编号（U001、U002……，按注册先后），不含邮箱。时间是北京时间，用 Excel 打开中文不会乱码。"
             ko="CSV 에는 모든 계정이 들어 있고, test 칸이 1 이면 테스트·내부 계정입니다. 사람은 번호(U001 …, 가입 순서)로만 적고 이메일은 넣지 않습니다. 시간은 베이징 시간이며, 엑셀로 열어도 글자가 깨지지 않습니다."
           />
         </p>
@@ -269,7 +269,7 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
         <h1 className="page-head__title">DATA</h1>
         <p className="page-head__meta">
           <T
-            zh="用户测试和收益化验证用的数字：完成率、耗时、原价、模拟支付和用户评价，也可以下载 CSV。"
+            zh="用户测试和变现验证要看的数据：完成率、耗时、成本、模拟支付和用户评价，也可以下载 CSV。"
             ko="사용자 테스트와 수익화 검증에 쓰는 숫자입니다: 완료율, 걸린 시간, 원가, 가상 결제, 사용자 평가. CSV 로도 받을 수 있습니다."
           />
         </p>

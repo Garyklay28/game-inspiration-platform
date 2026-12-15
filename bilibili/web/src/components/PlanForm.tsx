@@ -56,8 +56,8 @@ export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate 
           ))}
           <p className="make__note">
             <T
-              zh={`# 是 TRENDS 页的排名（数据日期 ${trendsDate}），没有编号的游戏当天没上热门。`}
-              ko={`# 는 TRENDS 화면의 순위입니다(데이터 ${trendsDate}). 번호가 없는 게임은 그날 인기 목록에 없었습니다.`}
+              zh={`# 是今日趋势页的排名（数据日期 ${trendsDate}），没有编号的游戏当天没上热门。`}
+              ko={`# 는 오늘의 트렌드 화면의 순위입니다(데이터 ${trendsDate}). 번호가 없는 게임은 그날 인기 목록에 없었습니다.`}
             />
           </p>
         </div>

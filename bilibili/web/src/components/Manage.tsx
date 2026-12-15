@@ -246,7 +246,7 @@ export function ManageRoom({ initial, mainUrl }: { initial: ManageData; mainUrl:
               </span>
               <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
             </label>
-            <button type="button" className="mbtn mbtn--pink" disabled={busy || unsaved.length > 0} onClick={() => run("publish", () => act.publish(note), (r) => ({ zh: `已发布第 ${r.ok ? r.id : ""} 版。B站 首页马上更新，主网站约 30 秒内更新。`, ko: `${r.ok ? r.id : ""}번째 판을 발표했습니다. B站 홈은 바로, 메인 사이트는 30초쯤 안에 바뀝니다.` }))}>
+            <button type="button" className="mbtn mbtn--pink" disabled={busy || unsaved.length > 0} onClick={() => run("publish", () => act.publish(note), (r) => ({ zh: `已发布第 ${r.ok ? r.id : ""} 版。B站首页马上更新，主网站约 30 秒内更新。`, ko: `${r.ok ? r.id : ""}번째 판을 발표했습니다. B站 홈은 바로, 메인 사이트는 30초쯤 안에 바뀝니다.` }))}>
               {armed === "publish" ? <T zh={`确认发布 ${pending.length} 处修改`} ko={`고침 ${pending.length}곳 발표 확인`} /> : <T zh="发布" ko="발표" />}
             </button>
             <button type="button" className="mbtn" disabled={busy} onClick={() => run("discard", act.discardDrafts, () => ({ zh: "已放弃未发布的修改。", ko: "발표하지 않은 고침을 버렸습니다." }))}>

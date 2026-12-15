@@ -12,7 +12,7 @@ import { Feedback } from "./Feedback";
 import { T } from "./T";
 
 const POLL_MS = 5000;
-const CANT_OPEN: Text = { zh: "视频没有打开，请刷新页面再试。", ko: "영상을 열지 못했습니다. 새로 고친 뒤 다시 시도해 주세요." };
+const CANT_OPEN: Text = { zh: "视频加载失败，刷新一下再试。", ko: "영상을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요." };
 export type FilmPrices = { film: number; voice: number };
 
 type Choice = { voice: string; music: string };
@@ -116,8 +116,8 @@ function Working({ film, offline, again }: { film: Film; offline: boolean; again
       <p className="make__note">
         {offline ? (
           <T
-            zh="制作服务现在没有开机。任务会留在队列里，开机后自动开始，不用重新提交。"
-            ko="지금 제작 서버가 꺼져 있습니다. 작업은 대기열에 남아 있고, 켜지면 자동으로 시작합니다."
+            zh="负责做片子的电脑现在没开机。任务已经排进队列，开机后会自动开始，不用重新提交。"
+            ko="영상을 만드는 컴퓨터가 지금 꺼져 있습니다. 작업은 대기열에 들어가 있고, 켜지면 자동으로 시작하니 다시 제출하지 않아도 됩니다."
           />
         ) : film.status === "queued" ? (
           <T zh="正在排队。片子一条一条做，前面的做完就轮到你。" ko="대기 중입니다. 한 편씩 만들며, 앞의 영상이 끝나면 시작합니다." />
@@ -182,7 +182,7 @@ function Result({ film, title }: { film: Film; title: string }) {
         <video ref={video} className="film__video" src={src?.film} poster={src?.poster} controls playsInline preload="metadata" />
         <p className="film__meta">
           <span>
-            <T zh={`${clock(r.length)} · 画面切换 ${r.cuts} 次 · 信息卡片 ${r.cards} 张`} ko={`${clock(r.length)} · 화면 전환 ${r.cuts}번 · 정보 카드 ${r.cards}장`} />
+            <T zh={`${clock(r.length)} · 画面切换 ${r.cuts} 次 · 信息卡 ${r.cards} 张`} ko={`${clock(r.length)} · 화면 전환 ${r.cuts}번 · 정보 카드 ${r.cards}장`} />
           </span>
           <span>{r.height}p · {Math.round(r.bytes / 1e6)} MB</span>
         </p>
@@ -386,7 +386,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
               <ol className="film__does">
                 <li>
                   <b><T zh="找画面" ko="그림" /></b>
-                  <T zh="按分镜找官方图片、攻略截图，再从标明可以转用的游戏录像里各截几秒，记下出处" ko="콘티의 컷마다 공식 이미지·공략 스크린샷을 찾고, 재사용을 허용한 게임 녹화에서 몇 초씩 잘라 씁니다. 출처도 적습니다" />
+                  <T zh="按分镜找官方图片、攻略截图，再从注明可以二次使用（CC BY）的游戏录像里各剪几秒，出处都记下来" ko="콘티에 맞춰 공식 이미지와 공략 스크린숏을 찾고, 2차 사용이 허락된(CC BY) 게임 녹화에서 몇 초씩 잘라 출처를 모두 적습니다" />
                 </li>
                 <li>
                   <b><T zh="配音" ko="목소리" /></b>
@@ -394,7 +394,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
                 </li>
                 <li>
                   <b><T zh="动效" ko="움직임" /></b>
-                  <T zh="录像和图片穿插，图片加镜头运动，再配上转场和信息卡片" ko="녹화와 그림을 번갈아 쓰고, 그림에는 카메라 움직임을, 사이에는 전환과 정보 카드를 넣습니다" />
+                  <T zh="录像和图片穿插，图片加镜头运动，再配上转场和信息卡" ko="녹화와 그림을 번갈아 쓰고, 그림에는 카메라 움직임을, 사이에는 전환과 정보 카드를 넣습니다" />
                 </li>
                 <li>
                   <b><T zh="合成" ko="합치기" /></b>

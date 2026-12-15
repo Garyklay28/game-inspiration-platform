@@ -75,7 +75,7 @@ export const versionName = (f: Pick<Film, "voice" | "music">): Text => {
 export const STAGES: { id: Stage; name: Text }[] = [
   { id: "find", name: { zh: "按分镜找画面，记下出处", ko: "콘티에 맞는 그림 찾기 (출처 기록)" } },
   { id: "voice", name: { zh: "念台词", ko: "대사 읽기" } },
-  { id: "direct", name: { zh: "安排卡片和字幕，挑录像片段", ko: "카드·자막 배치, 녹화 장면 고르기" } },
+  { id: "direct", name: { zh: "安排信息卡和字幕，挑录像片段", ko: "정보 카드·자막 배치, 녹화 장면 고르기" } },
   { id: "render", name: { zh: "导出视频", ko: "영상으로 내보내기" } },
   { id: "upload", name: { zh: "上传成片", ko: "완성본 올리기" } },
 ];

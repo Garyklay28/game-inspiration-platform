@@ -34,8 +34,8 @@ function Steps({ job, offline }: { job: Job; offline: boolean }) {
       <p className="make__note">
         {offline ? (
           <T
-            zh="生成服务现在没有开机。任务会留在队列里，开机后自动开始，不用重新提交。"
-            ko="지금 생성 서버가 꺼져 있습니다. 작업은 대기열에 남아 있고, 켜지면 자동으로 시작합니다."
+            zh="负责生成的电脑现在没开机。任务已经排进队列，开机后会自动开始，不用重新提交。"
+            ko="작업하는 컴퓨터가 지금 꺼져 있습니다. 작업은 대기열에 들어가 있고, 켜지면 자동으로 시작하니 다시 제출하지 않아도 됩니다."
           />
         ) : job.status === "queued" ? (
           <T zh="正在排队，马上开始。" ko="곧 시작합니다." />
@@ -43,7 +43,7 @@ function Steps({ job, offline }: { job: Job; offline: boolean }) {
           <T zh="写分镜一般需要 1 分钟左右。" ko="콘티는 보통 1분 정도 걸립니다." />
         ) : (
           <T
-            zh="一般需要 2～6 分钟。可以先关掉页面，之后在账户页回来看。"
+            zh="一般需要 2～6 分钟。可以先关掉页面，之后从账户页回来看。"
             ko="보통 2~6분 걸립니다. 화면을 닫아도 되고, 나중에 계정 화면에서 다시 볼 수 있습니다."
           />
         )}
@@ -66,9 +66,9 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
       )}
       <p className="judge__ask">
         {!r.can_approve ? (
-          <T zh="这份没有通过机器检查，原因在下面。要不要用，由你决定。" ko="이 원고는 기계 검사를 통과하지 못했습니다(이유는 아래). 쓸지는 직접 결정해 주세요." />
+          <T zh="这一稿没过自动检查，原因写在下面。用不用，你说了算。" ko="이번 원고는 자동 검사를 통과하지 못했습니다. 이유는 아래에 있고, 쓸지는 직접 정하세요." />
         ) : r.passed !== false ? (
-          <T zh="策划案写好了，由你决定。" ko="기획안이 완성되었습니다. 결정해 주세요." />
+          <T zh="策划案写好了，看看要不要用。" ko="기획안이 완성됐습니다. 쓸지 한번 보세요." />
         ) : weak ? (
           <T zh={`策划案写好了。AI 评审觉得「${weak}」偏弱，原因在下面。要不要用，由你决定。`} ko={`기획안이 완성되었습니다. AI 평가에서 「${weak}」 점수가 낮았습니다(이유는 아래). 쓸지는 직접 결정해 주세요.`} />
         ) : (
@@ -80,7 +80,7 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
           {r.can_approve ? (
             <T zh={`批准，写分镜 · ${price} 积分`} ko={`승인하고 콘티 만들기 · ${price} 크레딧`} />
           ) : (
-            <T zh={`人工审核通过 · ${price} 积分`} ko={`직접 검토해 승인 · ${price} 크레딧`} />
+            <T zh={`仍然批准，写分镜 · ${price} 积分`} ko={`그래도 승인하고 콘티 쓰기 · ${price} 크레딧`} />
           )}
         </button>
         {r.can_rewrite && (
@@ -114,13 +114,13 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
         {r.can_approve ? (
           <T zh="放弃的话，写策划案的积分不退。" ko="포기하면 기획안에 쓴 크레딧은 돌려드리지 않습니다." />
         ) : (
-          <T zh="通过后开始写分镜。放弃的话，写策划案的积分会退回。" ko="승인하면 콘티를 만듭니다. 포기하면 기획안에 쓴 크레딧을 돌려드립니다." />
+          <T zh="批准后开始写分镜。放弃的话，写策划案的积分会退回。" ko="승인하면 콘티를 만듭니다. 포기하면 기획안에 쓴 크레딧을 돌려드립니다." />
         )}
       </p>
       <details className="judge__more" open={!r.can_approve || r.passed === false}>
         <summary>
           {!r.scores.length ? (
-            <T zh={`没有通过的检查（共写 ${r.drafts} 稿，选了最好的一稿）`} ko={`통과하지 못한 검사 (원고 ${r.drafts}개 중 가장 좋은 것)`} />
+            <T zh={`没通过的自动检查（共写 ${r.drafts} 稿，选了最好的一稿）`} ko={`통과하지 못한 자동 검사 (원고 ${r.drafts}개 중 가장 좋은 것)`} />
           ) : r.drafts > 1 ? (
             <T zh={`AI 评审打分（共写 ${r.drafts} 稿，选了最好的一稿）`} ko={`AI 평가 점수 (원고 ${r.drafts}개 중 가장 좋은 것)`} />
           ) : (

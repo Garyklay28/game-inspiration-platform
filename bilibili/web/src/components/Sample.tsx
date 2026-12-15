@@ -128,7 +128,7 @@ export function Sample() {
           </a>
         </p>
         <p>
-          <T zh={`图片来源：${raw.sites.join("、")}。游戏画面版权归原权利方所有。`} ko={`그림 출처: ${raw.sites.join(", ")}. 게임 화면의 저작권은 원래 권리자에게 있습니다.`} />
+          <T zh={`图片来源：${raw.sites.join("、")}。游戏画面版权归版权方所有。`} ko={`그림 출처: ${raw.sites.join(", ")}. 게임 화면의 저작권은 원래 권리자에게 있습니다.`} />
         </p>
         <p>
           <T zh="配音：AI 合成。音乐：" ko="음성: AI 합성. 음악: " />“Crypto” Kevin MacLeod (incompetech.com)，
