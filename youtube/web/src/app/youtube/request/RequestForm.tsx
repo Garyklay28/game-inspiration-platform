@@ -13,6 +13,9 @@ import { T } from "@/components/T";
 // 떨어질 수 있다는 경고를 보여주고, 그래도 진행하면 녹화 대신 이미지를 올리게 한다
 // (이미지로 영상을 만든다). 완전 자동 생성·편집 기능 자체는 아직 없고, 이건 그
 // 전 단계인 "신청 접수" 흐름만 바꾼 것 — 실제 제작은 여전히 사람이 한다.
+const MB = 1024 * 1024;
+const MAX_MB = 200; // 40MB 조각 5개까지
+
 export default function RequestForm({ email, paymentRef }: { email: string; paymentRef: string }) {
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -28,6 +31,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [progress, setProgress] = useState(""); // 조각으로 올릴 때 "2/5"
   const [submitting, setSubmitting] = useState(false);
 
   async function uploadOne(targetFile: File, folder: "recordings" | "images"): Promise<string> {
@@ -49,6 +53,37 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
     return path;
   }
 
+  // 12/17: 저장소가 파일 하나에 50MB 까지만 받아서, 큰 녹화본은 40MB 조각으로 나눠 차례로 올린다.
+  // (주소 뒤에 ?chunk=1 을 붙이면 조각 크기를 1MB 로 줄여 작은 파일로도 이 경로를 시험할 수 있다.)
+  async function uploadChunked(targetFile: File, chunkBytes: number): Promise<string> {
+    const start = await fetch("/api/requests/upload-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: targetFile.name, chunked: true }),
+    });
+    if (!start.ok) throw new Error("upload-url 실패");
+    const { base } = (await start.json()) as { base: string };
+    const count = Math.ceil(targetFile.size / chunkBytes);
+    for (let i = 0; i < count; i++) {
+      setProgress(`${i + 1}/${count}`);
+      const urlRes = await fetch("/api/requests/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ base, part: i }),
+      });
+      if (!urlRes.ok) throw new Error("upload-url 실패");
+      const { signedUrl } = (await urlRes.json()) as { signedUrl: string };
+      const put = await fetch(signedUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: targetFile.slice(i * chunkBytes, (i + 1) * chunkBytes),
+      });
+      if (!put.ok) throw new Error("파일 업로드 실패");
+    }
+    setProgress("");
+    return `${base}#${count}`;
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setUploadError("");
@@ -59,7 +94,10 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
     try {
       if (wantsRecording === "yes" && file && !finalRecordingPath) {
         setUploading(true);
-        finalRecordingPath = await uploadOne(file, "recordings");
+        const testMb = Number(new URLSearchParams(window.location.search).get("chunk"));
+        const chunkBytes = (testMb >= 1 && testMb <= 40 ? testMb : 40) * MB;
+        const needsChunks = file.size > 45 * MB || (testMb >= 1 && file.size > chunkBytes);
+        finalRecordingPath = needsChunks ? await uploadChunked(file, chunkBytes) : await uploadOne(file, "recordings");
         setRecordingPath(finalRecordingPath);
       } else if (wantsRecording === "no" && images.length > 0 && finalImagePaths.length !== images.length) {
         setUploading(true);
@@ -156,7 +194,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
       {wantsRecording === "yes" && (
         <div className="field">
           <label className="field__label">
-            <T ko="녹화 영상 (최대 50MB)" en="Recording (up to 50 MB)" />
+            <T ko={`녹화 영상 (최대 ${MAX_MB}MB)`} en={`Recording (up to ${MAX_MB} MB)`} />
           </label>
           <input
             type="file"
@@ -165,11 +203,11 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
             required
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
-              // 저장소(Supabase 무료 요금제)가 파일 하나에 50MB까지만 받는다. 넘으면 올리기 전에 알려 준다.
-              if (f && f.size > 50 * 1024 * 1024) {
+              // 저장소(Supabase 무료 요금제)는 전체 1GB 까지라, 한 건의 한도를 둔다. 넘으면 올리기 전에 알려 준다.
+              if (f && f.size > MAX_MB * MB) {
                 e.target.value = "";
                 setFile(null);
-                setUploadError(`파일이 ${(f.size / 1024 / 1024).toFixed(0)}MB 입니다. 50MB 이하로 줄여서 올려 주세요. (File is over 50 MB.)`);
+                setUploadError(`파일이 ${(f.size / 1024 / 1024).toFixed(0)}MB 입니다. ${MAX_MB}MB 이하로 줄여서 올려 주세요. (File is over ${MAX_MB} MB.)`);
                 return;
               }
               setUploadError("");
@@ -277,7 +315,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
         disabled={busy || !canSubmit}
         className="go go--wide"
       >
-        {uploading ? <T ko="업로드 중…" en="Uploading…" /> : submitting ? <T ko="신청 중…" en="Submitting…" /> : <T ko="신청하기 →" en="Submit →" />}
+        {uploading ? <T ko={`업로드 중…${progress ? ` (${progress})` : ""}`} en={`Uploading…${progress ? ` (${progress})` : ""}`} /> : submitting ? <T ko="신청 중…" en="Submitting…" /> : <T ko="신청하기 →" en="Submit →" />}
       </button>
     </form>
   );

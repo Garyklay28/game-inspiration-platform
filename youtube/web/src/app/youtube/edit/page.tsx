@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getRequests, getSignedVideoUrl, readEditDoc } from "@/lib/db";
+import { getRequests, getSignedVideoUrl, playablePath, readEditDoc } from "@/lib/db";
 import Editor from "./Editor";
 import { PageHead } from "@/components/PageHead";
 import { T } from "@/components/T";
@@ -33,7 +33,7 @@ export default async function EditPage({
     request && !problem
       ? await Promise.all([
           readEditDoc(request.editPath),
-          getSignedVideoUrl(request.recordingPath, 3 * 3600),
+          getSignedVideoUrl(playablePath(request.recordingPath), 3 * 3600),
           getSignedVideoUrl(request.videoUrl, 3 * 3600),
         ])
       : [null, null, null];

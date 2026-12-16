@@ -650,6 +650,13 @@ class Supabase:
     def download(self, path: str, dest: Path) -> None:
         dest.write_bytes(self._req("GET", f"/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}"))
 
+    def exists(self, path: str) -> bool:
+        try:
+            self._req("HEAD", f"/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}")
+            return True
+        except WorkerError:
+            return False
+
     def upload(self, path: str, src: Path, content_type: str) -> None:
         self._req("POST", f"/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}",
                   src.read_bytes(), {"Content-Type": content_type, "x-upsert": "true"})
@@ -658,12 +665,64 @@ class Supabase:
 # ───────────────────────── 한 건 처리 ─────────────────────────
 
 
+def recording_suffix(path: str) -> str:
+    """녹화 경로에서 확장자를 얻는다. 조각으로 올린 것은 "…/이름.mp4.parts#3" 꼴이다."""
+    base = path.split("#")[0]
+    if base.endswith(".parts"):
+        base = base[: -len(".parts")]
+    return Path(base).suffix or ".mp4"
+
+
+def download_recording(sb: Supabase, path: str, dest: Path) -> None:
+    """녹화 원본을 내려받는다. 50MB 가 넘어 조각으로 올라온 것은 차례로 이어 붙인다."""
+    base, _, count = path.partition("#")
+    if not (count.isdigit() and base.endswith(".parts")):
+        sb.download(path, dest)
+        return
+    n = int(count)
+    if not 1 <= n <= 10:
+        raise WorkerError("녹화 조각 수가 허용 범위를 벗어났습니다.")
+    part = dest.with_suffix(".part")
+    with dest.open("wb") as out:
+        for i in range(n):
+            sb.download(f"{base}/{i:03d}", part)
+            out.write(part.read_bytes())
+    part.unlink(missing_ok=True)
+
+
+def ensure_preview(sb: Supabase, path: str, src: Path, info: dict, work: Path) -> None:
+    """조각으로 올라온 큰 녹화본은 브라우저가 바로 재생할 수 없어, 편집 화면용 가벼운 사본을 만들어 둔다.
+    길이·프레임 순서는 원본과 같아 편집 화면의 시각(초)이 그대로 맞는다. 렌더는 항상 원본으로 한다."""
+    base, _, count = path.partition("#")
+    if not (count.isdigit() and base.endswith(".parts")):
+        return
+    target = f"{base}/preview.mp4"
+    if sb.exists(target):
+        return
+    out = work / "preview.mp4"
+    for budget_mb in (38, 24):  # 저장소의 파일당 50MB 한도 안에 들게 길이에 맞춰 비트레이트를 잡는다
+        total_k = int(budget_mb * 8192 / max(info["duration"], 1))
+        video_k = max(250, min(2500, total_k - 96))
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", "scale=-2:'min(720,ih)'",
+             "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{video_k}k", "-maxrate", f"{video_k}k",
+             "-bufsize", f"{video_k * 2}k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
+             "-movflags", "+faststart", str(out)])
+        if out.stat().st_size < 48 * 1024 * 1024:
+            break
+    else:
+        raise WorkerError("편집 화면용 미리보기를 50MB 안으로 줄이지 못했습니다.")
+    sb.upload(target, out, "video/mp4")
+    out.unlink(missing_ok=True)
+
+
 def fetch_sources(sb: Supabase, row: dict, work: Path) -> dict:
     """신청의 원본(녹화 영상 또는 이미지들)을 내려받는다."""
     if row.get("recording_path"):
-        src = work / ("source" + (Path(row["recording_path"]).suffix or ".mp4"))
-        sb.download(row["recording_path"], src)
-        return {"kind": "video", "src": src, "info": probe(src)}
+        src = work / ("source" + recording_suffix(row["recording_path"]))
+        download_recording(sb, row["recording_path"], src)
+        info = probe(src)
+        ensure_preview(sb, row["recording_path"], src, info, work)
+        return {"kind": "video", "src": src, "info": info}
     paths = [p for p in (row.get("image_paths") or []) if isinstance(p, str)][:12]
     if not paths:
         raise WorkerError("녹화도 이미지도 없는 신청입니다.")
@@ -814,8 +873,8 @@ def rerender(sb: Supabase, row: dict) -> None:
             ej = work / "edit.json"
             sb.download(row["rerender_edit_path"], ej)
             edit = json.loads(ej.read_text(encoding="utf-8"))
-            src = work / ("source" + (Path(row["recording_path"]).suffix or ".mp4"))
-            sb.download(row["recording_path"], src)
+            src = work / ("source" + recording_suffix(row["recording_path"]))
+            download_recording(sb, row["recording_path"], src)
             info = probe(src)
             timeline = clean_user_timeline(edit.get("timeline"), info["duration"])
             out = work / "final.mp4"

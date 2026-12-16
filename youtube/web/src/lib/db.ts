@@ -264,6 +264,33 @@ export async function createRecordingUploadUrl(
   return { path, signedUrl: data.signedUrl };
 }
 
+// 12/17: 큰 녹화본은 저장소가 파일 하나에 50MB 까지만 받아서, 브라우저가 여러 조각으로 나눠 올린다.
+// DB 의 recording_path 는 "recordings/<이름>.parts#<조각 수>" 로 적고, 조각은 그 폴더 밑 000, 001, … 에 둔다.
+// 워커가 조각을 이어 붙여 쓰고, 편집 화면용으로 가벼운 미리보기(preview.mp4)를 같은 폴더에 만들어 둔다.
+const PARTS_BASE = /^recordings\/\d+-[\w.\-가-힣]+\.parts$/;
+export const MAX_PARTS = 10;
+
+export function playablePath(recordingPath: string | null): string | null {
+  if (!recordingPath) return null;
+  const [base, n] = recordingPath.split("#");
+  return n && PARTS_BASE.test(base) ? `${base}/preview.mp4` : recordingPath;
+}
+
+export async function createPartsBase(filename: string): Promise<string | null> {
+  if (!getServerSupabase()) return null;
+  const safeName = filename.replace(/[^\w.\-가-힣]/g, "_");
+  return `recordings/${Date.now()}-${safeName}.parts`;
+}
+
+export async function createPartUploadUrl(base: string, part: number): Promise<{ path: string; signedUrl: string } | null> {
+  const sb = getServerSupabase();
+  if (!sb || !PARTS_BASE.test(base) || !Number.isInteger(part) || part < 0 || part >= MAX_PARTS) return null;
+  const path = `${base}/${String(part).padStart(3, "0")}`;
+  const { data, error } = await sb.storage.from(RECORDINGS_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) return null;
+  return { path, signedUrl: data.signedUrl };
+}
+
 export async function getSignedVideoUrl(
   pathOrUrl: string | null,
   ttlSeconds = 3600,

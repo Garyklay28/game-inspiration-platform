@@ -100,7 +100,7 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
       <td>
         {request.recordingPath ? (
           <a
-            href={`/api/admin/sign-url?path=${encodeURIComponent(request.recordingPath)}`}
+            href={`/api/admin/sign-url?path=${encodeURIComponent(request.recordingPath.includes(".parts#") ? request.recordingPath.split("#")[0] + "/preview.mp4" : request.recordingPath)}`}
             target="_blank"
             rel="noreferrer"
             className="text-accent hover:underline text-xs"
