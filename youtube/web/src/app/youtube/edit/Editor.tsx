@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { EditSegment } from "@/lib/db";
+import type { EditSegment, PlanChoice } from "@/lib/db";
 import { T } from "@/components/T";
 
 // 12/15: 자동 제작 결과를 여는 편집 화면. 프리미어의 배치(왼쪽 클립 목록, 가운데
@@ -32,6 +32,7 @@ export default function Editor(props: {
   game: string;
   title: string;
   initialTimeline: EditSegment[];
+  initialChoice: PlanChoice;
   sourceUrl: string;
   finalUrl: string | null;
   exporting: boolean;
@@ -45,6 +46,10 @@ export default function Editor(props: {
   const [t, setT] = useState(0); // 결과 영상 기준 현재 시각
   const [srcDur, setSrcDur] = useState(0);
   const [pps, setPps] = useState(48); // 타임라인 확대: 1초당 픽셀
+  const [choice, setChoice] = useState(props.initialChoice);
+  // 타임라인에서 클립 양 끝을 끌어 원본 범위 안에서 늘리거나 줄이는 중인지(프리미어의 트림).
+  const drag = useRef<{ i: number; edge: "in" | "out"; x: number; seg: EditSegment } | null>(null);
+  const [trimming, setTrimming] = useState<{ i: number; edge: "in" | "out" } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [exportState, setExportState] = useState<"idle" | "sending" | "queued" | "error">(
     props.exporting ? "queued" : "idle",
@@ -183,6 +188,9 @@ export default function Editor(props: {
     s.speed = Math.max(0.25, Math.min(4, s.speed));
     s.gain_db = Math.max(-60, Math.min(12, s.gain_db));
     s.crop_x = Math.max(0, Math.min(1, s.crop_x));
+    s.bright = Math.max(0.5, Math.min(1.5, s.bright));
+    s.contrast = Math.max(0.5, Math.min(1.5, s.contrast));
+    s.sat = Math.max(0, Math.min(2, s.sat));
     const next = tl.slice();
     next[i] = s;
     change(next);
@@ -191,6 +199,56 @@ export default function Editor(props: {
 
   const selected = tl[sel];
   const srcNow = () => videoRef.current?.currentTime ?? 0;
+
+  // ── 트림: 클립의 앞·뒤 끝을 끌어 원본에 있던 앞뒤 장면을 되살리거나 잘라 낸다 ──
+  const patchRef = useRef(patch);
+  useLayoutEffect(() => {
+    patchRef.current = patch;
+  });
+  const ppsRef = useRef(pps);
+  useLayoutEffect(() => {
+    ppsRef.current = pps;
+  }, [pps]);
+  const startTrim = (e: React.PointerEvent, i: number, edge: "in" | "out") => {
+    e.stopPropagation();
+    e.preventDefault();
+    videoRef.current?.pause();
+    setPlaying(false);
+    setSel(i);
+    drag.current = { i, edge, x: e.clientX, seg: { ...tl[i] } };
+    setTrimming({ i, edge });
+    const onMove = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      const deltaSrc = ((ev.clientX - d.x) / ppsRef.current) * d.seg.speed; // 끈 거리 → 원본 시간
+      const v = videoRef.current;
+      if (d.edge === "in") {
+        const a = round2(Math.min(d.seg.out - MIN_LEN, Math.max(0, d.seg.in + deltaSrc)));
+        patchRef.current(d.i, { in: a });
+        if (v) v.currentTime = a; // 끄는 동안 그 지점의 화면을 보여 준다
+      } else {
+        const b = round2(Math.max(d.seg.in + MIN_LEN, d.seg.out + deltaSrc));
+        patchRef.current(d.i, { out: b });
+        if (v) v.currentTime = Math.max(0, Math.min(b, v.duration || b) - 0.03);
+      }
+      setCur(d.i);
+      curRef.current = d.i;
+    };
+    const onUp = () => {
+      drag.current = null;
+      setTrimming(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+  const nudge = (edge: "in" | "out", d: number) => patch(sel, edge === "in" ? { in: selected.in + d } : { out: selected.out + d });
+  const colorAll = () => {
+    const { bright, contrast, sat } = tl[sel];
+    change(tl.map((s) => ({ ...s, bright, contrast, sat })));
+  };
+  const barFormat = choice.format !== "crop";
 
   const split = () => {
     const s = tl[sel];
@@ -238,7 +296,11 @@ export default function Editor(props: {
             caption: s.caption,
             speed: s.speed,
             gain_db: s.gain_db,
+            bright: s.bright,
+            contrast: s.contrast,
+            sat: s.sat,
           })),
+          choice,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { status?: string };
@@ -330,7 +392,10 @@ export default function Editor(props: {
         </aside>
 
         <section className="flex-1 min-w-0 flex flex-col items-center justify-center bg-black/40 p-3">
-          <div className="relative h-full max-h-[52vh] aspect-[9/16] bg-black overflow-hidden border border-line">
+          <div
+            className="relative h-full max-h-[52vh] aspect-[9/16] overflow-hidden border border-line"
+            style={{ background: choice.format === "bar_white" ? "#fff" : choice.format === "blur" ? "#26323a" : "#000" }}
+          >
             <video
               ref={videoRef}
               src={props.sourceUrl}
@@ -341,21 +406,29 @@ export default function Editor(props: {
                 seek(0);
               }}
               onClick={togglePlay}
-              className="absolute inset-0 w-full h-full object-cover"
-              style={{ objectPosition: `${(curSeg?.crop_x ?? 0.5) * 100}% 50%` }}
+              className={`absolute inset-0 w-full h-full ${barFormat ? "object-contain" : "object-cover"}`}
+              style={{
+                objectPosition: `${(curSeg?.crop_x ?? 0.5) * 100}% 50%`,
+                filter: `brightness(${curSeg?.bright ?? 1}) contrast(${curSeg?.contrast ?? 1}) saturate(${curSeg?.sat ?? 1})`,
+              }}
             />
             {curSeg?.caption && (
               <p
                 className="absolute left-[5%] right-[5%] text-center font-bold whitespace-pre-line pointer-events-none"
                 style={{
-                  bottom: "22%",
+                  bottom: barFormat && choice.format !== "blur" ? "13%" : "22%",
                   fontSize: "clamp(11px, 2.1vh, 20px)",
                   lineHeight: 1.25,
-                  color: "#fff",
-                  textShadow: "0 0 3px #000, 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000",
+                  color: choice.caption_style === "yellow" ? "#ffe500" : choice.format === "bar_white" && choice.caption_style === "outline" ? "#101010" : "#fff",
+                  textShadow:
+                    choice.caption_style === "box" || (choice.format === "bar_white" && choice.caption_style === "outline")
+                      ? "none"
+                      : "0 0 3px #000, 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000",
                 }}
               >
-                {curSeg.caption}
+                <span style={choice.caption_style === "box" ? { background: "rgba(0,0,0,.68)", padding: "2px 8px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" } : undefined}>
+                  {curSeg.caption}
+                </span>
               </p>
             )}
           </div>
@@ -424,6 +497,31 @@ export default function Editor(props: {
                 </button>
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex gap-1">
+                  <button onClick={() => nudge("in", -0.5)} disabled={selected.in <= 0} className={btn} title="앞 장면 0.5초 더 넣기">
+                    <T ko="◀ 앞 +0.5" en="◀ +0.5" />
+                  </button>
+                  <button onClick={() => nudge("in", 0.5)} className={btn} title="앞을 0.5초 잘라 내기">
+                    <T ko="−0.5" en="−0.5" />
+                  </button>
+                </div>
+                <div className="flex gap-1 justify-end">
+                  <button onClick={() => nudge("out", -0.5)} className={btn} title="뒤를 0.5초 잘라 내기">
+                    <T ko="−0.5" en="−0.5" />
+                  </button>
+                  <button onClick={() => nudge("out", 0.5)} disabled={!!srcDur && selected.out >= srcDur} className={btn} title="뒤 장면 0.5초 더 넣기">
+                    <T ko="뒤 +0.5 ▶" en="+0.5 ▶" />
+                  </button>
+                </div>
+              </div>
+              <p className="text-[.65rem] text-dim">
+                <T
+                  ko={`원본에 남은 장면: 앞 ${selected.in.toFixed(1)}초, 뒤 ${Math.max(0, (srcDur || selected.out) - selected.out).toFixed(1)}초. 타임라인에서 클립 양 끝을 끌어도 됩니다.`}
+                  en={`Unused source: ${selected.in.toFixed(1)}s before, ${Math.max(0, (srcDur || selected.out) - selected.out).toFixed(1)}s after. You can also drag the clip edges in the timeline.`}
+                />
+              </p>
+
               <div>
                 <label className={label}>
                   <T ko={`속도 ${selected.speed}x (결과 길이 ${outLen(selected).toFixed(1)}초)`} en={`Speed ${selected.speed}x (output ${outLen(selected).toFixed(1)}s)`} />
@@ -484,7 +582,94 @@ export default function Editor(props: {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-1.5 pt-1 border-t border-line">
+              <div className="pt-2 border-t border-line space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[.65rem] tracking-[.1em] text-dim">
+                    <T ko="색 보정" en="Colour" />
+                  </span>
+                  <span className="flex gap-1">
+                    <button onClick={() => patch(sel, { bright: 1, contrast: 1, sat: 1 })} className={btn}>
+                      <T ko="원래대로" en="Reset" />
+                    </button>
+                    <button onClick={colorAll} className={btn}>
+                      <T ko="모든 클립에" en="All clips" />
+                    </button>
+                  </span>
+                </div>
+                {(
+                  [
+                    ["bright", "밝기(명도)", "Brightness", 0.5, 1.5],
+                    ["contrast", "대비", "Contrast", 0.5, 1.5],
+                    ["sat", "채도", "Saturation", 0, 2],
+                  ] as const
+                ).map(([key, ko, en, lo, hi]) => (
+                  <div key={key}>
+                    <label className={label}>
+                      <T ko={ko} en={en} /> {Math.round(selected[key] * 100)}%
+                    </label>
+                    <input
+                      type="range"
+                      min={lo}
+                      max={hi}
+                      step={0.01}
+                      value={selected[key]}
+                      onChange={(e) => patch(sel, { [key]: Number(e.target.value) })}
+                      onDoubleClick={() => patch(sel, { [key]: 1 })}
+                      className="w-full"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-line space-y-2">
+                <span className="text-[.65rem] tracking-[.1em] text-dim">
+                  <T ko="영상 전체" en="Whole video" />
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className={label}>
+                      <T ko="화면 형식" en="Format" />
+                    </label>
+                    <select
+                      value={choice.format}
+                      onChange={(e) => {
+                        setChoice({ ...choice, format: e.target.value as PlanChoice["format"] });
+                        setDirty(true);
+                      }}
+                      className={input}
+                    >
+                      <option value="crop">꽉 채우기</option>
+                      <option value="bar_black">검정 띠</option>
+                      <option value="bar_white">하양 띠</option>
+                      <option value="blur">흐린 배경</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={label}>
+                      <T ko="자막 스타일" en="Captions" />
+                    </label>
+                    <select
+                      value={choice.caption_style}
+                      onChange={(e) => {
+                        setChoice({ ...choice, caption_style: e.target.value as PlanChoice["caption_style"] });
+                        setDirty(true);
+                      }}
+                      className={input}
+                    >
+                      <option value="outline">흰 글자 + 외곽선</option>
+                      <option value="yellow">노란 굵은 글자</option>
+                      <option value="box">검은 박스</option>
+                    </select>
+                  </div>
+                </div>
+                {choice.bgm && (
+                  <p className="text-[.65rem] text-dim">
+                    <T ko={`고른 음악: ${choice.bgm}`} en={`Music pick: ${choice.bgm}`} />
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-line">
                 <button onClick={split} disabled={sel !== cur} className={btn}>
                   <T ko="지금 위치에서 자르기" en="Split here" />
                 </button>
@@ -516,6 +701,9 @@ export default function Editor(props: {
           <input type="range" min={16} max={160} value={pps} onChange={(e) => setPps(Number(e.target.value))} />
           <span>
             <T ko="원본 길이" en="Source length" /> {srcDur ? fmt(srcDur) : "…"}
+          </span>
+          <span className="ml-auto">
+            <T ko="클립 양 끝의 손잡이를 끌면 원본 범위 안에서 늘리거나 줄일 수 있습니다" en="Drag a clip's edge handles to extend or shorten it within the source" />
           </span>
         </div>
         <div className="flex flex-1 min-h-0">
@@ -570,15 +758,36 @@ export default function Editor(props: {
                     </div>
                     <div
                       onClick={pick}
-                      className={`absolute h-12 px-1 text-[.6rem] cursor-pointer overflow-hidden ${ring}`}
+                      className={`absolute h-12 text-[.6rem] cursor-pointer overflow-hidden ${ring}`}
                       style={{ left, width: w, top: 60, background: "#23627f" }}
                     >
-                      <span className="block truncate">
+                      {/* 원본 전체에서 이 클립이 쓰는 범위 */}
+                      {srcDur > 0 && (
+                        <span className="absolute left-0 right-0 bottom-0 h-[3px] bg-black/40">
+                          <span
+                            className="absolute top-0 bottom-0 bg-white/70"
+                            style={{ left: `${(s.in / srcDur) * 100}%`, width: `${((s.out - s.in) / srcDur) * 100}%` }}
+                          />
+                        </span>
+                      )}
+                      <span className="block truncate px-2.5">
                         <T ko="클립" en="Clip" /> {i + 1}
                       </span>
-                      <span className="block truncate opacity-80">
+                      <span className="block truncate opacity-80 px-2.5">
                         {s.in.toFixed(1)}–{s.out.toFixed(1)}s{s.speed !== 1 ? ` · ${s.speed}x` : ""}
                       </span>
+                      <span
+                        onPointerDown={(e) => startTrim(e, i, "in")}
+                        onClick={(e) => e.stopPropagation()}
+                        title="끌어서 앞을 늘리거나 줄이기"
+                        className={`absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize ${trimming?.i === i && trimming.edge === "in" ? "bg-accent" : "bg-white/35 hover:bg-accent"}`}
+                      />
+                      <span
+                        onPointerDown={(e) => startTrim(e, i, "out")}
+                        onClick={(e) => e.stopPropagation()}
+                        title="끌어서 뒤를 늘리거나 줄이기"
+                        className={`absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize ${trimming?.i === i && trimming.edge === "out" ? "bg-accent" : "bg-white/35 hover:bg-accent"}`}
+                      />
                     </div>
                     <div
                       onClick={pick}

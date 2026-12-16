@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     email?: string;
     title?: string;
     timeline?: unknown;
+    choice?: unknown;
   } | null;
   if (!body?.id || !body.email) {
     return NextResponse.json({ status: "missing_fields" }, { status: 400 });
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: "bad_length", total }, { status: 400 });
   }
 
-  const result = await requestRerender(String(body.id), body.email.trim(), timeline, String(body.title ?? "").slice(0, 80));
+  const result = await requestRerender(String(body.id), body.email.trim(), timeline, String(body.title ?? "").slice(0, 80), body.choice);
   const code = result === "ok" ? 200 : result === "not_found" ? 404 : result === "busy" ? 409 : 500;
   return NextResponse.json({ status: result }, { status: code });
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { T } from "@/components/T";
 import type { PlanCaptionStyle, PlanChoice, PlanFormat, PlanOptions } from "@/lib/db";
+import { CHART_PICKS, MUSIC_CHARTS, MUSIC_CHART_UPDATED, trackLabel } from "@/lib/music-chart";
 
 // 12/17: 기획안을 고치고 확정하는 화면. 제목, 컷별 자막(쓰지 않을 컷 빼기), 화면 형식, 자막 스타일,
 // 배경 음악 분위기를 고른 뒤 "이대로 영상 만들기"를 누르면 그대로 영상을 만든다.
@@ -198,37 +199,104 @@ export function PlanForm({
         </div>
       </section>
 
-      {options && options.bgm.length > 0 && (
-        <section className="admin-sec">
-          <h2 className="ledger__title">
-            <T ko="04 배경 음악 추천" en="04 Music suggestions" />
-          </h2>
-          <div className="planform__opts">
-            {options.bgm.map((b, i) => (
-              <label key={i} className={"planform__opt" + (choice.bgm === b.mood ? " on" : "")}>
-                <input type="radio" name="bgm" checked={choice.bgm === b.mood} onChange={() => setChoice({ ...choice, bgm: b.mood })} />
-                <strong lang="ko">
-                  {b.mood}
-                  {i === 0 && (
-                    <em>
-                      <T ko="추천" en="Pick" />
-                    </em>
-                  )}
-                </strong>
-                <span className="planform__reason" lang="ko">
-                  {b.why}
-                </span>
-              </label>
-            ))}
-          </div>
-          <p className="note" style={{ marginTop: 12 }}>
-            <T
-              ko="음악은 아직 영상에 넣지 않습니다. 고른 분위기는 기획안에 적어 두니, 올릴 때 유튜브 오디오 보관함 같은 곳에서 맞는 곡을 고르세요. 영상에는 게임 원래 소리가 들어갑니다."
-              en="Music is not mixed into the video yet. Your pick is saved in the plan so you can choose a matching track (for example from the YouTube Audio Library) when you upload. The video keeps the game's own sound."
-            />
-          </p>
-        </section>
-      )}
+      <section className="admin-sec">
+        <h2 className="ledger__title">
+          <T ko="04 배경 음악" en="04 Music" />
+        </h2>
+        <p className="note" style={{ marginTop: 12 }}>
+          <T
+            ko="차트 곡은 저작권이 있어 영상 파일에는 넣지 않습니다. 고른 곡은 기획안에 적어 두니, 올릴 때 유튜브·인스타그램 앱의 '사운드 추가'에서 같은 곡을 고르세요. 영상에는 게임 원래 소리가 들어갑니다."
+            en="Chart songs are copyrighted, so they are not mixed into the file. Your pick is saved in the plan; add the same song with the in-app sound picker on YouTube or Instagram when you upload. The video keeps the game's own sound."
+          />
+        </p>
+
+        <h3 className="planform__sub">
+          <T ko={`지금 쇼츠·릴스에서 많이 쓰는 곡 (${MUSIC_CHART_UPDATED} 기준)`} en={`Most used on Shorts and Reels (as of ${MUSIC_CHART_UPDATED})`} />
+        </h3>
+        <div className="planform__charts">
+          {MUSIC_CHARTS.map((c) => (
+            <div key={c.id}>
+              <p className="planform__chartname">
+                <T ko={c.ko} en={c.en} />
+              </p>
+              <ol className="planform__tracks" lang="ko">
+                {c.tracks.map((t) => {
+                  const label = trackLabel(t);
+                  return (
+                    <li key={label} className={choice.bgm === label ? "on" : ""}>
+                      <label>
+                        <input type="radio" name="bgm" checked={choice.bgm === label} onChange={() => setChoice({ ...choice, bgm: label })} />
+                        <span className="planform__rank">{String(t.rank).padStart(2, "0")}</span>
+                        <span className="planform__track">
+                          <strong>
+                            {t.title}
+                            {CHART_PICKS.includes(label) && (
+                              <em>
+                                <T ko="추천" en="Pick" />
+                              </em>
+                            )}
+                            {t.seasonal && (
+                              <em className="soft">
+                                <T ko="연말 시즌" en="Seasonal" />
+                              </em>
+                            )}
+                          </strong>
+                          <span>{t.artist}</span>
+                        </span>
+                      </label>
+                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${t.title} ${t.artist}`)}`} target="_blank" rel="noreferrer" className="linkbtn">
+                        <T ko="들어보기 ↗" en="Listen ↗" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="planform__src">
+                {c.basisKo} ·{" "}
+                <a href={c.url} target="_blank" rel="noreferrer">
+                  {c.source} ↗
+                </a>
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="note" style={{ marginTop: 12 }}>
+          <T
+            ko="'추천'은 차트 순위가 높은 곡입니다. 영상 분위기와 맞는지는 들어 보고 고르세요. 목록은 자동으로 바뀌지 않고, 위 날짜에 출처를 보고 옮겨 적은 것입니다."
+            en="'Pick' marks the highest-ranked songs. Listen before choosing; fit with your footage is your call. The list is not live: it was copied from the sources on the date above."
+          />
+        </p>
+
+        {options && options.bgm.length > 0 && (
+          <>
+            <h3 className="planform__sub">
+              <T ko="이 영상에 어울리는 분위기 (화면을 보고 추천)" en="Moods that fit this footage" />
+            </h3>
+            <div className="planform__opts">
+              {options.bgm.map((b, i) => (
+                <label key={i} className={"planform__opt" + (choice.bgm === b.mood ? " on" : "")}>
+                  <input type="radio" name="bgm" checked={choice.bgm === b.mood} onChange={() => setChoice({ ...choice, bgm: b.mood })} />
+                  <strong lang="ko">
+                    {b.mood}
+                    {i === 0 && (
+                      <em>
+                        <T ko="추천" en="Pick" />
+                      </em>
+                    )}
+                  </strong>
+                  <span className="planform__reason" lang="ko">
+                    {b.why}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        <label className="check" style={{ marginTop: 16 }}>
+          <input type="radio" name="bgm" checked={choice.bgm === ""} onChange={() => setChoice({ ...choice, bgm: "" })} />
+          <T ko="음악 없이 게임 소리만" en="No music, game sound only" />
+        </label>
+      </section>
 
       <div className="planform__go">
         <button type="button" className="go go--wide" disabled={state === "busy" || kept === 0} onClick={submit}>

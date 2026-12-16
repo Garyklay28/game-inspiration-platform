@@ -58,6 +58,7 @@ export default async function EditPage({
       game={request.game}
       title={doc.title}
       initialTimeline={doc.timeline}
+      initialChoice={doc.choice}
       sourceUrl={sourceUrl}
       finalUrl={finalUrl}
       exporting={!!request.rerenderEditPath}

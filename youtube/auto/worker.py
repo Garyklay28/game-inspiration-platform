@@ -227,6 +227,20 @@ def detect_crop(src: Path, info: dict) -> str:
     return f"crop={w}:{h}:{x}:{y},"
 
 
+def color_filter(seg: dict) -> str:
+    """컷의 밝기·대비·채도. 편집 화면 미리보기(CSS brightness → contrast → saturate)와 같은 식으로 계산한다."""
+    b, c, sa = (float(seg.get(k, 1.0)) for k in ("bright", "contrast", "sat"))
+    if abs(b - 1) < 0.005 and abs(c - 1) < 0.005 and abs(sa - 1) < 0.005:
+        return ""
+    lut = f"'clip((val*{b:.3f}/255-0.5)*{c:.3f}+0.5,0,1)*255'"
+    m = [0.213 + 0.787 * sa, 0.715 - 0.715 * sa, 0.072 - 0.072 * sa,
+         0.213 - 0.213 * sa, 0.715 + 0.285 * sa, 0.072 - 0.072 * sa,
+         0.213 - 0.213 * sa, 0.715 - 0.715 * sa, 0.072 + 0.928 * sa]
+    names = ("rr", "rg", "rb", "gr", "gg", "gb", "br", "bg", "bb")
+    mix = ":".join(f"{n}={v:.4f}" for n, v in zip(names, m))
+    return f"format=gbrp,lutrgb=r={lut}:g={lut}:b={lut},colorchannelmixer={mix},format=yuv420p,"
+
+
 def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir: Path,
                  choice: dict | None = None, title: str = "") -> None:
     choice = clean_choice(choice)
@@ -247,7 +261,7 @@ def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir
         speed = seg.get("speed", 1.0)
         gain = seg.get("gain_db", 0.0)
         parts.append(
-            f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=(PTS-STARTPTS)/{speed},{bars}"
+            f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=(PTS-STARTPTS)/{speed},{bars}{color_filter(seg)}"
             f"{frame_filter(fmt, i, cx)},fps={FPS},setsar=1[v{i}]"
         )
         if info["has_audio"] and gain > -60:
@@ -552,6 +566,9 @@ def clean_user_timeline(raw: object, duration: float) -> list[dict]:
                     "crop_x": num(s.get("crop_x"), 0.0, 1.0, 0.5),
                     "speed": num(s.get("speed"), 0.25, 4.0, 1.0),
                     "gain_db": num(s.get("gain_db"), -60.0, 12.0, 0.0),
+                    "bright": num(s.get("bright"), 0.5, 1.5, 1.0),
+                    "contrast": num(s.get("contrast"), 0.5, 1.5, 1.0),
+                    "sat": num(s.get("sat"), 0.0, 2.0, 1.0),
                     "caption": wrap_caption(str(s.get("caption", "")))})
     total = sum(seg_len(s) for s in out)
     if not out or total < 3 or total > 180 or len(out) > 40:

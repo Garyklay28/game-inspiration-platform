@@ -395,6 +395,10 @@ export type EditSegment = {
   caption: string;
   speed: number; // 재생 속도 배수 (1 = 원래 속도)
   gain_db: number; // 소리 크기 조절 (0 = 원래 크기, -60 이하는 음소거)
+  // 12/17: 컷별 색 보정. 1 = 원래 값. 미리보기(CSS filter)와 워커(ffmpeg)가 같은 식을 쓴다.
+  bright: number; // 밝기 0.5~1.5
+  contrast: number; // 대비 0.5~1.5
+  sat: number; // 채도 0~2
 };
 
 // 12/16: 워커가 컷 목록과 함께 쓰는 기획안. 12/16 이전에 만든 영상에는 없다(null).
@@ -491,6 +495,9 @@ export function sanitizeTimeline(raw: unknown): EditSegment[] {
       caption: String(s.caption ?? "").slice(0, 80),
       speed: clamp(s.speed, 0.25, 4, 1),
       gain_db: clamp(s.gain_db, -60, 12, 0),
+      bright: clamp(s.bright, 0.5, 1.5, 1),
+      contrast: clamp(s.contrast, 0.5, 1.5, 1),
+      sat: clamp(s.sat, 0, 2, 1),
     });
   }
   return out;
@@ -549,6 +556,7 @@ export async function requestRerender(
   email: string,
   timeline: EditSegment[],
   title: string,
+  newChoice?: unknown, // 편집 화면에서 바꾼 화면 형식·자막 스타일
 ): Promise<"ok" | "not_found" | "busy" | "failed"> {
   const sb = getServerSupabase();
   if (!sb) return "failed";
@@ -564,7 +572,8 @@ export async function requestRerender(
 
   const path = `edits/user-${row.id}-${Date.now()}.json`;
   // 기획안에서 고른 화면 형식·자막 스타일이 편집해서 내보낼 때도 그대로 가도록 옮겨 적는다.
-  const choice = (await readEditDoc(row.edit_path))?.choice ?? readChoice(null);
+  const saved = (await readEditDoc(row.edit_path))?.choice ?? readChoice(null);
+  const choice = newChoice ? { ...readChoice(newChoice), bgm: saved.bgm } : saved;
   const body = JSON.stringify({ request_id: row.id, kind: "video", source: row.recording_path, title, timeline, choice }, null, 2);
   const up = await sb.storage
     .from(RECORDINGS_BUCKET)
