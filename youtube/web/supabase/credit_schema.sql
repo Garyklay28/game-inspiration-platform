@@ -144,3 +144,7 @@ alter table survey_responses enable row level security;
 
 -- 12/17: 기획안을 먼저 확인하고 확정한 뒤 영상을 만들지(기본 true), 바로 영상까지 만들지(false).
 alter table service_requests add column if not exists wants_review boolean not null default true;
+-- 자동 제작 상태에 planned(기획안 확정 대기)·confirmed(확정, 제작 대기)를 추가한다.
+alter table service_requests drop constraint if exists service_requests_auto_status_check;
+alter table service_requests add constraint service_requests_auto_status_check
+  check (auto_status in ('running', 'planned', 'confirmed', 'done', 'failed'));

@@ -359,7 +359,7 @@ a { color: inherit; text-decoration: none; }
 .fmt--bar_black { background: #000; }
 .fmt--bar_white { background: #fff; }
 .fmt--blur { background: linear-gradient(135deg, #3f6e38, #2a5a7c); }
-.cap { display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 8px; background: linear-gradient(135deg, #5fae52, #3b86bb); }
+.cap { font-style: normal; display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 8px; background: linear-gradient(135deg, #5fae52, #3b86bb); }
 .cap b { font-size: 17px; font-weight: 800; color: #fff; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000; }
 .cap--yellow b { color: #ffe500; }
 .cap--box b { text-shadow: none; background: rgba(0, 0, 0, .68); padding: 4px 10px; }
