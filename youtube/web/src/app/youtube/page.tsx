@@ -30,7 +30,7 @@ const STEPS = [
 
 // 12/17: 이 사이트에서 영상이 만들어지는 순서(자주 묻는 질문은 문의 게시판으로 옮겼다).
 const FLOW: { no: string; ko: string; en: string; subKo: string; subEn: string; who: "you" | "auto" }[] = [
-  { no: "01", ko: "게임 고르고 녹화 올리기", en: "Pick a game, upload", subKo: "녹화본(200MB까지) 또는 이미지", subEn: "A recording (up to 200 MB) or images", who: "you" },
+  { no: "01", ko: "게임 고르고 녹화 올리기", en: "Pick a game, upload", subKo: "녹화본(400MB까지) 또는 이미지", subEn: "A recording (up to 400 MB) or images", who: "you" },
   { no: "02", ko: "기획안 받기", en: "Get the plan", subKo: "컷 구성·자막·형식·음악 추천", subEn: "Cuts, captions, format and music picks", who: "auto" },
   { no: "03", ko: "고치고 확정", en: "Edit and confirm", subKo: "제목·자막·형식·자막 스타일 고르기", subEn: "Title, captions, format, caption style", who: "you" },
   { no: "04", ko: "영상 제작", en: "Render", subKo: "세로 쇼츠로 자르고 자막 넣기", subEn: "Cut to a vertical Short with captions", who: "auto" },

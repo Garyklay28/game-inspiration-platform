@@ -14,7 +14,7 @@ import { T } from "@/components/T";
 // (이미지로 영상을 만든다). 완전 자동 생성·편집 기능 자체는 아직 없고, 이건 그
 // 전 단계인 "신청 접수" 흐름만 바꾼 것 — 실제 제작은 여전히 사람이 한다.
 const MB = 1024 * 1024;
-const MAX_MB = 200; // 40MB 조각 5개까지
+const MAX_MB = 400; // 40MB 조각 10개까지(저장소 전체가 1GB 라 그 이상은 요금제를 올려야 한다)
 
 export default function RequestForm({ email, paymentRef }: { email: string; paymentRef: string }) {
   const formRef = useRef<HTMLFormElement>(null);

@@ -26,8 +26,8 @@ export const FAQS: { q: { ko: string; en: string }; a: { ko: string; en: string 
   {
     q: { ko: "녹화 영상은 얼마나 큰 것까지 올릴 수 있나요?", en: "How large can my recording be?" },
     a: {
-      ko: "200MB까지 올릴 수 있습니다. 큰 파일은 여러 조각으로 나눠 올라가서 시간이 조금 더 걸립니다.",
-      en: "Up to 200 MB. Large files are uploaded in several parts, so they take a little longer.",
+      ko: "400MB까지 올릴 수 있습니다. 큰 파일은 여러 조각으로 나눠 올라가서 시간이 조금 더 걸립니다.",
+      en: "Up to 400 MB. Large files are uploaded in several parts, so they take a little longer.",
     },
   },
   {
