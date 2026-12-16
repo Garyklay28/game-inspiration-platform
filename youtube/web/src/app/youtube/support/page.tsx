@@ -3,6 +3,7 @@ import { PageHead } from "@/components/PageHead";
 import { T } from "@/components/T";
 import { getCurrentAccount } from "@/lib/account";
 import { TICKET_CATEGORIES, getTickets } from "@/lib/support";
+import { FAQS } from "@/lib/faq";
 
 // 12/16 교수님 피드백: 문의 게시판. 문의를 남기면 접수 → 처리 중 → 답변 완료로 바뀌고,
 // 팀이 관리자 화면에서 단 답변이 여기에 보인다. 내 문의만 보인다(계정 이메일 기준).
@@ -25,11 +26,36 @@ export default async function SupportPage({
     <main className="page">
       <PageHead kicker="/ YOUTUBE / SUPPORT" word="SUPPORT">
         <T
-          ko="궁금한 점이나 문제를 남겨 주세요. 팀이 확인하고 이 화면에 답변을 답니다."
-          en="Leave a question or report a problem. The team replies right here."
+          ko="자주 묻는 질문을 먼저 확인하고, 없으면 아래 문의 게시판에 남겨 주세요. 팀이 확인하고 이 화면에 답변을 답니다."
+          en="Check the FAQ first. If your question isn't there, post it on the board below and the team replies right here."
         />
       </PageHead>
 
+      <section id="faq" style={{ marginBottom: "clamp(40px, 5vw, 80px)" }}>
+        <h2 className="ledger__title">
+          <T ko="자주 묻는 질문" en="Frequently asked questions" />
+        </h2>
+        <div style={{ marginTop: 14 }}>
+          {FAQS.map((f, i) => (
+            <details key={f.q.ko} className="faq__item">
+              <summary>
+                <span className="faq__num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="faq__qt">
+                  <T ko={f.q.ko} en={f.q.en} />
+                </span>
+                <span className="faq__plus" aria-hidden="true" />
+              </summary>
+              <p>
+                <T ko={f.a.ko} en={f.a.en} />
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <h2 className="ledger__title" id="board" style={{ marginBottom: 22 }}>
+        <T ko="문의 게시판" en="Support board" />
+      </h2>
       <div className="page-body">
         <div className="page-body__side">
           <ul className="acct__prices">

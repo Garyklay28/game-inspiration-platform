@@ -28,35 +28,14 @@ const STEPS = [
   },
 ];
 
-const FAQS = [
-  {
-    q: { ko: "새 영상을 만들어주나요?", en: "Does it generate new footage?" },
-    a: {
-      ko: "아니요. 올린 녹화본을 분석해서 자르고 이어 붙이는 편집입니다. 다른 사람의 화면·음성·음악은 가져오지 않습니다.",
-      en: "No. It edits the recording you upload by cutting and joining scenes. It never takes other creators' footage, voice or music.",
-    },
-  },
-  {
-    q: { ko: "크레딧은 어떻게 차감되나요?", en: "How are credits spent?" },
-    a: {
-      ko: `영상 한 건을 신청할 때 ${REQUEST_COST} 크레딧이 차감됩니다. 남은 크레딧은 화면 왼쪽 위와 마이페이지에서 볼 수 있습니다.`,
-      en: `Each video request costs ${REQUEST_COST} credits. Your balance is shown at the top left and on the account page.`,
-    },
-  },
-  {
-    q: { ko: "환불은 어떻게 하나요?", en: "How do refunds work?" },
-    a: {
-      ko: "소비자 보호 정책의 청약철회 규정을 따릅니다. 자세한 내용은 화면 아래 CONSUMER PROTECTION 문서를 확인하세요.",
-      en: "Refunds follow the withdrawal rules in our consumer protection policy. See CONSUMER PROTECTION at the bottom of the page.",
-    },
-  },
-  {
-    q: { ko: "지금 결제하면 실제로 돈이 나가나요?", en: "Will I be charged if I pay now?" },
-    a: {
-      ko: "아니요. 결제 수단 연동(가맹점 키 발급)이 아직 안 돼 있어, 버튼을 누르면 결제가 된 것으로 치는 가상 결제로 크레딧만 지급됩니다.",
-      en: "No. Payment is not connected yet, so the button runs a simulated payment that only grants credits. No card is charged.",
-    },
-  },
+// 12/17: 이 사이트에서 영상이 만들어지는 순서(자주 묻는 질문은 문의 게시판으로 옮겼다).
+const FLOW: { no: string; ko: string; en: string; subKo: string; subEn: string; who: "you" | "auto" }[] = [
+  { no: "01", ko: "게임 고르고 녹화 올리기", en: "Pick a game, upload", subKo: "녹화본(200MB까지) 또는 이미지", subEn: "A recording (up to 200 MB) or images", who: "you" },
+  { no: "02", ko: "기획안 받기", en: "Get the plan", subKo: "컷 구성·자막·형식·음악 추천", subEn: "Cuts, captions, format and music picks", who: "auto" },
+  { no: "03", ko: "고치고 확정", en: "Edit and confirm", subKo: "제목·자막·형식·자막 스타일 고르기", subEn: "Title, captions, format, caption style", who: "you" },
+  { no: "04", ko: "영상 제작", en: "Render", subKo: "세로 쇼츠로 자르고 자막 넣기", subEn: "Cut to a vertical Short with captions", who: "auto" },
+  { no: "05", ko: "편집 화면에서 다듬기", en: "Fine-tune in the editor", subKo: "컷 길이·속도·소리·색 (선택)", subEn: "Cut length, speed, sound, colour (optional)", who: "you" },
+  { no: "06", ko: "내려받기", en: "Download", subKo: "MY SHORTS 에서 mp4 받기", subEn: "Get the mp4 from MY SHORTS", who: "you" },
 ];
 
 // 요금제 혜택 글은 DB(pricing_tiers.perks)에서 한국어로 온다. 아는 문장은 영어로도 보여 준다.
@@ -230,23 +209,39 @@ export default async function YouTubePage() {
         </p>
       </section>
 
-      <section className="sec" id="faq">
-        <Head word="FAQ" title={<T ko="자주 묻는 질문" en="Frequently asked questions" />} />
-        <div data-reveal>
-          {FAQS.map((f, i) => (
-            <details key={f.q.ko} className="faq__item">
-              <summary>
-                <span className="faq__num">0{i + 1}</span>
-                <span className="faq__qt">
-                  <T ko={f.q.ko} en={f.q.en} />
+      <section className="sec" id="flow">
+        <Head word="FLOW" title={<T ko="이 순서로 만들어집니다" en="How a Short gets made" />} />
+        <div className="flow" data-reveal>
+          <ol className="flow__row">
+            {FLOW.map((f, i) => (
+              <li key={f.no} className={"flow__node flow__node--" + f.who}>
+                <span className="flow__no">{f.no}</span>
+                <strong>
+                  <T ko={f.ko} en={f.en} />
+                </strong>
+                <span className="flow__sub">
+                  <T ko={f.subKo} en={f.subEn} />
                 </span>
-                <span className="faq__plus" aria-hidden="true" />
-              </summary>
-              <p>
-                <T ko={f.a.ko} en={f.a.en} />
-              </p>
-            </details>
-          ))}
+                <em>{f.who === "you" ? <T ko="내가 하는 일" en="You" /> : <T ko="자동" en="Automatic" />}</em>
+                {i < FLOW.length - 1 && <i className="flow__arrow" aria-hidden="true" />}
+              </li>
+            ))}
+          </ol>
+          <p className="flow__skip">
+            <span aria-hidden="true">01 ┄┄▶ 04</span>
+            <T
+              ko="신청할 때 '바로 영상까지'를 고르면 03(고치고 확정)을 건너뛰고 기획안의 추천대로 만듭니다."
+              en="Choose 'Straight to video' when you submit to skip step 03 and render with the plan's recommendations."
+            />
+          </p>
+          <div className="rowcard__acts" style={{ marginTop: 26 }}>
+            <Link href="/youtube/request" className="go">
+              <T ko="쇼츠 만들기 →" en="Make a Short →" />
+            </Link>
+            <Link href="/youtube/support#faq" className="go go--line">
+              <T ko="자주 묻는 질문 · 문의 게시판 →" en="FAQ & support board →" />
+            </Link>
+          </div>
         </div>
       </section>
     </main>

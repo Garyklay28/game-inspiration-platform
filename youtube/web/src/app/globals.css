@@ -331,6 +331,29 @@ a { color: inherit; text-decoration: none; }
 .plan__list li span { font-size: var(--t-body); color: var(--faint); }
 .ledger__table td .tag { font-size: var(--t-note); }
 
+/* 홈의 작업 흐름 도식 */
+.flow { text-transform: none; }
+.flow__row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 34px; }
+.flow__node { position: relative; list-style: none; display: grid; gap: 8px; align-content: start; padding: 18px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); min-height: 168px; }
+.flow__node--auto { border-color: rgba(255, 0, 51, .6); background: rgba(255, 0, 51, .07); }
+.flow__no { font-size: var(--t-note); color: var(--faint); letter-spacing: .08em; }
+.flow__node strong { font-size: var(--t-item); font-weight: 600; line-height: 1.3; color: var(--text); }
+.flow__sub { font-size: var(--t-note); line-height: 1.55; color: var(--dim); }
+.flow__node em { align-self: end; justify-self: start; margin-top: 6px; font-style: normal; font-size: 11px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--faint); }
+.flow__node--auto em { border-color: var(--accent); color: var(--accent); }
+.flow__arrow { position: absolute; top: 50%; right: -27px; width: 20px; height: 1.5px; background: var(--dim); }
+.flow__arrow::after { content: ""; position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border-top: 1.5px solid var(--dim); border-right: 1.5px solid var(--dim); transform: rotate(45deg); }
+.flow__skip { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; margin-top: 20px; font-size: var(--t-body); line-height: 1.6; color: var(--dim); }
+.flow__skip > span:first-child { color: var(--accent); font-family: var(--font-cutscene); letter-spacing: .04em; white-space: nowrap; }
+@media (max-width: 1100px) { .flow__row { grid-template-columns: repeat(3, 1fr); row-gap: 34px; } .flow__node:nth-child(3) .flow__arrow { display: none; } }
+@media (max-width: 640px) {
+  .flow__row { grid-template-columns: 1fr; row-gap: 30px; }
+  .flow__node { min-height: 0; }
+  .flow__node:nth-child(3) .flow__arrow { display: block; }
+  .flow__arrow { top: auto; bottom: -23px; right: 50%; width: 1.5px; height: 16px; }
+  .flow__arrow::after { right: -3.5px; top: auto; bottom: 0; transform: rotate(135deg); }
+}
+
 /* 신청 화면의 게임 검색 */
 .gamepick { position: relative; }
 .gamepick__kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
