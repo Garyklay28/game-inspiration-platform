@@ -195,7 +195,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
           <Tile big={pay.viewers} label={<T zh="看过会员页的人" ko="멤버십 페이지를 본 사람" />} />
           <Tile big={pay.orderers} label={<T zh="下过单的人" ko="주문한 사람" />} sub={<T zh={`占看过的 ${pct(pay.orderers, pay.viewers)}`} ko={`본 사람의 ${pct(pay.orderers, pay.viewers)}`} />} />
           <Tile big={pay.payers} label={<T zh="付了款的人（模拟）" ko="결제한 사람 (가상)" />} sub={<T zh={`占看过的 ${pct(pay.payers, pay.viewers)} · 占下单的 ${pct(pay.payers, pay.orderers)}`} ko={`본 사람의 ${pct(pay.payers, pay.viewers)} · 주문한 사람의 ${pct(pay.payers, pay.orderers)}`} />} />
-          <Tile big={`¥${pay.revenue}`} label={<T zh="模拟收入" ko="가상 매출" />} sub={<T zh={`成功 ${pay.paid} 单 · 取消 ${pay.cancelled} · 过期 ${pay.expired}`} ko={`성공 ${pay.paid}건 · 취소 ${pay.cancelled} · 만료 ${pay.expired}`} />} />
+          <Tile big={`¥${pay.revenue}`} label={<T zh="模拟收入" ko="가상 매출" />} sub={<T zh={`成功 ${pay.paid} 单（升级 ${pay.upgrades ?? 0}）· 取消 ${pay.cancelled} · 过期 ${pay.expired}`} ko={`성공 ${pay.paid}건 (업그레이드 ${pay.upgrades ?? 0}) · 취소 ${pay.cancelled} · 만료 ${pay.expired}`} />} />
           <Tile
             big={pay.by_plan.map((m) => m.paid).join(" / ")}
             label={<T zh={pay.by_plan.map((m) => m.zh).join(" / ")} ko={pay.by_plan.map((m) => m.ko).join(" / ")} />}

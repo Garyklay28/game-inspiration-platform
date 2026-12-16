@@ -40,7 +40,7 @@ export const TEXTS: Record<string, TextEntry> = {
   "bili.home.engine_title": { page: "bili.home", label: { zh: "ENGINE · 标题", ko: "ENGINE · 제목" }, zh: "一个总调度，三段流水线", ko: "총괄 하나, 세 단계" },
   "bili.home.engine_note": { page: "bili.home", label: { zh: "ENGINE · 说明", ko: "ENGINE · 설명" }, zh: "从数据到成片分三段，每段由不同的智能体完成。中间要你做的，是选游戏和批准策划案。", ko: "데이터에서 영상까지 세 단계로 나뉘고, 단계마다 다른 에이전트가 일합니다. 사용자는 중간에 게임을 고르고 기획안을 승인하면 됩니다." },
   "bili.home.film_title": { page: "bili.home", label: { zh: "FILM · 标题", ko: "FILM · 제목" }, zh: "样片：从策划案到成片", ko: "샘플: 기획안에서 영상까지" },
-  "bili.home.film_note": { page: "bili.home", label: { zh: "FILM · 说明", ko: "FILM · 설명" }, zh: "这条是开发时用一份 GTA6 策划案做的测试片（有剧透）。策划、找图、导演、挑录像都由智能体完成，人只点了一次「批准」。打开下面的「幕后」，能看到每一步的记录。", ko: "개발 중 GTA6 기획안 하나로 만든 시험 영상입니다(스포일러 있음). 기획·그림 찾기·연출·녹화 고르기를 모두 에이전트가 했고, 사람은 「승인」을 한 번 눌렀을 뿐입니다. 아래 「비하인드」를 켜면 단계마다 남긴 기록을 볼 수 있습니다." },
+  "bili.home.film_note": { page: "bili.home", label: { zh: "FILM · 说明", ko: "FILM · 설명" }, zh: "这条是开发时用一份 GTA6 策划案做的测试片（有剧透）。策划、找图、导演、挑录像都由智能体完成，人只点了一次「批准」。", ko: "개발 중 GTA6 기획안 하나로 만든 시험 영상입니다(스포일러 있음). 기획·그림 찾기·연출·녹화 고르기를 모두 에이전트가 했고, 사람은 「승인」을 한 번 눌렀을 뿐입니다." },
   "bili.home.today_title": { page: "bili.home", label: { zh: "TODAY · 标题", ko: "TODAY · 제목" }, zh: "今日趋势", ko: "오늘의 트렌드" },
   "bili.home.today_more": { page: "bili.home", label: { zh: "TODAY · 「查看全部趋势」", ko: "TODAY · 「전체 트렌드 보기」" }, zh: "查看全部趋势 →", ko: "전체 트렌드 보기 →" },
   "bili.home.faq1_q": { page: "bili.home", label: { zh: "FAQ 1 · 问题", ko: "FAQ 1 · 질문" }, zh: "数据从哪里来？", ko: "데이터는 어디서 오나요?" },

@@ -19,7 +19,7 @@ export type ManageStats = {
     min_median: number | null; min_avg: number | null; cost_median: number | null; cost_avg: number | null; cost_all: number;
   };
   pay: {
-    viewers: number; orderers: number; payers: number; orders: number; paid: number; cancelled: number; expired: number; revenue: number;
+    viewers: number; orderers: number; payers: number; orders: number; paid: number; upgrades?: number; cancelled: number; expired: number; revenue: number;
     by_plan: { id: string; zh: string; ko: string; price: number; credits: number; paid: number }[];
     alipay: number; wechat: number;
   };
@@ -41,7 +41,7 @@ export const CSV_KINDS = {
   jobs: ["job", "user", "test", "game", "idea", "status", "error", "decision", "created_at", "finished_at", "plan_ready_min", "total_min", "runs", "machine_min", "cost_usd", "credits", "rating", "would_use"],
   films: ["film", "job", "user", "test", "voice", "music", "status", "error", "created_at", "finished_at", "total_min", "machine_min", "cost_usd", "credits", "length_s", "cuts", "rating", "would_use"],
   credits: ["id", "at", "user", "test", "reason", "delta", "balance_after", "job"],
-  payments: ["ref", "user", "test", "plan", "amount_cny", "credits", "method", "status", "created_at", "paid_at"],
+  payments: ["ref", "user", "test", "plan", "kind", "from_plan", "amount_cny", "credits", "method", "status", "created_at", "paid_at"],
   feedback: ["at", "user", "test", "kind", "job", "film", "rating", "would_use", "comment"],
   views: ["day", "user", "test", "kind"],
 } as const;

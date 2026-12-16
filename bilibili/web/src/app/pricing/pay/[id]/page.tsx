@@ -20,6 +20,8 @@ type Payment = {
   provider_ref: string;
   created_at: string;
   paid_at: string | null;
+  kind: "new" | "upgrade";
+  from_plan: string | null;
   membership_plans: { name_zh: string; name_ko: string; days: number } | null;
 };
 
@@ -34,14 +36,15 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/login");
 
-  const [{ data }, { data: profile }, { data: member }] = await Promise.all([
+  const [{ data }, { data: profile }, { data: member }, { data: plans }] = await Promise.all([
     supabase
       .from("payments")
-      .select("id, status, amount_cny, credits, method, provider_ref, created_at, paid_at, membership_plans(name_zh, name_ko, days)")
+      .select("id, status, amount_cny, credits, method, provider_ref, created_at, paid_at, kind, from_plan, membership_plans(name_zh, name_ko, days)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("profiles").select("credits").eq("id", claims.claims.sub).maybeSingle(),
     supabase.from("memberships").select("expires_at, payment_id").maybeSingle(),
+    supabase.from("membership_plans").select("id, name_zh, name_ko"),
   ]);
   if (!data) notFound(); // 남의 주문은 RLS 가 보여 주지 않는다
   const pay = data as unknown as Payment;
@@ -49,7 +52,11 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
   // 30분 안에 결제하지 않은 주문은 닫힌 것으로 본다 (DB 의 pay_virtual 도 같은 기준)
   const expired = pay.status === "expired" || (pay.status === "pending" && Date.now() - new Date(pay.created_at).getTime() > 30 * 60 * 1000);
   const amount = Number(pay.amount_cny).toFixed(2);
-  const product = { zh: `CUTSCENE B站版 ${plan?.name_zh ?? ""}会员 · ${plan?.days ?? 30} 天`, ko: `CUTSCENE B站 버전 ${plan?.name_ko ?? ""} 멤버십 · ${plan?.days ?? 30}일` };
+  const from = pay.kind === "upgrade" ? plans?.find((p) => p.id === pay.from_plan) : undefined;
+  // 升级 은 차액만 내고 끝나는 날은 그대로다 (016_membership_upgrade.sql)
+  const product = from
+    ? { zh: `CUTSCENE B站版 会员升级：${from.name_zh} → ${plan?.name_zh ?? ""}（补差价，到期日不变）`, ko: `CUTSCENE B站 버전 멤버십 올리기: ${from.name_ko} → ${plan?.name_ko ?? ""} (차액, 끝나는 날은 그대로)` }
+    : { zh: `CUTSCENE B站版 ${plan?.name_zh ?? ""}会员 · ${plan?.days ?? 30} 天`, ko: `CUTSCENE B站 버전 ${plan?.name_ko ?? ""} 멤버십 · ${plan?.days ?? 30}일` };
 
   return (
     <main className="page page--narrow">

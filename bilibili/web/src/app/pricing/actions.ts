@@ -7,7 +7,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 // 가상(模拟) 결제. 돈은 움직이지 않는다 — DB 의 pay_virtual 이 크레딧을 넣고 멤버십을 시작할 뿐이다 (009_membership.sql)
 export type PayResult = { ok: true } | { ok: false; error: string };
 
-const KNOWN = ["not_signed_in", "not_found", "already_member", "too_many_orders", "bad_method", "not_pending", "order_expired"];
+const KNOWN = ["not_signed_in", "not_found", "already_member", "too_many_orders", "bad_method", "not_pending", "order_expired", "not_member", "not_upgrade", "plan_changed"];
 const why = (msg: string | undefined) => KNOWN.find((k) => (msg ?? "").includes(k)) ?? "failed";
 
 /** 가격 카드의 「开通」: 주문(pending)을 만들고 수납대로 */
@@ -17,6 +17,17 @@ export async function startCheckout(form: FormData) {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/login");
   const { data, error } = await supabase.rpc("start_checkout", { p_plan: String(form.get("plan") ?? "") });
+  if (error || !data) redirect("/pricing?error=" + why(error?.message));
+  redirect(`/pricing/pay/${data}`);
+}
+
+/** 멤버십 기간 안의 「升级」: 지금 등급과의 차액 주문(pending)을 만들고 수납대로 (016_membership_upgrade.sql) */
+export async function startUpgrade(form: FormData) {
+  const supabase = await serverSupabase();
+  if (!supabase) redirect("/login");
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims) redirect("/login");
+  const { data, error } = await supabase.rpc("start_upgrade", { p_plan: String(form.get("plan") ?? "") });
   if (error || !data) redirect("/pricing?error=" + why(error?.message));
   redirect(`/pricing/pay/${data}`);
 }
