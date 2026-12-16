@@ -140,6 +140,9 @@ export function Nav() {
         <Link href="/youtube/support" className="nav__cta" title="문의 게시판">
           SUPPORT
         </Link>
+        <Link href="/youtube/survey" className="nav__cta" title="사용자 설문">
+          SURVEY
+        </Link>
         <Link href="/youtube#credits" className="nav__cta">
           + CREDITS
         </Link>
