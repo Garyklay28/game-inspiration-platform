@@ -219,7 +219,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
             {uploading ? (
               <T ko="업로드 중입니다… 영상 크기에 따라 시간이 걸릴 수 있어요." en="Uploading… large files can take a while." />
             ) : (
-              <T ko="직접 녹화한 게임 화면을 올려주세요." en="Upload gameplay you recorded yourself." />
+              <T ko="직접 녹화한 게임 화면을 올려주세요. 큰 파일은 자동으로 나눠 올라가고, 120MB가 넘으면 길이는 그대로 두고 용량을 줄여 보관합니다." en="Upload gameplay you recorded yourself. Large files are split automatically, and files over 120 MB are stored at reduced size with the same length." />
             )}
           </p>
         </div>

@@ -23,6 +23,29 @@ const fmt = (t: number) => {
   const s = t - m * 60;
   return `${String(m).padStart(2, "0")}:${s.toFixed(2).padStart(5, "0")}`;
 };
+// 단축키 도움말 (키, 한국어, 영어)
+const KEYS: [string, string, string][] = [
+  ["Space", "재생 · 정지", "Play / stop"],
+  ["J  K  L", "뒤로 재생 · 정지 · 앞으로 재생 (거듭 누르면 빨라짐)", "Shuttle back / stop / forward (press again to speed up)"],
+  ["←  →", "한 프레임 앞뒤로", "Step one frame"],
+  ["Shift + ←  →", "다섯 프레임 앞뒤로", "Step five frames"],
+  ["↑  ↓", "이전 · 다음 컷 지점으로", "Previous / next edit point"],
+  ["Home  End", "처음 · 끝으로", "Go to start / end"],
+  ["Ctrl/Cmd + K", "재생 위치에서 자르기", "Add edit (split at playhead)"],
+  ["C  ·  V", "자르기 도구 · 선택 도구", "Razor tool / Selection tool"],
+  ["Q", "앞쪽을 재생 위치까지 잘라 당기기", "Ripple trim previous edit to playhead"],
+  ["W", "뒤쪽을 재생 위치까지 잘라 당기기", "Ripple trim next edit to playhead"],
+  ["I  ·  O", "클립 시작 · 끝을 재생 위치로", "Set clip in / out at playhead"],
+  ["Delete", "선택한 클립 지우고 당기기", "Ripple delete selected clip"],
+  ["D", "재생 위치의 클립 선택", "Select clip at playhead"],
+  ["Ctrl/Cmd + C  ·  V", "클립 복사 · 붙여넣기", "Copy / paste clip"],
+  ["Ctrl/Cmd + Z", "되돌리기", "Undo"],
+  ["Shift + Ctrl/Cmd + Z", "다시 하기", "Redo"],
+  ["+  ·  −", "타임라인 확대 · 축소", "Zoom in / out"],
+  ["\\", "타임라인 전체 보기", "Zoom to sequence"],
+  ["Ctrl + M", "내보내기", "Export"],
+  ["?", "이 도움말", "This help"],
+];
 let nextId = 0;
 const withId = (s: EditSegment): Seg => ({ ...s, id: `s${nextId++}` });
 
@@ -50,6 +73,17 @@ export default function Editor(props: {
   // 타임라인에서 클립 양 끝을 끌어 원본 범위 안에서 늘리거나 줄이는 중인지(프리미어의 트림).
   const drag = useRef<{ i: number; edge: "in" | "out"; x: number; seg: EditSegment } | null>(null);
   const [trimming, setTrimming] = useState<{ i: number; edge: "in" | "out" } | null>(null);
+  // 12/17: 프리미어 프로와 같은 단축키. 도구(V 선택 / C 자르기), 되돌리기 기록, J·K·L 셔틀.
+  const [tool, setTool] = useState<"select" | "razor">("select");
+  const [showKeys, setShowKeys] = useState(false);
+  const shuttle = useRef(1); // L 을 거듭 누르면 2배, 4배, 8배
+  const reverse = useRef<{ timer: ReturnType<typeof setInterval>; rate: number } | null>(null);
+  const past = useRef<{ tl: Seg[]; choice: PlanChoice }[]>([]);
+  const future = useRef<{ tl: Seg[]; choice: PlanChoice }[]>([]);
+  const lastPush = useRef(0);
+  const clipboard = useRef<EditSegment | null>(null);
+  const tRef = useRef(0);
+  const trackRef = useRef<HTMLDivElement>(null);
   const [dirty, setDirty] = useState(false);
   const [exportState, setExportState] = useState<"idle" | "sending" | "queued" | "error">(
     props.exporting ? "queued" : "idle",
@@ -80,7 +114,7 @@ export default function Editor(props: {
   const applySeg = useCallback((s: EditSegment) => {
     const v = videoRef.current;
     if (!v) return;
-    v.playbackRate = s.speed;
+    v.playbackRate = Math.min(16, s.speed * shuttle.current);
     // 브라우저 video 는 원래 크기(0dB)보다 키울 수 없어, 미리보기는 0dB 까지만 반영한다.
     v.volume = s.gain_db <= -60 ? 0 : Math.min(1, Math.pow(10, s.gain_db / 20));
   }, []);
@@ -155,20 +189,16 @@ export default function Editor(props: {
     }
   }, [applySeg]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (e.code === "Space" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
-        e.preventDefault();
-        togglePlay();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay]);
-
   // ── 편집 동작 ──
   const change = (next: Seg[], keepTime = true) => {
+    // 되돌리기 기록. 슬라이더처럼 연달아 들어오는 수정은 한 번으로 묶는다.
+    const now = Date.now();
+    if (now - lastPush.current > 500) {
+      past.current.push({ tl: tlRef.current, choice });
+      if (past.current.length > 100) past.current.shift();
+      future.current = [];
+    }
+    lastPush.current = now;
     setTl(next);
     setDirty(true);
     tlRef.current = next;
@@ -250,13 +280,53 @@ export default function Editor(props: {
   };
   const barFormat = choice.format !== "crop";
 
-  const split = () => {
-    const s = tl[sel];
-    const at = round2(srcNow());
-    if (sel !== cur || at < s.in + MIN_LEN || at > s.out - MIN_LEN) return;
+  const splitAt = (i: number, srcTime: number) => {
+    const s = tl[i];
+    const at = round2(srcTime);
+    if (!s || at < s.in + MIN_LEN || at > s.out - MIN_LEN) return;
     const next = tl.slice();
-    next.splice(sel, 1, { ...s, out: at }, withId({ ...s, in: at }));
+    next.splice(i, 1, { ...s, out: at }, withId({ ...s, in: at }));
     change(next);
+  };
+  const split = () => {
+    if (sel === cur) splitAt(sel, srcNow());
+  };
+  const restore = (snap: { tl: Seg[]; choice: PlanChoice }) => {
+    setTl(snap.tl);
+    tlRef.current = snap.tl;
+    setChoice(snap.choice);
+    setDirty(true);
+    setSel((v) => Math.min(v, snap.tl.length - 1));
+    const i = Math.min(curRef.current, snap.tl.length - 1);
+    setCur(i);
+    curRef.current = i;
+    lastPush.current = 0;
+  };
+  const undo = () => {
+    const snap = past.current.pop();
+    if (!snap) return;
+    future.current.push({ tl: tlRef.current, choice });
+    restore(snap);
+  };
+  const redo = () => {
+    const snap = future.current.pop();
+    if (!snap) return;
+    past.current.push({ tl: tlRef.current, choice });
+    restore(snap);
+  };
+  const stopReverse = () => {
+    if (reverse.current) clearInterval(reverse.current.timer);
+    reverse.current = null;
+  };
+  const pause = () => {
+    stopReverse();
+    shuttle.current = 1;
+    videoRef.current?.pause();
+    setPlaying(false);
+  };
+  const fitZoom = () => {
+    const w = trackRef.current?.clientWidth ?? 1000;
+    setPps(Math.max(16, Math.min(160, Math.floor((w - 40) / Math.max(total, 1)))));
   };
   const remove = () => {
     if (tl.length <= 1) return;
@@ -318,6 +388,172 @@ export default function Editor(props: {
       setExportMsg("failed");
     }
   };
+
+  // ── 단축키 (프리미어 프로 기본 단축키를 따른다) ──
+  const onKey = (e: KeyboardEvent) => {
+    const el = e.target as HTMLElement | null;
+    const tag = el?.tagName;
+    const typing = tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && (el as HTMLInputElement).type !== "range");
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (mod && key === "z") {
+      if (typing) return;
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+      return;
+    }
+    if (typing) return;
+    const frame = 1 / 30;
+    const now = tRef.current;
+    const done = () => e.preventDefault();
+    if (mod) {
+      if (key === "k") {
+        done();
+        splitAt(cur, srcNow()); // 편집 추가: 재생 위치에서 자르기
+      } else if (key === "m") {
+        done();
+        if (exportState !== "sending" && exportState !== "queued") void exportEdit();
+      } else if (key === "c") {
+        clipboard.current = { ...tl[sel] };
+      } else if (key === "v" && clipboard.current) {
+        done();
+        const next = tl.slice();
+        next.splice(sel + 1, 0, withId({ ...clipboard.current }));
+        change(next);
+        setSel(sel + 1);
+      } else if (key === "y") {
+        done();
+        redo();
+      }
+      return;
+    }
+    switch (key) {
+      case " ":
+        done();
+        stopReverse();
+        shuttle.current = 1;
+        togglePlay();
+        break;
+      case "k":
+        pause();
+        break;
+      case "l": {
+        stopReverse();
+        const v = videoRef.current;
+        shuttle.current = v && !v.paused ? Math.min(8, shuttle.current * 2) : 1;
+        applySeg(tl[cur]);
+        if (v?.paused) togglePlay();
+        break;
+      }
+      case "j": {
+        const rate = reverse.current ? Math.min(8, reverse.current.rate * 2) : 1;
+        pause();
+        reverse.current = {
+          rate,
+          timer: setInterval(() => {
+            const next = tRef.current - 0.1 * rate;
+            if (next <= 0) {
+              seek(0);
+              stopReverse();
+            } else seek(next);
+          }, 100),
+        };
+        break;
+      }
+      case "ArrowLeft":
+      case "ArrowRight":
+        done();
+        pause();
+        seek(now + (key === "ArrowRight" ? 1 : -1) * frame * (e.shiftKey ? 5 : 1));
+        break;
+      case "ArrowUp": {
+        done();
+        pause();
+        const prev = starts.filter((x) => x < now - 0.02).pop();
+        seek(prev ?? 0);
+        break;
+      }
+      case "ArrowDown": {
+        done();
+        pause();
+        const next = starts.find((x) => x > now + 0.02);
+        seek(next ?? total);
+        break;
+      }
+      case "Home":
+        done();
+        pause();
+        seek(0);
+        break;
+      case "End":
+        done();
+        pause();
+        seek(total);
+        break;
+      case "q": // 앞쪽을 재생 위치까지 잘라 내고 당기기
+        patch(cur, { in: round2(srcNow()) });
+        setSel(cur);
+        setTimeout(() => seek(startsRef.current[curRef.current] ?? 0), 0);
+        break;
+      case "w": // 뒤쪽을 재생 위치까지 잘라 내고 당기기
+        patch(cur, { out: round2(srcNow()) });
+        setSel(cur);
+        break;
+      case "i":
+        patch(cur, { in: round2(srcNow()) });
+        setSel(cur);
+        break;
+      case "o":
+        patch(cur, { out: round2(srcNow()) });
+        setSel(cur);
+        break;
+      case "Delete":
+      case "Backspace":
+        done();
+        remove();
+        break;
+      case "c":
+        setTool("razor");
+        break;
+      case "v":
+        setTool("select");
+        break;
+      case "d":
+        setSel(cur);
+        break;
+      case "=":
+      case "+":
+        setPps((v) => Math.min(160, Math.round(v * 1.25)));
+        break;
+      case "-":
+        setPps((v) => Math.max(16, Math.round(v / 1.25)));
+        break;
+      case "\\":
+        fitZoom();
+        break;
+      case "?":
+        setShowKeys((v) => !v);
+        break;
+      case "Escape":
+        setShowKeys(false);
+        setTool("select");
+        break;
+    }
+  };
+  const onKeyRef = useRef(onKey);
+  useLayoutEffect(() => {
+    onKeyRef.current = onKey;
+    tRef.current = t;
+  });
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onKeyRef.current(e);
+    window.addEventListener("keydown", h);
+    return () => {
+      window.removeEventListener("keydown", h);
+      if (reverse.current) clearInterval(reverse.current.timer);
+    };
+  }, []);
 
   const curSeg = tl[cur] ?? tl[0];
   const width = Math.max(total * pps + 200, 600);
@@ -695,6 +931,23 @@ export default function Editor(props: {
       <footer className="h-56 shrink-0 border-t border-line bg-panel flex flex-col">
         <div className="flex items-center gap-3 px-3 py-1 border-b border-line text-[.65rem] text-dim">
           <span className="text-accent tabular-nums">{fmt(t)}</span>
+          <span className="flex gap-1">
+            <button onClick={() => setTool("select")} title="선택 도구 (V)" className={`px-1.5 border ${tool === "select" ? "border-accent text-accent" : "border-line"}`}>
+              V <T ko="선택" en="Select" />
+            </button>
+            <button onClick={() => setTool("razor")} title="자르기 도구 (C): 클립을 누른 자리에서 자릅니다" className={`px-1.5 border ${tool === "razor" ? "border-accent text-accent" : "border-line"}`}>
+              C <T ko="자르기" en="Razor" />
+            </button>
+            <button onClick={undo} title="되돌리기 (Ctrl/Cmd+Z)" className="px-1.5 border border-line hover:text-accent">
+              ↶
+            </button>
+            <button onClick={redo} title="다시 하기 (Shift+Ctrl/Cmd+Z)" className="px-1.5 border border-line hover:text-accent">
+              ↷
+            </button>
+            <button onClick={() => setShowKeys(true)} title="단축키 보기 (?)" className="px-1.5 border border-line hover:text-accent">
+              <T ko="단축키 ?" en="Keys ?" />
+            </button>
+          </span>
           <span>
             <T ko="확대" en="Zoom" />
           </span>
@@ -715,7 +968,7 @@ export default function Editor(props: {
             <div className="h-14 flex items-center px-2">V1</div>
             <div className="h-9 flex items-center px-2">A1</div>
           </div>
-          <div className="flex-1 overflow-x-auto overflow-y-hidden">
+          <div ref={trackRef} className="flex-1 overflow-x-auto overflow-y-hidden" style={{ cursor: tool === "razor" ? "crosshair" : undefined }}>
             <div
               className="relative h-full"
               style={{ width }}
@@ -742,9 +995,14 @@ export default function Editor(props: {
                 const ring = i === sel ? "outline outline-2 outline-white" : "";
                 const pick = (e: React.MouseEvent) => {
                   e.stopPropagation();
-                  setSel(i);
                   const rect = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
-                  seek((e.clientX - rect.left) / pps);
+                  const at = (e.clientX - rect.left) / pps;
+                  if (tool === "razor") {
+                    splitAt(i, s.in + (at - starts[i]) * s.speed); // 자르기 도구: 누른 자리에서 자른다
+                    return;
+                  }
+                  setSel(i);
+                  seek(at);
                 };
                 return (
                   <div key={s.id}>
@@ -813,6 +1071,37 @@ export default function Editor(props: {
           </div>
         </div>
       </footer>
+
+      {showKeys && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70" onClick={() => setShowKeys(false)}>
+          <div className="w-[min(760px,92vw)] max-h-[82vh] overflow-y-auto border border-line bg-panel p-5 select-text" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <p className="font-semibold">
+                <T ko="단축키 (프리미어 프로 기본값과 같습니다)" en="Shortcuts (same as Premiere Pro defaults)" />
+              </p>
+              <button onClick={() => setShowKeys(false)} className={btn}>
+                Esc
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 text-xs">
+              {KEYS.map(([k, ko, en]) => (
+                <p key={k} className="flex justify-between gap-4 border-b border-line py-1.5">
+                  <span className="text-dim">
+                    <T ko={ko} en={en} />
+                  </span>
+                  <kbd className="text-accent whitespace-nowrap">{k}</kbd>
+                </p>
+              ))}
+            </div>
+            <p className="mt-3 text-[.65rem] text-dim">
+              <T
+                ko="프리미어와 다른 점: 트랙이 하나라 빈 칸이 생기지 않습니다(삭제하면 뒤 클립이 당겨집니다). I·O 는 재생 위치의 클립 시작·끝을 그 자리로 맞춥니다. Mac 에서 Cmd+M 은 창 최소화로 먼저 잡힐 수 있어 Ctrl+M 을 쓰세요."
+                en="Differences from Premiere: there is one track, so no gaps are left (deleting pulls later clips in). I and O set the start and end of the clip under the playhead. On a Mac, Cmd+M may minimise the window, so use Ctrl+M."
+              />
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

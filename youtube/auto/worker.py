@@ -657,6 +657,13 @@ class Supabase:
         except WorkerError:
             return False
 
+    def delete(self, path: str) -> None:
+        self._req("DELETE", f"/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}")
+
+    def upload_bytes(self, path: str, data: bytes, content_type: str) -> None:
+        self._req("POST", f"/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}",
+                  data, {"Content-Type": content_type, "x-upsert": "true"})
+
     def upload(self, path: str, src: Path, content_type: str) -> None:
         self._req("POST", f"/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}",
                   src.read_bytes(), {"Content-Type": content_type, "x-upsert": "true"})
@@ -690,6 +697,51 @@ def download_recording(sb: Supabase, path: str, dest: Path) -> None:
     part.unlink(missing_ok=True)
 
 
+COMPACT_OVER_MB = float(os.environ.get("COMPACT_OVER_MB", "120"))  # 이보다 큰 녹화본은 줄여서 보관한다
+COMPACT_TARGET_MB = 100
+PART_BYTES = 40 * 1024 * 1024
+
+
+def compact_recording(sb: Supabase, rid: int, path: str, src: Path, info: dict, work: Path) -> tuple[str, Path, dict]:
+    """큰 녹화본을 줄여서 보관한다(저장소 전체가 1GB 라서). 조각으로 올라온 원본을 이어 붙인 뒤,
+    길이는 그대로 두고 화질만 낮춘 사본을 다시 조각으로 올리고, DB 의 경로를 사본으로 바꾼 다음 원본 조각을 지운다.
+    사본을 올리는 데 실패하면 아무것도 지우지 않고 원본을 그대로 쓴다. 돌려주는 값: (경로, 파일, 영상 정보)."""
+    base, _, count = path.partition("#")
+    if not (count.isdigit() and base.endswith(".parts")) or ".master." in base:
+        return path, src, info
+    if src.stat().st_size <= COMPACT_OVER_MB * 1024 * 1024:
+        return path, src, info
+    try:
+        total_k = int(COMPACT_TARGET_MB * 8192 / max(info["duration"], 1))
+        video_k = max(600, min(8000, total_k - 128))
+        height = 1080 if video_k >= 3000 else 720  # 비트레이트가 낮으면 해상도를 낮추는 편이 덜 뭉개진다
+        master = work / "master.mp4"
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", f"scale=-2:'min({height},ih)'",
+             "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{video_k}k", "-maxrate", f"{int(video_k * 1.3)}k",
+             "-bufsize", f"{video_k * 2}k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+             "-movflags", "+faststart", str(master)])
+        new_info = probe(master)
+        if abs(new_info["duration"] - info["duration"]) > 0.5 or master.stat().st_size >= src.stat().st_size:
+            return path, src, info
+        data = master.read_bytes()
+        n = (len(data) + PART_BYTES - 1) // PART_BYTES
+        new_base = base[: -len(".parts")] + ".master.mp4.parts"
+        for i in range(n):
+            sb.upload_bytes(f"{new_base}/{i:03d}", data[i * PART_BYTES:(i + 1) * PART_BYTES], "application/octet-stream")
+        new_path = f"{new_base}#{n}"
+        sb.patch(rid, {"recording_path": new_path})
+    except Exception as e:  # 줄이기에 실패해도 제작은 원본으로 계속한다
+        print(f"[{rid}] 녹화본 줄이기 실패, 원본을 그대로 씁니다: {str(e)[:160]}")
+        return path, src, info
+    for i in range(int(count)):  # 사본이 올라가고 경로까지 바뀐 뒤에만 원본 조각을 지운다
+        try:
+            sb.delete(f"{base}/{i:03d}")
+        except WorkerError as e:
+            print(f"[{rid}] 원본 조각 {i} 삭제 실패: {str(e)[:120]}")
+    print(f"[{rid}] 녹화본 {src.stat().st_size / 1048576:.0f}MB → {len(data) / 1048576:.0f}MB 로 줄여 보관")
+    return new_path, master, new_info
+
+
 def ensure_preview(sb: Supabase, path: str, src: Path, info: dict, work: Path) -> None:
     """조각으로 올라온 큰 녹화본은 브라우저가 바로 재생할 수 없어, 편집 화면용 가벼운 사본을 만들어 둔다.
     길이·프레임 순서는 원본과 같아 편집 화면의 시각(초)이 그대로 맞는다. 렌더는 항상 원본으로 한다."""
@@ -721,6 +773,7 @@ def fetch_sources(sb: Supabase, row: dict, work: Path) -> dict:
         src = work / ("source" + recording_suffix(row["recording_path"]))
         download_recording(sb, row["recording_path"], src)
         info = probe(src)
+        row["recording_path"], src, info = compact_recording(sb, row["id"], row["recording_path"], src, info, work)
         ensure_preview(sb, row["recording_path"], src, info, work)
         return {"kind": "video", "src": src, "info": info}
     paths = [p for p in (row.get("image_paths") or []) if isinstance(p, str)][:12]
