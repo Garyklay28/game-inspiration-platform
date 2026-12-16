@@ -37,7 +37,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <p className="page-head__meta">
           <T
             zh="AI 智能体先看 B站数据、查游戏资料，写出策划案；你点「批准」后才会写分镜。"
-            ko="AI 에이전트가 B站 데이터와 게임 자료를 먼저 보고 기획안을 씁니다. 「승인」을 눌러야 콘티를 만듭니다."
+            ko="AI 에이전트가 빌리빌리 데이터와 게임 자료를 먼저 살펴본 뒤 기획안을 씁니다. 「승인」을 눌러야 콘티를 만듭니다."
           />
         </p>
       </header>

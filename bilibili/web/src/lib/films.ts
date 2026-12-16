@@ -64,16 +64,16 @@ export const MUSIC: { id: string; title: string; name: Text; note: Text }[] = [
   { id: "sneaky", title: "Sneaky Snitch", name: { zh: "搞笑轻松", ko: "유쾌한 장난" }, note: { zh: "整活、轻松攻略", ko: "장난, 가벼운 공략" } },
   { id: "pixelland", title: "Pixelland", name: { zh: "像素复古", ko: "픽셀 레트로" }, note: { zh: "8-bit · 独立游戏、怀旧", ko: "8비트 · 인디 게임, 추억" } },
   { id: "wallpaper", title: "Wallpaper", name: { zh: "放松日常", ko: "편안한 일상" }, note: { zh: "休闲、种田、日常", ko: "힐링, 생활, 일상" } },
-  { id: "darkest", title: "Darkest Child", name: { zh: "恐怖紧张", ko: "공포 긴장" }, note: { zh: "恐怖、生存", ko: "공포, 생존" } },
+  { id: "darkest", title: "Darkest Child", name: { zh: "恐怖紧张", ko: "공포·긴장" }, note: { zh: "恐怖、生存", ko: "공포, 생존" } },
 ];
 export const musicName = (id: string | undefined): Text => MUSIC.find((m) => m.id === id)?.name ?? MUSIC[0].name;
 
 /** 화면 스타일 (2026-12-16 사용자). 카드의 내용과 자리는 같고 겉모습만 다르다. 미리 보기는 public/styles/<id>.jpg (首页 样片 같은 장면).
  * 같은 목록이 015_film_style.sql 의 films_style_check 와 작업자의 film_page.STYLES 에 있다. 첫 번째가 기본값 */
 export const STYLES: { id: string; name: Text; note: Text }[] = [
-  { id: "neon", name: { zh: "B站霓虹", ko: "B站 네온" }, note: { zh: "默认 · 深色发光卡片", ko: "기본 · 어두운 빛나는 카드" } },
+  { id: "neon", name: { zh: "B站霓虹", ko: "빌리빌리 네온" }, note: { zh: "默认 · 深色发光卡片", ko: "기본 · 어두운 배경에 빛나는 카드" } },
   { id: "clean", name: { zh: "干净资讯", ko: "깔끔한 정보" }, note: { zh: "浅色卡片 · 攻略、资讯", ko: "밝은 카드 · 공략, 소식" } },
-  { id: "variety", name: { zh: "综艺花字", ko: "예능 자막" }, note: { zh: "描边大字 · 整活、搞笑", ko: "테두리 큰 글씨 · 장난, 웃긴 영상" } },
+  { id: "variety", name: { zh: "综艺花字", ko: "예능 자막" }, note: { zh: "描边大字 · 整活、搞笑", ko: "테두리 두른 큰 글씨 · 장난, 웃긴 영상" } },
 ];
 export const styleName = (id: string | undefined): Text => STYLES.find((s) => s.id === id)?.name ?? STYLES[0].name;
 /** 버전 이름: 목소리 · 음악 · 스타일 */
@@ -83,11 +83,11 @@ export const versionName = (f: Pick<Film, "voice" | "music" | "style">): Text =>
 };
 
 export const STAGES: { id: Stage; name: Text }[] = [
-  { id: "find", name: { zh: "按分镜找画面，记下出处", ko: "콘티에 맞는 그림 찾기 (출처 기록)" } },
+  { id: "find", name: { zh: "按分镜找画面，记下出处", ko: "콘티에 맞는 이미지 찾기 (출처 기록)" } },
   { id: "voice", name: { zh: "念台词", ko: "대사 읽기" } },
   { id: "direct", name: { zh: "安排信息卡和字幕，挑录像片段", ko: "정보 카드·자막 배치, 녹화 장면 고르기" } },
   { id: "render", name: { zh: "导出视频", ko: "영상으로 내보내기" } },
-  { id: "upload", name: { zh: "上传成片", ko: "완성본 올리기" } },
+  { id: "upload", name: { zh: "上传成片", ko: "완성본 업로드" } },
 ];
 
 /** 실패한 영상에 보일 설명 (환불은 DB 가 이미 했다) */

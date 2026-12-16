@@ -38,9 +38,9 @@ function Tile({ big, label, sub }: { big: ReactNode; label: ReactNode; sub?: Rea
 }
 
 const USE = {
-  as_is: { zh: "直接用", ko: "그대로 쓴다" },
-  edited: { zh: "改了再用", ko: "고쳐서 쓴다" },
-  no: { zh: "不会用", ko: "안 쓴다" },
+  as_is: { zh: "直接用", ko: "그대로 사용" },
+  edited: { zh: "改了再用", ko: "수정해서 사용" },
+  no: { zh: "不会用", ko: "사용 안 함" },
 } as const;
 
 /** 의견 한 묶음 (기획안 또는 영상): 평균 점수와 「쓸 건가」 나눔 */
@@ -89,7 +89,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
           ) : (
             <T
               zh={`下面的数字不含 ${s.test_users} 个测试或内部账号（邮箱以 .test 结尾，或者标记成内部的我们自己的账号）。时间都是北京时间。`}
-              ko={`아래 숫자에는 테스트·내부 계정 ${s.test_users}개(이메일이 .test 로 끝나거나, 내부로 표시한 우리 계정)가 빠져 있습니다. 시간은 모두 베이징 시간입니다.`}
+              ko={`아래 숫자에는 테스트·내부 계정 ${s.test_users}개(이메일이 .test로 끝나거나, 내부로 표시한 우리 계정)가 빠져 있습니다. 시간은 모두 베이징 시간입니다.`}
             />
           )}
         </p>
@@ -140,7 +140,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
         <p className="note">
           <T
             zh={`成本 = 网站记录下来的 Claude 实际费用；配音、剪辑在自己的电脑上做，不另算。汇率按 1 美元 ≈ ${USD_CNY} 元（2026-12-14 中间价约 6.69）。目标毛利率 ${TARGET * 100}%，低于的会标红。一条完整视频 = 策划案 ${s.pricing.plan} + 分镜 ${s.pricing.storyboard} + 成片 ${s.pricing.film} = ${per} 积分。`}
-            ko={`원가 = 사이트에 기록된 실제 Claude 비용입니다. 목소리·편집은 우리 컴퓨터에서 해서 따로 들지 않습니다. 환율은 1달러 ≈ ${USD_CNY}위안(2026-12-14 중간 환율 약 6.69)입니다. 목표 이익률은 ${TARGET * 100}%이고, 밑돌면 빨갛게 표시합니다. 영상 1건 = 기획안 ${s.pricing.plan} + 콘티 ${s.pricing.storyboard} + 영상 ${s.pricing.film} = ${per} 크레딧.`}
+            ko={`원가 = 사이트에 기록된 실제 Claude 비용입니다. 목소리·편집은 우리 컴퓨터에서 처리해 따로 비용이 들지 않습니다. 환율은 1달러 ≈ ${USD_CNY}위안(2026-12-14 중간 환율 약 6.69)입니다. 목표 이익률은 ${TARGET * 100}%이고, 밑돌면 빨갛게 표시합니다. 영상 1건 = 기획안 ${s.pricing.plan} + 콘티 ${s.pricing.storyboard} + 영상 ${s.pricing.film} = ${per} 크레딧.`}
           />
         </p>
         <div className="mdata__tiles">
@@ -232,12 +232,12 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
 
       <section className="mdata__sec">
         <h2 className="title">
-          <T zh="下载 CSV" ko="CSV 내려받기" />
+          <T zh="下载 CSV" ko="CSV 다운로드" />
         </h2>
         <p className="note">
           <T
             zh="CSV 里有所有账号，test 列是 1 的是测试或内部账号。用户只写编号（U001、U002……，按注册先后），不含邮箱。时间是北京时间，用 Excel 打开中文不会乱码。"
-            ko="CSV 에는 모든 계정이 들어 있고, test 칸이 1 이면 테스트·내부 계정입니다. 사람은 번호(U001 …, 가입 순서)로만 적고 이메일은 넣지 않습니다. 시간은 베이징 시간이며, 엑셀로 열어도 글자가 깨지지 않습니다."
+            ko="CSV에는 모든 계정이 들어 있고, test 칸이 1이면 테스트·내부 계정입니다. 사람은 번호(U001 …, 가입 순서)로만 적고 이메일은 넣지 않습니다. 시간은 베이징 시간이며, 엑셀로 열어도 글자가 깨지지 않습니다."
           />
         </p>
         <ul className="mcsv">
@@ -248,7 +248,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
                 <small><T {...CSV_NAMES[k].note} /></small>
               </div>
               <a className="mbtn" href={`/api/manage/export?kind=${k}`} download>
-                <T zh="下载" ko="받기" /> {k}.csv
+                <T zh="下载" ko="다운로드" /> {k}.csv
               </a>
             </li>
           ))}
@@ -272,7 +272,7 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
         <p className="page-head__meta">
           <T
             zh="用户测试和变现验证要看的数据：完成率、耗时、成本、模拟支付和用户评价，也可以下载 CSV。"
-            ko="사용자 테스트와 수익화 검증에 쓰는 숫자입니다: 완료율, 걸린 시간, 원가, 가상 결제, 사용자 평가. CSV 로도 받을 수 있습니다."
+            ko="사용자 테스트와 수익화 검증에 쓰는 숫자입니다: 완료율, 걸린 시간, 원가, 가상 결제, 사용자 평가. CSV로도 받을 수 있습니다."
           />
         </p>
       </header>
@@ -280,7 +280,7 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
         <ManageLogin />
       ) : s === "failed" ? (
         <p className="note">
-          <T zh="读不到数据。数据库里可能还没有加数据功能（011_manage_data.sql）。" ko="데이터를 읽지 못했습니다. DB 에 데이터 기능(011_manage_data.sql)이 아직 없을 수 있습니다." />
+          <T zh="读不到数据。数据库里可能还没有加数据功能（011_manage_data.sql）。" ko="데이터를 읽지 못했습니다. DB에 데이터 기능(011_manage_data.sql)이 아직 없을 수 있습니다." />
         </p>
       ) : (
         <>

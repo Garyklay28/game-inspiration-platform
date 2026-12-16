@@ -62,7 +62,7 @@ export function Sample() {
             </div>
             <div>
               <dt>
-                <T zh="图片 / 信息卡" ko="그림 / 정보 카드" />
+                <T zh="图片 / 信息卡" ko="이미지 / 정보 카드" />
               </dt>
               <dd>
                 {raw.pictures} / {raw.cards}
@@ -73,7 +73,7 @@ export function Sample() {
       </div>
 
       <h3 className="smp__h">
-        <T zh="案例拆解 · 点一段就从那里播放" ko="구간별 해부 · 누르면 그 자리부터 재생" />
+        <T zh="案例拆解 · 点一段就从那里播放" ko="구간별 분석 · 누르면 그 구간부터 재생" />
       </h3>
 
       <div className="tl" aria-hidden="true">
@@ -103,7 +103,7 @@ export function Sample() {
                 <small>
                   {p.clips > 0 && <T zh={`录像 ${p.clips} 段`} ko={`녹화 ${p.clips}개`} />}
                   {p.clips > 0 && p.pictures > 0 && " · "}
-                  {p.pictures > 0 && <T zh={`图片 ${p.pictures} 张`} ko={`그림 ${p.pictures}장`} />}
+                  {p.pictures > 0 && <T zh={`图片 ${p.pictures} 张`} ko={`이미지 ${p.pictures}장`} />}
                 </small>
               </span>
             </button>
@@ -118,7 +118,7 @@ export function Sample() {
           <T zh="授权说明" ko="라이선스 안내" />
         </summary>
         <p>
-          <T zh="片中录像片段改编自：" ko="영상 속 녹화 장면은 다음 작품을 고쳐 쓴 것입니다: " />
+          <T zh="片中录像片段改编自：" ko="영상 속 녹화 장면은 다음 작품을 편집해 사용했습니다: " />
           {raw.recordings.map((v, i) => (
             <span key={v.url}>
               {i > 0 && "、"}

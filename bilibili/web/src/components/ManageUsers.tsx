@@ -8,11 +8,11 @@ import { T } from "./T";
 type Msg = { tone: "ok" | "err"; zh: string; ko: string } | null;
 
 const ERR: Record<string, { zh: string; ko: string }> = {
-  bad_delta: { zh: "数量要在 -1000 到 1000 之间，不能是 0。", ko: "수량은 -1000 ~ 1000 사이, 0 이 아니어야 합니다." },
+  bad_delta: { zh: "数量要在 -1000 到 1000 之间，不能是 0。", ko: "수량은 -1000 ~ 1000 사이, 0이 아니어야 합니다." },
   note_required: { zh: "请写上原因（最多 200 字）。", ko: "이유를 적어 주세요 (200자까지)." },
   insufficient_credits: { zh: "这个人的积分不够扣。", ko: "이 사람의 크레딧이 모자랍니다." },
   not_found: { zh: "找不到这个用户，或者已经注销了。", ko: "이 사용자를 찾을 수 없거나 이미 탈퇴했습니다." },
-  manage_signed_out: { zh: "登录已过期，请刷新页面重新登录。", ko: "로그인이 끝났습니다. 새로 고침한 뒤 다시 로그인해 주세요." },
+  manage_signed_out: { zh: "登录已过期，请刷新页面重新登录。", ko: "로그인이 만료되었습니다. 새로고침한 뒤 다시 로그인해 주세요." },
   manage_read_only: { zh: "只读模式不能修改。", ko: "읽기 전용이라 고칠 수 없습니다." },
 };
 
@@ -38,10 +38,10 @@ export function AdjustCredits({ users }: { users: ManageUser[] }) {
     start(async () => {
       const r = await act.adjustCredits(user, n, note);
       if (r.ok) {
-        setMsg({ tone: "ok", zh: `已给 ${who!.who} ${n > 0 ? "加" : "扣"} ${Math.abs(n)} 积分。`, ko: `${who!.who} 에게 ${Math.abs(n)} 크레딧을 ${n > 0 ? "더했습니다" : "뺐습니다"}.` });
+        setMsg({ tone: "ok", zh: `已给 ${who!.who} ${n > 0 ? "加" : "扣"} ${Math.abs(n)} 积分。`, ko: `${who!.who}에게 ${Math.abs(n)} 크레딧을 ${n > 0 ? "더했습니다" : "뺐습니다"}.` });
         setDelta("");
         setNote("");
-      } else setMsg({ tone: "err", ...(ERR[r.error] ?? { zh: "出错了，请稍后再试。", ko: "문제가 생겼습니다. 잠시 뒤에 다시 해 주세요." }) });
+      } else setMsg({ tone: "err", ...(ERR[r.error] ?? { zh: "出错了，请稍后再试。", ko: "문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요." }) });
     });
   };
 
@@ -53,7 +53,7 @@ export function AdjustCredits({ users }: { users: ManageUser[] }) {
       <p className="note">
         <T
           zh="比如给参加测试的人补积分。正数是加，负数是扣。原因记在下面的「最近的积分调整」里；用户自己的积分记录只显示「调整」。"
-          ko="예: 테스트에 참여한 사람에게 크레딧을 더 줄 때. 양수는 더하기, 음수는 빼기입니다. 이유는 아래 「최근 크레딧 조정」 에 남고, 사용자 본인의 크레딧 기록에는 「조정」 으로만 보입니다."
+          ko="예: 테스트에 참여한 사람에게 크레딧을 더 줄 때. 양수는 더하기, 음수는 빼기입니다. 이유는 아래 「최근 크레딧 조정」에 남고, 사용자 본인의 크레딧 기록에는 「조정」으로만 보입니다."
         />
       </p>
       <div className="madj__row">

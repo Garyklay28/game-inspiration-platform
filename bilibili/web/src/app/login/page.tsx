@@ -36,7 +36,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
         {bye && (
           <p className="auth__msg auth__msg--ok" role="status">
-            <T zh="账号已经注销。谢谢你用过 CUTSCENE。" ko="탈퇴가 끝났습니다. CUTSCENE 를 써 주셔서 고맙습니다." />
+            <T zh="账号已经注销。谢谢你用过 CUTSCENE。" ko="탈퇴가 완료되었습니다. 그동안 CUTSCENE을 이용해 주셔서 감사합니다." />
           </p>
         )}
         <AuthForm linkError={error === "link"} bonus={bonus} />

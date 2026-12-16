@@ -95,7 +95,7 @@ export const STATUS: Record<Status, Text> = {
 
 /** 작업자가 보내는 단계 이름(site_worker.py stages) → 화면 문구 */
 export const STAGE: Record<string, Text> = {
-  collect: { zh: "收集 B站数据", ko: "B站 데이터 수집" },
+  collect: { zh: "收集 B站数据", ko: "빌리빌리 데이터 수집" },
   score: { zh: "给游戏打分", ko: "게임 점수 계산" },
   analyze: { zh: "分析热门视频", ko: "인기 영상 분석" },
   research: { zh: "查游戏资料", ko: "게임 자료 조사" },
@@ -118,12 +118,12 @@ export const workerOffline = (seen: string | null | undefined) => !seen || Date.
 const ERRORS: Record<string, Text> = {
   not_signed_in: { zh: "登录已过期，请重新登录。", ko: "로그인이 만료되었습니다. 다시 로그인해 주세요." },
   insufficient_credits: { zh: "积分不够。", ko: "크레딧이 부족합니다." },
-  generation_stopped: { zh: "生成功能暂时关闭，请稍后再来。", ko: "생성 기능을 잠시 닫았습니다. 나중에 다시 와 주세요." },
-  daily_limit: { zh: "今天的生成名额用完了，明天再来。没有扣积分。", ko: "오늘 만들 수 있는 양을 다 썼습니다. 내일 다시 와 주세요. 크레딧은 차감되지 않았습니다." },
+  generation_stopped: { zh: "生成功能暂时关闭，请稍后再来。", ko: "생성 기능을 잠시 중단했습니다. 나중에 다시 이용해 주세요." },
+  daily_limit: { zh: "今天的生成名额用完了，明天再来。没有扣积分。", ko: "오늘 만들 수 있는 양을 모두 사용했습니다. 내일 다시 이용해 주세요. 크레딧은 차감되지 않았습니다." },
   job_in_progress: { zh: "你已经有一份在生成，等它写完再开始下一份。", ko: "이미 생성 중인 기획안이 있습니다. 끝난 뒤에 다음 것을 시작해 주세요." },
-  idea_too_long: { zh: "方向最多 200 字。", ko: "방향은 200자까지입니다." },
-  comment_required: { zh: "打回时请写明要改什么。", ko: "돌려보낼 때는 무엇을 고칠지 적어 주세요." },
-  comment_too_long: { zh: "意见最多 500 字。", ko: "의견은 500자까지입니다." },
+  idea_too_long: { zh: "方向最多 200 字。", ko: "방향은 200자까지 입력할 수 있습니다." },
+  comment_required: { zh: "打回时请写明要改什么。", ko: "수정을 요청할 때는 무엇을 고칠지 적어 주세요." },
+  comment_too_long: { zh: "意见最多 500 字。", ko: "의견은 500자까지 입력할 수 있습니다." },
   stale_review: { zh: "这份策划案已经更新，请看最新版本再决定。", ko: "기획안이 이미 바뀌었습니다. 최신 버전을 보고 결정해 주세요." },
   film_in_progress: { zh: "你已经有一条成片在制作，等它做完再开始下一条。", ko: "이미 만들고 있는 영상이 있습니다. 끝난 뒤에 다음 것을 시작해 주세요." },
   film_same_choice: { zh: "这个声音、音乐和风格的组合已经做过了，成片还在，不用重做。", ko: "이 목소리·음악·스타일로 만든 영상이 아직 있습니다. 다시 만들지 않아도 됩니다." },

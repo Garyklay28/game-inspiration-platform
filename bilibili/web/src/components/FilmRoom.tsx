@@ -33,7 +33,7 @@ function Picker({ items, on, made, playing, play, pick }: {
             <b>
               <T {...v.name} />
             </b>
-            <small>{made(v.id) ? <T zh="这个组合做过了" ko="이 조합은 만들었습니다" /> : <T {...v.note} />}</small>
+            <small>{made(v.id) ? <T zh="这个组合做过了" ko="이미 만든 조합입니다" /> : <T {...v.note} />}</small>
           </button>
         </div>
       ))}
@@ -52,7 +52,7 @@ function Looks({ on, made, pick }: { on: string; made: (id: string) => boolean; 
             <b>
               <T {...s.name} />
             </b>
-            <small>{made(s.id) ? <T zh="这个组合做过了" ko="이 조합은 만들었습니다" /> : <T {...s.note} />}</small>
+            <small>{made(s.id) ? <T zh="这个组合做过了" ko="이미 만든 조합입니다" /> : <T {...s.note} />}</small>
           </span>
         </button>
       ))}
@@ -85,14 +85,14 @@ function Cast({ used, start, price, again, busy, make }: { used: Choice[]; start
       </h3>
       <Looks on={style} made={(id) => has({ voice, music, style: id })} pick={setStyle} />
       <p className="make__note">
-        <T zh="只换卡片、字幕的样子，内容和位置不变。上面是同一个镜头在三种风格下的样子。" ko="카드와 자막의 겉모습만 바뀌고 내용과 자리는 같습니다. 위는 같은 장면을 세 스타일로 만든 모습입니다." />
+        <T zh="只换卡片、字幕的样子，内容和位置不变。上面是同一个镜头在三种风格下的样子。" ko="카드와 자막의 디자인만 바뀌고 내용과 위치는 그대로입니다. 위 이미지는 같은 장면을 세 가지 스타일로 만든 예시입니다." />
       </p>
       <h3 className="cast__h">
         <T zh="声音" ko="목소리" />
       </h3>
       <Picker items={VOICES} on={voice} made={(id) => has({ voice: id, music, style })} playing={now("voice")} play={(id) => play("voice", id)} pick={setVoice} />
       <p className="make__note">
-        <T zh="点 ▶ 试听。这些声音由 AI 合成，片子里会标明「AI 配音」。" ko="▶ 를 누르면 들어볼 수 있습니다. AI 가 만든 목소리이며 영상에 「AI 配音」 이라고 표시합니다." />
+        <T zh="点 ▶ 试听。这些声音由 AI 合成，片子里会标明「AI 配音」。" ko="▶를 누르면 미리 들을 수 있습니다. AI가 만든 목소리이며, 영상에는 「AI 配音」이라고 표시됩니다." />
       </p>
       <h3 className="cast__h">
         <T zh="背景音乐" ko="배경 음악" />
@@ -101,12 +101,12 @@ function Cast({ used, start, price, again, busy, make }: { used: Choice[]; start
       <p className="make__note">
         <T
           zh="点 ▶ 试听 20 秒。音乐来自 Kevin MacLeod（incompetech.com），CC BY 4.0 授权，片尾和简介会自动写上曲名。"
-          ko="▶ 를 누르면 20초 들어볼 수 있습니다. 음악은 Kevin MacLeod(incompetech.com)의 CC BY 4.0 곡이며, 영상 끝과 소개 글에 곡 이름을 자동으로 적습니다."
+          ko="▶를 누르면 20초간 미리 들을 수 있습니다. 음악은 Kevin MacLeod(incompetech.com)의 CC BY 4.0 곡이며, 영상 끝과 소개 글에 곡 정보가 자동으로 표기됩니다."
         />
       </p>
       {same && (
         <p className="make__note">
-          <T zh="这个风格、声音和音乐的组合已经做过了，换一个再重做。" ko="이 스타일·목소리·음악 조합은 이미 만들었습니다. 하나를 바꾼 뒤 다시 만드세요." />
+          <T zh="这个风格、声音和音乐的组合已经做过了，换一个再重做。" ko="이 스타일·목소리·음악 조합은 이미 만들었습니다. 하나 이상 바꾼 뒤 다시 만들어 주세요." />
         </p>
       )}
       <button
@@ -217,7 +217,7 @@ function Result({ film, title }: { film: Film; title: string }) {
           <p className="make__note">
             <T
               zh={`镜头 ${r.missing.join("、")} 没有找到合适的游戏画面，用文字卡片代替了。`}
-              ko={`컷 ${r.missing.join(", ")} 은 맞는 게임 화면을 찾지 못해 글자 카드로 채웠습니다.`}
+              ko={`컷 ${r.missing.join(", ")}: 알맞은 게임 화면을 찾지 못해 텍스트 카드로 채웠습니다.`}
             />
           </p>
         )}
@@ -235,7 +235,7 @@ function Result({ film, title }: { film: Film; title: string }) {
       </div>
       <div className="film__side">
         <h2 className="film__h">
-          <T zh="下载" ko="내려받기" />
+          <T zh="下载" ko="다운로드" />
         </h2>
         {msg && (
           <p className="auth__msg auth__msg--err" role="alert">
@@ -249,10 +249,10 @@ function Result({ film, title }: { film: Film; title: string }) {
           <T zh="字幕 SRT" ko="자막 SRT" />
         </button>
         <p className="make__note">
-          <T zh={`成片保存到 ${until.m} 月 ${until.d} 日，之后自动删除，请先下载。`} ko={`완성본은 ${until.m}월 ${until.d}일까지 보관하고 자동으로 지웁니다. 그 전에 내려받아 주세요.`} />
+          <T zh={`成片保存到 ${until.m} 月 ${until.d} 日，之后自动删除，请先下载。`} ko={`완성본은 ${until.m}월 ${until.d}일까지 보관한 뒤 자동으로 삭제됩니다. 그 전에 다운로드해 주세요.`} />
         </p>
         <h2 className="film__h">
-          <T zh="投稿时放进简介" ko="올릴 때 소개 글에 넣기" />
+          <T zh="投稿时放进简介" ko="업로드할 때 소개 글에 넣을 문구" />
         </h2>
         <pre className="film__credits">{r.credits_zh}</pre>
         <button
@@ -387,7 +387,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
 
       {!live && again && !shown && (
         <p className="auth__msg auth__msg--ok film__msg">
-          <T zh="之前的成片已经过了保存期，文件删除了。选好风格、声音和音乐可以重新做一条。" ko="전에 만든 영상은 보관 기간이 지나 파일을 지웠습니다. 스타일·목소리·음악을 골라 다시 만들 수 있습니다." />
+          <T zh="之前的成片已经过了保存期，文件删除了。选好风格、声音和音乐可以重新做一条。" ko="이전에 만든 영상은 보관 기간이 지나 파일이 삭제되었습니다. 스타일·목소리·음악을 골라 다시 만들 수 있습니다." />
         </p>
       )}
 
@@ -399,7 +399,7 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
                 <T zh="换风格、声音或音乐" ko="스타일·목소리·음악 바꾸기" />
               </h2>
               <p className="make__note">
-                <T zh="图片和录像沿用这一版，只换你改的部分。换了声音的话，字幕和卡片会按新的语速重新对齐。" ko="그림과 녹화는 그대로 쓰고 바꾼 것만 달라집니다. 목소리를 바꾸면 자막과 카드를 새 말하기 속도에 맞춰 다시 맞춥니다." />
+                <T zh="图片和录像沿用这一版，只换你改的部分。换了声音的话，字幕和卡片会按新的语速重新对齐。" ko="이미지와 녹화 장면은 그대로 쓰고 바꾼 항목만 달라집니다. 목소리를 바꾸면 자막과 카드 타이밍을 새 말하기 속도에 맞춰 다시 조정합니다." />
               </p>
               <Cast key={used.map((u) => u.voice + u.music + u.style).join()} used={used} start={start} price={prices.voice} again busy={busy} make={make} />
             </section>
@@ -412,8 +412,8 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
               </h2>
               <ol className="film__does">
                 <li>
-                  <b><T zh="找画面" ko="그림" /></b>
-                  <T zh="按分镜找官方图片、攻略截图，再从注明可以二次使用（CC BY）的游戏录像里各剪几秒，出处都记下来" ko="콘티에 맞춰 공식 이미지와 공략 스크린숏을 찾고, 2차 사용이 허락된(CC BY) 게임 녹화에서 몇 초씩 잘라 출처를 모두 적습니다" />
+                  <b><T zh="找画面" ko="이미지" /></b>
+                  <T zh="按分镜找官方图片、攻略截图，再从注明可以二次使用（CC BY）的游戏录像里各剪几秒，出处都记下来" ko="콘티에 맞춰 공식 이미지와 공략 스크린샷을 찾고, 2차 이용이 허용된(CC BY) 게임 녹화 영상에서 몇 초씩 잘라 쓰며 출처를 모두 표기합니다" />
                 </li>
                 <li>
                   <b><T zh="配音" ko="목소리" /></b>
@@ -421,11 +421,11 @@ export function FilmRoom({ jobId, title, first, seen, prices }: { jobId: string;
                 </li>
                 <li>
                   <b><T zh="动效" ko="움직임" /></b>
-                  <T zh="录像和图片穿插，图片加镜头运动，再配上转场和信息卡" ko="녹화와 그림을 번갈아 쓰고, 그림에는 카메라 움직임을, 사이에는 전환과 정보 카드를 넣습니다" />
+                  <T zh="录像和图片穿插，图片加镜头运动，再配上转场和信息卡" ko="녹화 장면과 이미지를 번갈아 쓰고, 이미지에는 카메라 움직임을, 그 사이에는 전환 효과와 정보 카드를 넣습니다" />
                 </li>
                 <li>
                   <b><T zh="合成" ko="합치기" /></b>
-                  <T zh="字幕、音乐、音效对齐，导出 MP4" ko="자막·음악·효과음을 맞춰 MP4 로 내보냅니다" />
+                  <T zh="字幕、音乐、音效对齐，导出 MP4" ko="자막·음악·효과음을 맞춰 MP4로 내보냅니다" />
                 </li>
               </ol>
               <p className="make__note">

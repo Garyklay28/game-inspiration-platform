@@ -94,7 +94,7 @@ export default async function ManageTasksPage() {
         <ManageLogin />
       ) : tasks === "failed" || settings === "failed" ? (
         <p className="note">
-          <T zh="读不到任务。数据库里可能还没有加这个功能（014_manage_admin.sql）。" ko="작업을 읽지 못했습니다. DB 에 이 기능(014_manage_admin.sql)이 아직 없을 수 있습니다." />
+          <T zh="读不到任务。数据库里可能还没有加这个功能（014_manage_admin.sql）。" ko="작업을 읽지 못했습니다. DB에 이 기능(014_manage_admin.sql)이 아직 없을 수 있습니다." />
         </p>
       ) : (
         <>
@@ -198,7 +198,7 @@ export default async function ManageTasksPage() {
               <p className="note">
                 <T
                   zh="「停止并退积分」：排队中的直接取消；生成中的会立刻退积分、标成失败，后台程序这一轮跑完也不会再写进去。用户看到的是「管理员停止了这次生成，积分已退回」。"
-                  ko="「멈추고 환불」: 대기 중이면 바로 취소합니다. 생성 중이면 곧바로 환불하고 실패로 적으며, 작업자가 하던 일을 마쳐도 결과를 받지 않습니다. 사용자에게는 「관리자가 이번 생성을 멈췄습니다. 크레딧은 돌려드렸습니다」 가 보입니다."
+                  ko="「멈추고 환불」: 대기 중이면 바로 취소합니다. 생성 중이면 곧바로 환불하고 실패로 적으며, 작업자가 하던 일을 마쳐도 결과를 받지 않습니다. 사용자에게는 「관리자가 이번 생성을 멈췄습니다. 크레딧은 돌려드렸습니다」가 보입니다."
                 />
               </p>
             </section>

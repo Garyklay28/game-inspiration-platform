@@ -210,7 +210,7 @@ export default async function TrendsPage() {
       <section className="hot" aria-label="Hot search" data-reveal>
         <div className="sec-head">
           <h2>
-            / <T zh="B站热搜" ko="B站 인기 검색어" />
+            / <T zh="B站热搜" ko="빌리빌리 인기 검색어" />
           </h2>
           <span>
             <i className="dot" aria-hidden="true" /> <T zh="游戏相关" ko="게임 관련" />

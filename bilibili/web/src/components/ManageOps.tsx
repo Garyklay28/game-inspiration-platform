@@ -6,11 +6,11 @@ import type { ManageSettings } from "@/lib/manage-admin";
 import { T } from "./T";
 
 type Msg = { tone: "ok" | "err"; zh: string; ko: string } | null;
-const FAIL = { zh: "出错了，请刷新页面再试。", ko: "문제가 생겼습니다. 새로 고침한 뒤 다시 해 주세요." };
+const FAIL = { zh: "出错了，请刷新页面再试。", ko: "문제가 생겼습니다. 새로고침한 뒤 다시 시도해 주세요." };
 const ERR: Record<string, { zh: string; ko: string }> = {
   bad_limit: { zh: "上限要在 0 到 100 美元之间。", ko: "상한은 0 ~ 100 달러 사이여야 합니다." },
   not_live: { zh: "它已经结束了，不用停。", ko: "이미 끝나서 멈출 필요가 없습니다." },
-  manage_signed_out: { zh: "登录已过期，请刷新页面重新登录。", ko: "로그인이 끝났습니다. 새로 고침한 뒤 다시 로그인해 주세요." },
+  manage_signed_out: { zh: "登录已过期，请刷新页面重新登录。", ko: "로그인이 만료되었습니다. 새로고침한 뒤 다시 로그인해 주세요." },
   manage_read_only: { zh: "只读模式不能修改。", ko: "읽기 전용이라 고칠 수 없습니다." },
 };
 const errOf = (code: string) => ERR[code] ?? FAIL;
@@ -47,7 +47,7 @@ export function RunPanel({ s, now, isAdmin }: { s: ManageSettings; now: number; 
   const saveLimit = () =>
     start(async () => {
       const r = await act.setDailyLimit(Number(limit));
-      setMsg(r.ok ? { tone: "ok", zh: `每日上限改成 $${Number(limit)}。`, ko: `하루 상한을 $${Number(limit)} 로 바꿨습니다.` } : { tone: "err", ...errOf(r.error) });
+      setMsg(r.ok ? { tone: "ok", zh: `每日上限改成 $${Number(limit)}。`, ko: `하루 상한을 $${Number(limit)}로 바꿨습니다.` } : { tone: "err", ...errOf(r.error) });
     });
 
   return (
@@ -58,7 +58,7 @@ export function RunPanel({ s, now, isAdmin }: { s: ManageSettings; now: number; 
           {s.stopped ? (
             <T zh="网站不接新的策划案和成片，后台程序也不开始新的。" ko="사이트가 새 기획안·영상을 받지 않고, 작업자도 새 일을 시작하지 않습니다." />
           ) : full ? (
-            <T zh="今天的费用已经到上限，网站暂时不接新的生成，北京时间零点自动恢复。要继续可以调高上限。" ko="오늘 비용이 상한에 닿아 사이트가 새 생성을 잠시 받지 않습니다. 베이징 시간 0시에 저절로 풀립니다. 계속하려면 상한을 올리면 됩니다." />
+            <T zh="今天的费用已经到上限，网站暂时不接新的生成，北京时间零点自动恢复。要继续可以调高上限。" ko="오늘 비용이 상한에 닿아 사이트가 새 생성을 잠시 받지 않습니다. 베이징 시간 0시에 자동으로 해제됩니다. 계속하려면 상한을 올리면 됩니다." />
           ) : (
             <T zh="网站正常接单。紧急停止后不再接新的；已经在做的会做完。" ko="사이트가 정상적으로 받고 있습니다. 긴급 정지하면 새 일을 받지 않고, 이미 하던 것은 끝까지 합니다." />
           )}
@@ -85,13 +85,13 @@ export function RunPanel({ s, now, isAdmin }: { s: ManageSettings; now: number; 
           </span>
           <i className="mrun__bar" style={{ width: `${Math.round(share * 100)}%` }} aria-hidden="true" />
           <small>
-            <T zh="到上限后当天不再接新的生成（北京时间零点重算）。" ko="상한에 닿으면 그날은 새 생성을 받지 않습니다 (베이징 시간 0시에 다시 셈)." />
+            <T zh="到上限后当天不再接新的生成（北京时间零点重算）。" ko="상한에 닿으면 그날은 새 생성을 받지 않습니다 (베이징 시간 0시에 초기화)." />
           </small>
           {isAdmin && (
             <span className="mrun__limit">
               <input type="number" min={0.5} max={100} step={0.5} value={limit} onChange={(e) => setLimit(e.target.value)} aria-label="limit" />
               <button type="button" className="mbtn" disabled={busy || Number(limit) === Number(s.limit_usd)} onClick={saveLimit}>
-                <T zh="改上限" ko="상한 바꾸기" />
+                <T zh="改上限" ko="상한 변경" />
               </button>
             </span>
           )}

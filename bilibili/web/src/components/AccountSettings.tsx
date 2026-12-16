@@ -11,8 +11,8 @@ type Msg = { zh: string; ko: string; tone: "err" | "ok" } | null;
 const WORDS = ["注销", "탈퇴"];
 
 const PW_ERRORS: Record<string, { zh: string; ko: string }> = {
-  invalid_credentials: { zh: "现在的密码不对。", ko: "지금 비밀번호가 맞지 않습니다." },
-  same_password: { zh: "新密码和现在的一样，请换一个。", ko: "새 비밀번호가 지금과 같습니다. 다른 것으로 정해 주세요." },
+  invalid_credentials: { zh: "现在的密码不对。", ko: "현재 비밀번호가 맞지 않습니다." },
+  same_password: { zh: "新密码和现在的一样，请换一个。", ko: "새 비밀번호가 현재 비밀번호와 같습니다. 다른 비밀번호를 입력해 주세요." },
   weak_password: { zh: "新密码太简单了，请用至少 8 位、同时有字母和数字的密码。", ko: "새 비밀번호가 너무 단순합니다. 8자 이상, 영문과 숫자를 섞어 주세요." },
   over_request_rate_limit: { zh: "操作太频繁，请稍后再试。", ko: "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." },
 };
@@ -39,7 +39,7 @@ function Password({ email }: { email: string }) {
     const supabase = browserSupabase();
     if (!supabase) return;
     if (next !== again) {
-      setMsg({ zh: "两次输入的新密码不一样。", ko: "새 비밀번호 두 개가 서로 다릅니다.", tone: "err" });
+      setMsg({ zh: "两次输入的新密码不一样。", ko: "새 비밀번호가 서로 일치하지 않습니다.", tone: "err" });
       return;
     }
     setBusy(true);
@@ -58,7 +58,7 @@ function Password({ email }: { email: string }) {
         setNow("");
         setNext("");
         setAgain("");
-        setMsg({ zh: "密码改好了。下次请用新密码登录。", ko: "비밀번호를 바꿨습니다. 다음부터 새 비밀번호로 로그인해 주세요.", tone: "ok" });
+        setMsg({ zh: "密码改好了。下次请用新密码登录。", ko: "비밀번호를 변경했습니다. 다음부터는 새 비밀번호로 로그인해 주세요.", tone: "ok" });
       }
     }
     setBusy(false);
@@ -67,11 +67,11 @@ function Password({ email }: { email: string }) {
   return (
     <form className="auth set__box" onSubmit={submit}>
       <h3 className="acct__label">
-        <T zh="修改密码" ko="비밀번호 바꾸기" />
+        <T zh="修改密码" ko="비밀번호 변경" />
       </h3>
       <label className="field">
         <span className="field__label">
-          <T zh="现在的密码" ko="지금 비밀번호" />
+          <T zh="现在的密码" ko="현재 비밀번호" />
         </span>
         <input type="password" required autoComplete="current-password" value={now} onChange={(e) => setNow(e.target.value)} />
       </label>
@@ -86,13 +86,13 @@ function Password({ email }: { email: string }) {
       </label>
       <label className="field">
         <span className="field__label">
-          <T zh="再输一次新密码" ko="새 비밀번호 한 번 더" />
+          <T zh="再输一次新密码" ko="새 비밀번호 확인" />
         </span>
         <input type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
       </label>
       <Note msg={msg} />
       <button className="auth__go" type="submit" disabled={busy}>
-        {busy ? "…" : <T zh="修改密码" ko="비밀번호 바꾸기" />}
+        {busy ? "…" : <T zh="修改密码" ko="비밀번호 변경" />}
       </button>
     </form>
   );
@@ -117,7 +117,7 @@ function Leave({ credits, member }: { credits: number; member: boolean }) {
       setBusy(false);
       if (error.message.includes("busy"))
         setMsg({ zh: "你有正在生成的策划案或成片，等它做完再注销。", ko: "만드는 중인 기획안이나 영상이 있습니다. 끝난 뒤에 탈퇴해 주세요.", tone: "err" });
-      else setMsg({ zh: "没能注销，请刷新页面再试。", ko: "탈퇴하지 못했습니다. 새로 고침한 뒤 다시 시도해 주세요.", tone: "err" });
+      else setMsg({ zh: "没能注销，请刷新页面再试。", ko: "탈퇴하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.", tone: "err" });
       return;
     }
     await supabase.auth.signOut({ scope: "local" }); // 서버 쪽 로그인 기록은 이미 지워졌다
@@ -133,18 +133,18 @@ function Leave({ credits, member }: { credits: number; member: boolean }) {
       <form className="auth" onSubmit={submit}>
         <ul className="set__list">
           <li>
-            <T zh="立刻删除：登录邮箱和密码。你的成片文件也会随后删除。" ko="바로 지웁니다: 로그인 이메일과 비밀번호. 만든 영상 파일도 곧이어 지웁니다." />
+            <T zh="立刻删除：登录邮箱和密码。你的成片文件也会随后删除。" ko="바로 삭제됩니다: 로그인 이메일과 비밀번호. 만든 영상 파일도 곧이어 삭제됩니다." />
           </li>
           <li>
             <T
               zh={`作废：剩下的 ${credits} 积分${member ? "和会员" : ""}，不能退回。`}
-              ko={`없어집니다: 남은 ${credits} 크레딧${member ? "과 멤버십" : ""}. 돌려받을 수 없습니다.`}
+              ko={`사라집니다: 남은 ${credits} 크레딧${member ? "과 멤버십" : ""}. 돌려받을 수 없습니다.`}
             />
           </li>
           <li>
             <T
               zh="留下：生成记录、模拟支付和评价会留作统计，但不再和任何人关联，谁也看不出是你的。"
-              ko="남깁니다: 생성 기록·가상 결제·평가는 통계로 남지만, 누구의 것인지 알 수 없게 됩니다."
+              ko="남습니다: 생성 기록·가상 결제·평가는 통계용으로 보관되지만, 누구의 것인지는 알 수 없게 됩니다."
             />
           </li>
           <li>
@@ -153,7 +153,7 @@ function Leave({ credits, member }: { credits: number; member: boolean }) {
         </ul>
         <label className="field">
           <span className="field__label">
-            <T zh="确认请输入「注销」" ko="확인하려면 「탈퇴」 를 입력해 주세요" />
+            <T zh="确认请输入「注销」" ko="확인을 위해 「탈퇴」를 입력해 주세요" />
           </span>
           <input type="text" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} />
         </label>

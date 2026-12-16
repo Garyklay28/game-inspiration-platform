@@ -59,6 +59,8 @@ ol, ul { list-style: none; }
 
 /* 두 언어 중 하나만 보이기 (T 컴포넌트) */
 html[data-lang="ko"] [data-l="zh"], html:not([data-lang="ko"]) [data-l="ko"] { display: none; }
+/* 한국어는 낱말 사이에서만 줄을 바꾼다 (기본값은 음절마다 끊어 「사 / 용자는」 처럼 읽기 불편하다). 너무 긴 낱말만 넘칠 때 끊는다 */
+[data-l="ko"] { word-break: keep-all; overflow-wrap: break-word; }
 
 /* 0/1 해독 글자 · 떠오르기 (JS 가 있을 때만 처음에 숨긴다) */
 .w { display: inline-block; white-space: nowrap; }
@@ -901,6 +903,7 @@ p.job__status { margin: 26px 0 18px; }
 .pay__next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .pay__next .go { padding: 14px 22px; font-size: var(--t-body); }
 .acct__member { margin-top: 18px; font-size: var(--t-body); line-height: 1.7; color: var(--dim); text-transform: none; }
+.acct__plan { margin-top: 14px; }
 .acct__member a { color: var(--pink); border-bottom: 1px solid rgba(251, 114, 153, .5); }
 
 @media (max-width: 990px) {

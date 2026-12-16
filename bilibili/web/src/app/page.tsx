@@ -50,7 +50,7 @@ export default async function Home() {
   const bootKo = [
     "> cutscene --platform bilibili",
     `> 게임 분야 인기 영상 ${trends.videos_collected}개 · 게임 인식 ${trends.videos_matched}개`,
-    `> 게임 ${trends.games.length}개 점수 · 1위 ${first?.ko ?? "-"} ${first?.score.toFixed(2) ?? ""}`,
+    `> 게임 ${trends.games.length}개 채점 · 1위 ${first?.ko ?? "-"} ${first?.score.toFixed(2) ?? ""}`,
     "> ready.",
   ];
 
@@ -129,7 +129,7 @@ export default async function Home() {
       {/* 5. 오늘 맛보기 */}
       <section className="sec" id="today">
         <Head word="TODAY" title={<Txt k="bili.home.today_title" />}>
-          <T zh={`数据日期 ${dataDate(trends)} · B站游戏区`} ko={`데이터 날짜 ${dataDate(trends)} · B站 게임 분야`} />
+          <T zh={`数据日期 ${dataDate(trends)} · B站游戏区`} ko={`데이터 날짜 ${dataDate(trends)} · 빌리빌리 게임 분야`} />
         </Head>
 
         <div className="marquee" aria-label="HOT GAME VIDEOS">

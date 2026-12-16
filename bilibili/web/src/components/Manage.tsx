@@ -9,15 +9,15 @@ import { T } from "./T";
 
 const ERR: Record<string, TextPair> = {
   wrong_password: { zh: "密码不对。", ko: "비밀번호가 틀렸습니다." },
-  manage_locked: { zh: "错的次数太多了，请 15 分钟后再试。", ko: "너무 많이 틀렸습니다. 15분 뒤에 다시 해 주세요." },
+  manage_locked: { zh: "错的次数太多了，请 15 分钟后再试。", ko: "너무 많이 틀렸습니다. 15분 뒤 다시 시도해 주세요." },
   manage_not_set: { zh: "还没有设置管理密码。", ko: "관리 비밀번호가 아직 없습니다." },
-  manage_signed_out: { zh: "登录已过期，请重新登录。", ko: "로그인이 끝났습니다. 다시 로그인해 주세요." },
+  manage_signed_out: { zh: "登录已过期，请重新登录。", ko: "로그인이 만료되었습니다. 다시 로그인해 주세요." },
   manage_read_only: { zh: "只读模式不能修改。", ko: "읽기 전용이라 고칠 수 없습니다." },
   text_empty: { zh: "文字不能为空。想用原来的文字，请点「恢复原文」。", ko: "글이 비어 있으면 안 됩니다. 원래 글로 돌리려면 「원래 글로」를 누르세요." },
-  text_too_long: { zh: "太长了，每段最多 1000 字。", ko: "너무 깁니다. 한 칸에 1000자까지입니다." },
-  no_change: { zh: "没有要发布的修改。", ko: "발표할 고침이 없습니다." },
-  not_found: { zh: "找不到这一版。", ko: "그 판을 찾을 수 없습니다." },
-  failed: { zh: "出错了，请稍后再试。", ko: "문제가 생겼습니다. 잠시 뒤에 다시 해 주세요." },
+  text_too_long: { zh: "太长了，每段最多 1000 字。", ko: "너무 깁니다. 한 칸에 1000자까지 입력할 수 있습니다." },
+  no_change: { zh: "没有要发布的修改。", ko: "게시할 수정 사항이 없습니다." },
+  not_found: { zh: "找不到这一版。", ko: "해당 버전을 찾을 수 없습니다." },
+  failed: { zh: "出错了，请稍后再试。", ko: "문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요." },
 };
 const err = (code: string) => ERR[code] ?? ERR.failed;
 const same = (a: TextPair, b: TextPair) => a.zh === b.zh && a.ko === b.ko;
@@ -133,7 +133,7 @@ function Preview({ page, data, rev, mainUrl }: { page: PageId; data: ManageData;
       <p className="mpreview__tip">
         <T
           zh="预览里显示的是已保存的草稿（离开输入框就会自动保存），访客看到的还是发布过的版本。"
-          ko="미리 보기는 저장된 초안입니다(입력 칸을 벗어나면 저절로 저장). 손님에게는 발표한 판이 보입니다."
+          ko="미리 보기는 저장된 초안입니다(입력 칸을 벗어나면 자동 저장). 방문자에게는 게시된 버전이 보입니다."
         />
       </p>
     </aside>
@@ -230,9 +230,9 @@ export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: Ma
       <div className="mpub">
         <p className="mpub__count">
           {pending.length ? (
-            <T zh={`有 ${pending.length} 处修改还没发布`} ko={`아직 발표하지 않은 고침 ${pending.length}곳`} />
+            <T zh={`有 ${pending.length} 处修改还没发布`} ko={`아직 게시하지 않은 수정 ${pending.length}곳`} />
           ) : (
-            <T zh="没有未发布的修改，网站上的就是最新的。" ko="발표하지 않은 고침이 없습니다. 사이트에 보이는 글이 최신입니다." />
+            <T zh="没有未发布的修改，网站上的就是最新的。" ko="게시하지 않은 수정이 없습니다. 사이트에 보이는 글이 최신입니다." />
           )}
           {unsaved.length > 0 && (
             <small>
@@ -244,15 +244,15 @@ export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: Ma
           <div className="mpub__acts">
             <label className="mpub__note">
               <span>
-                <T zh="备注（可以不填）" ko="메모 (비워도 됨)" />
+                <T zh="备注（可以不填）" ko="메모 (선택)" />
               </span>
               <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
             </label>
-            <button type="button" className="mbtn mbtn--pink" disabled={busy || unsaved.length > 0} onClick={() => run("publish", () => act.publish(note), (r) => ({ zh: `已发布第 ${r.ok ? r.id : ""} 版。B站首页马上更新，主网站约 30 秒内更新。`, ko: `${r.ok ? r.id : ""}번째 판을 발표했습니다. B站 홈은 바로, 메인 사이트는 30초쯤 안에 바뀝니다.` }))}>
-              {armed === "publish" ? <T zh={`确认发布 ${pending.length} 处修改`} ko={`고침 ${pending.length}곳 발표 확인`} /> : <T zh="发布" ko="발표" />}
+            <button type="button" className="mbtn mbtn--pink" disabled={busy || unsaved.length > 0} onClick={() => run("publish", () => act.publish(note), (r) => ({ zh: `已发布第 ${r.ok ? r.id : ""} 版。B站首页马上更新，主网站约 30 秒内更新。`, ko: `${r.ok ? r.id : ""}번째 버전을 게시했습니다. 빌리빌리 홈은 바로, 메인 사이트는 30초 안에 바뀝니다.` }))}>
+              {armed === "publish" ? <T zh={`确认发布 ${pending.length} 处修改`} ko={`수정 ${pending.length}곳 게시 확인`} /> : <T zh="发布" ko="게시" />}
             </button>
-            <button type="button" className="mbtn" disabled={busy} onClick={() => run("discard", act.discardDrafts, () => ({ zh: "已放弃未发布的修改。", ko: "발표하지 않은 고침을 버렸습니다." }))}>
-              {armed === "discard" ? <T zh="确认放弃" ko="버리기 확인" /> : <T zh="放弃未发布的修改" ko="발표 안 한 고침 버리기" />}
+            <button type="button" className="mbtn" disabled={busy} onClick={() => run("discard", act.discardDrafts, () => ({ zh: "已放弃未发布的修改。", ko: "게시하지 않은 수정을 버렸습니다." }))}>
+              {armed === "discard" ? <T zh="确认放弃" ko="버리기 확인" /> : <T zh="放弃未发布的修改" ko="게시 전 수정 버리기" />}
             </button>
           </div>
         )}
@@ -279,7 +279,7 @@ export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: Ma
                   </b>
                   {unpublished && (
                     <span className="tag tag--pink">
-                      <T zh="未发布" ko="발표 전" />
+                      <T zh="未发布" ko="게시 전" />
                     </span>
                   )}
                   {saving === k && (
@@ -324,11 +324,11 @@ export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: Ma
 
       <section className="mhist">
         <h2 className="title">
-          <T zh="发布记录" ko="발표 기록" />
+          <T zh="发布记录" ko="게시 기록" />
         </h2>
         {data.releases.length === 0 ? (
           <p className="note">
-            <T zh="还没有发布过。现在网站上显示的都是原来的文字。" ko="아직 발표한 적이 없습니다. 지금 사이트에는 원래 글이 보입니다." />
+            <T zh="还没有发布过。现在网站上显示的都是原来的文字。" ko="아직 게시한 적이 없습니다. 지금 사이트에는 원래 글이 보입니다." />
           </p>
         ) : (
           <ol className="mhist__list">
@@ -337,7 +337,7 @@ export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: Ma
                 <span className="mhist__id">#{r.id}</span>
                 <span className="mhist__at">{when(r.at)}</span>
                 <span className="mhist__note">
-                  {r.restored_from ? <T zh={`恢复到第 ${r.restored_from} 版`} ko={`${r.restored_from}번째 판으로 되돌림`} /> : r.note ?? "—"}
+                  {r.restored_from ? <T zh={`恢复到第 ${r.restored_from} 版`} ko={`${r.restored_from}번째 버전으로 되돌림`} /> : r.note ?? "—"}
                   <small>
                     <T zh={` · 共 ${r.count} 处和原文不同`} ko={` · 원래 글과 다른 곳 ${r.count}곳`} />
                   </small>
@@ -347,8 +347,8 @@ export function ManageRoom({ initial, mainUrl, readOnly = false }: { initial: Ma
                     <T zh="网站上正在用" ko="사이트에 보이는 중" />
                   </span>
                 ) : readOnly ? null : (
-                  <button type="button" className="mbtn" disabled={busy} onClick={() => run(`restore-${r.id}`, () => act.restore(r.id), (x) => ({ zh: `已恢复到第 ${r.id} 版（记作第 ${x.ok ? x.id : ""} 版）。`, ko: `${r.id}번째 판으로 되돌렸습니다 (${x.ok ? x.id : ""}번째 판으로 기록).` }))}>
-                    {armed === `restore-${r.id}` ? <T zh="确认恢复" ko="되돌리기 확인" /> : <T zh="恢复这一版" ko="이 판으로 되돌리기" />}
+                  <button type="button" className="mbtn" disabled={busy} onClick={() => run(`restore-${r.id}`, () => act.restore(r.id), (x) => ({ zh: `已恢复到第 ${r.id} 版（记作第 ${x.ok ? x.id : ""} 版）。`, ko: `${r.id}번째 버전으로 되돌렸습니다 (${x.ok ? x.id : ""}번째 버전으로 기록).` }))}>
+                    {armed === `restore-${r.id}` ? <T zh="确认恢复" ko="되돌리기 확인" /> : <T zh="恢复这一版" ko="이 버전으로 되돌리기" />}
                   </button>
                 )}
               </li>

@@ -17,7 +17,7 @@ type JobRow = { id: string; status: Status; created_at: string; title: string | 
 type Price = { kind: string; credits: number; label_zh: string; label_ko: string };
 
 const REASON: Record<string, { zh: string; ko: string }> = {
-  signup_bonus: { zh: "注册赠送", ko: "가입 선물" },
+  signup_bonus: { zh: "注册赠送", ko: "가입 보너스" },
   job: { zh: "生成扣除", ko: "생성 차감" },
   refund: { zh: "退回积分", ko: "크레딧 환불" },
   topup: { zh: "会员积分到账", ko: "멤버십 크레딧 지급" },
@@ -35,15 +35,18 @@ export default async function AccountPage() {
   const claims = data?.claims;
   if (!claims) redirect("/login");
 
-  const [{ data: profile }, { data: ledger }, { data: prices }, { data: jobRows }, { data: filmRows }, { data: member }] = await Promise.all([
+  const [{ data: profile }, { data: ledger }, { data: prices }, { data: jobRows }, { data: filmRows }, { data: member }, { data: top }] = await Promise.all([
     supabase.from("profiles").select("credits, created_at").eq("id", claims.sub).maybeSingle(),
     supabase.from("credit_ledger").select("id, delta, balance_after, reason, created_at").order("created_at", { ascending: false }).limit(30),
     supabase.from("pricing").select("kind, credits, label_zh, label_ko").order("credits", { ascending: false }),
     supabase.from("jobs").select("id, status, created_at, title:plan->titles->>0, games(zh, ko)").order("created_at", { ascending: false }).limit(20),
     supabase.from("films").select("job_id, status").in("status", ["queued", "running", "done"]).order("created_at", { ascending: false }).limit(50),
-    supabase.from("memberships").select("expires_at, membership_plans(name_zh, name_ko)").gt("expires_at", new Date().toISOString()).maybeSingle(),
+    supabase.from("memberships").select("expires_at, membership_plans(name_zh, name_ko, sort)").gt("expires_at", new Date().toISOString()).maybeSingle(),
+    supabase.from("membership_plans").select("sort").eq("active", true).order("sort", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const membership = member as unknown as { expires_at: string; membership_plans: { name_zh: string; name_ko: string } | null } | null;
+  const membership = member as unknown as { expires_at: string; membership_plans: { name_zh: string; name_ko: string; sort: number } | null } | null;
+  // 2026-12-16 사용자: 계정 페이지에서 버튼 하나로 멤버십 페이지에 가서 등급을 바꾼다. 낮추기는 안 되므로 맨 위 등급이면 버튼을 두지 않는다
+  const topTier = !!membership && !!top && (membership.membership_plans?.sort ?? 0) >= top.sort;
   const films = new Map<string, string>(); // 기획안 → 가장 최근 영상의 상태
   for (const f of filmRows ?? []) if (!films.has(f.job_id)) films.set(f.job_id, f.status);
   const jobs = (jobRows ?? []) as unknown as JobRow[];
@@ -81,15 +84,18 @@ export default async function AccountPage() {
           <p className="acct__member">
             {membership ? (
               <T
-                zh={`${membership.membership_plans?.name_zh ?? ""}会员，到期 ${when(membership.expires_at).slice(0, 10)}`}
-                ko={`${membership.membership_plans?.name_ko ?? ""} 멤버십, ${when(membership.expires_at).slice(0, 10)}에 종료`}
+                zh={`${membership.membership_plans?.name_zh ?? ""}会员，到期 ${when(membership.expires_at).slice(0, 10)}${topTier ? "，已是最高档位" : ""}`}
+                ko={`${membership.membership_plans?.name_ko ?? ""} 멤버십 · ${when(membership.expires_at).slice(0, 10)}까지${topTier ? " · 최고 등급" : ""}`}
               />
             ) : (
-              <>
-                <T zh="还不是会员。" ko="아직 멤버십이 없습니다." /> <Link href="/pricing"><T zh="开通会员 →" ko="멤버십 가입 →" /></Link>
-              </>
+              <T zh="还不是会员。" ko="아직 멤버십이 없습니다." />
             )}
           </p>
+          {!topTier && (
+            <Link className="go go--line acct__plan" href="/pricing">
+              {membership ? <T zh="升级套餐 →" ko="멤버십 업그레이드 →" /> : <T zh="开通会员 →" ko="멤버십 가입 →" />}
+            </Link>
+          )}
         </div>
 
         <div className="acct__side">

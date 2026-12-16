@@ -57,7 +57,7 @@ export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate 
           <p className="make__note">
             <T
               zh={`# 是今日趋势页的排名（数据日期 ${trendsDate}），没有编号的游戏当天没上热门。`}
-              ko={`# 는 오늘의 트렌드 화면의 순위입니다(데이터 ${trendsDate}). 번호가 없는 게임은 그날 인기 목록에 없었습니다.`}
+              ko={`# 숫자는 오늘의 트렌드 순위입니다(데이터 ${trendsDate}). 번호가 없는 게임은 그날 인기 목록에 없었습니다.`}
             />
           </p>
         </div>
@@ -93,7 +93,7 @@ export function PlanForm({ games, price, credits, picked, firstIdea, trendsDate 
         </button>
         <p className="make__note">
           {short ? (
-            <T zh={`需要 ${price} 积分，你还有 ${credits}。`} ko={`${price} 크레딧이 필요합니다. 지금 ${credits} 있습니다.`} />
+            <T zh={`需要 ${price} 积分，你还有 ${credits}。`} ko={`${price} 크레딧이 필요합니다. 현재 ${credits} 크레딧이 있습니다.`} />
           ) : (
             <T
               zh={`现在扣 ${price} 积分，没写成会全部退回。批准后写分镜时再扣积分。`}

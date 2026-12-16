@@ -55,8 +55,8 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
   const from = pay.kind === "upgrade" ? plans?.find((p) => p.id === pay.from_plan) : undefined;
   // 升级 은 차액만 내고 끝나는 날은 그대로다 (016_membership_upgrade.sql)
   const product = from
-    ? { zh: `CUTSCENE B站版 会员升级：${from.name_zh} → ${plan?.name_zh ?? ""}（补差价，到期日不变）`, ko: `CUTSCENE B站 버전 멤버십 올리기: ${from.name_ko} → ${plan?.name_ko ?? ""} (차액, 끝나는 날은 그대로)` }
-    : { zh: `CUTSCENE B站版 ${plan?.name_zh ?? ""}会员 · ${plan?.days ?? 30} 天`, ko: `CUTSCENE B站 버전 ${plan?.name_ko ?? ""} 멤버십 · ${plan?.days ?? 30}일` };
+    ? { zh: `CUTSCENE B站版 会员升级：${from.name_zh} → ${plan?.name_zh ?? ""}（补差价，到期日不变）`, ko: `CUTSCENE 빌리빌리 버전 멤버십 업그레이드: ${from.name_ko} → ${plan?.name_ko ?? ""} (차액 결제, 종료일은 그대로)` }
+    : { zh: `CUTSCENE B站版 ${plan?.name_zh ?? ""}会员 · ${plan?.days ?? 30} 天`, ko: `CUTSCENE 빌리빌리 버전 ${plan?.name_ko ?? ""} 멤버십 · ${plan?.days ?? 30}일` };
 
   return (
     <main className="page page--narrow">
@@ -64,7 +64,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
         <p className="page-head__kicker">/ BILIBILI · CHECKOUT</p>
         <Decode as="h1" className="page-head__title" text={pay.status === "succeeded" ? "PAID" : "CHECKOUT"} stagger={0.05} />
         <p className="page-head__meta">
-          <T zh="模拟收银台：不会真的扣钱，也不收集任何支付信息。" ko="가상 수납대: 실제로 돈이 나가지 않고, 결제 정보도 받지 않습니다." />
+          <T zh="模拟收银台：不会真的扣钱，也不收集任何支付信息。" ko="가상 결제 화면: 실제로 돈이 나가지 않으며, 결제 정보도 받지 않습니다." />
         </p>
       </header>
 
@@ -121,12 +121,12 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
                 <span>+{pay.credits}</span>
               </li>
               <li>
-                <T zh="现在余额" ko="지금 잔액" />
+                <T zh="现在余额" ko="현재 잔액" />
                 <span>{profile?.credits ?? "—"}</span>
               </li>
               {member?.payment_id === pay.id && (
                 <li>
-                  <T zh="会员到期" ko="멤버십 종료" />
+                  <T zh="会员到期" ko="멤버십 종료일" />
                   <span>{when(member.expires_at).slice(0, 10)}</span>
                 </li>
               )}
@@ -143,7 +143,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
         ) : pay.status === "cancelled" || expired ? (
           <div className="pay__done">
             <p className="pay__closed">
-              {expired ? <T zh="订单已过期（30 分钟内未支付）。" ko="주문이 만료됐습니다 (30분 안에 결제하지 않음)." /> : <T zh="订单已取消。" ko="주문을 취소했습니다." />}
+              {expired ? <T zh="订单已过期（30 分钟内未支付）。" ko="주문이 만료되었습니다(30분 안에 결제하지 않음)." /> : <T zh="订单已取消。" ko="주문을 취소했습니다." />}
             </p>
             <Link className="go go--line" href="/pricing">
               <T zh="回到会员页" ko="멤버십 페이지로" />

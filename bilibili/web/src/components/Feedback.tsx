@@ -8,9 +8,9 @@ import { T } from "./T";
 /** 쓸 건가 (supabase/010_feedback.sql 의 would_use 와 같은 값) */
 type Use = "as_is" | "edited" | "no";
 const USES: { id: Use; name: Text }[] = [
-  { id: "as_is", name: { zh: "直接用", ko: "그대로 쓴다" } },
-  { id: "edited", name: { zh: "改了再用", ko: "고쳐서 쓴다" } },
-  { id: "no", name: { zh: "不会用", ko: "안 쓴다" } },
+  { id: "as_is", name: { zh: "直接用", ko: "그대로 사용" } },
+  { id: "edited", name: { zh: "改了再用", ko: "수정해서 사용" } },
+  { id: "no", name: { zh: "不会用", ko: "사용 안 함" } },
 ];
 const SCORES = [1, 2, 3, 4, 5];
 const FAILED: Text = { zh: "没有提交成功，请稍后再试。", ko: "보내지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
@@ -72,14 +72,14 @@ export function Feedback({ jobId, filmId }: { jobId: string; filmId?: string }) 
     return (
       <section className="vote vote--done" id="feedback" aria-live="polite">
         <p className="vote__thanks">
-          <T zh="谢谢，已经收到你的评价。" ko="평가를 받았습니다. 고맙습니다." />
+          <T zh="谢谢，已经收到你的评价。" ko="평가가 등록되었습니다. 감사합니다." />
         </p>
         <p className="vote__sum">
           <T zh={`满意度 ${rating}/5 · ${useName?.zh ?? ""}`} ko={`만족도 ${rating}/5 · ${useName?.ko ?? ""}`} />
         </p>
         {comment && <p className="vote__said">“{comment}”</p>}
         <button className="btn btn--quiet" onClick={() => setEditing(true)}>
-          <T zh="修改评价" ko="평가 고치기" />
+          <T zh="修改评价" ko="평가 수정" />
         </button>
       </section>
     );
@@ -110,7 +110,7 @@ export function Feedback({ jobId, filmId }: { jobId: string; filmId?: string }) 
 
       <fieldset className="vote__q">
         <legend>
-          <T zh={`2. 你会用${what.zh}吗？`} ko={`2. ${what.ko}을 실제로 쓸 건가요?`} />
+          <T zh={`2. 你会用${what.zh}吗？`} ko={`2. ${what.ko}을 실제로 사용할 건가요?`} />
         </legend>
         <div className="vote__uses">
           {USES.map((u) => (
@@ -123,7 +123,7 @@ export function Feedback({ jobId, filmId }: { jobId: string; filmId?: string }) 
 
       <div className="field vote__q">
         <label className="field__label" htmlFor={`vote-${filmId ?? jobId}`}>
-          <T zh="3. 一句话意见（可不填）" ko="3. 한 줄 의견 (안 써도 됩니다)" />
+          <T zh="3. 一句话意见（可不填）" ko="3. 한 줄 의견 (선택)" />
           <em>{comment.length}/300</em>
         </label>
         <textarea
@@ -153,7 +153,7 @@ export function Feedback({ jobId, filmId }: { jobId: string; filmId?: string }) 
       <p className="vote__note">
         <T
           zh="回答只用来改进这个网站，也会不记名地写进我们的课程报告。"
-          ko="답변은 이 사이트를 고치는 데 쓰고, 이름 없이 수업 보고서의 통계에도 씁니다."
+          ko="답변은 사이트 개선에 쓰이며, 익명으로 수업 보고서의 통계에도 사용됩니다."
         />
       </p>
     </form>

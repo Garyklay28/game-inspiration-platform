@@ -33,7 +33,7 @@ export default async function ManageUsersPage() {
         <p className="page-head__meta">
           <T
             zh="每个注册的人一行，最新的在上面。用户只写编号（和 CSV 一样，按注册先后），测试和内部账号标了「测试」。"
-            ko="가입한 사람마다 한 줄, 최근 가입이 위입니다. 사람은 번호(CSV 와 같이 가입 순서)로만 적고, 테스트·내부 계정에는 「테스트」 표시가 있습니다."
+            ko="가입한 사람마다 한 줄, 최근 가입이 위입니다. 사람은 번호(CSV와 같이 가입 순서)로만 적고, 테스트·내부 계정에는 「테스트」 표시가 있습니다."
           />
         </p>
       </header>
@@ -41,7 +41,7 @@ export default async function ManageUsersPage() {
         <ManageLogin />
       ) : users === "failed" ? (
         <p className="note">
-          <T zh="读不到用户。数据库里可能还没有加这个功能（014_manage_admin.sql）。" ko="사용자를 읽지 못했습니다. DB 에 이 기능(014_manage_admin.sql)이 아직 없을 수 있습니다." />
+          <T zh="读不到用户。数据库里可能还没有加这个功能（014_manage_admin.sql）。" ko="사용자를 읽지 못했습니다. DB에 이 기능(014_manage_admin.sql)이 아직 없을 수 있습니다." />
         </p>
       ) : (
         <>
@@ -94,7 +94,7 @@ export default async function ManageUsersPage() {
             <p className="note">
               <T
                 zh="「成片」只算做成的，「付款」是模拟支付成功的次数。邮箱只给管理员看前两个字，只读模式下不显示。"
-                ko="「영상」 은 완성된 것만, 「결제」 는 가상 결제가 성공한 횟수입니다. 이메일은 관리자에게만 앞 두 글자를 보이고, 읽기 전용에서는 보이지 않습니다."
+                ko="「영상」은 완성된 것만, 「결제」는 가상 결제가 성공한 횟수입니다. 이메일은 관리자에게만 앞 두 글자가 보이고, 읽기 전용에서는 보이지 않습니다."
               />
             </p>
             {isAdmin && <AdjustCredits users={users} />}
@@ -109,7 +109,7 @@ export default async function ManageUsersPage() {
                       <span>
                         <b>{x.who}</b> {x.delta > 0 ? `+${x.delta}` : `−${Math.abs(x.delta)}`}
                         <small>
-                          <T zh={` → 余 ${x.balance_after} · ${at(x.at)}`} ko={` → 남은 ${x.balance_after} · ${at(x.at)}`} />
+                          <T zh={` → 余 ${x.balance_after} · ${at(x.at)}`} ko={` → 잔액 ${x.balance_after} · ${at(x.at)}`} />
                         </small>
                       </span>
                       <span>{x.note}</span>

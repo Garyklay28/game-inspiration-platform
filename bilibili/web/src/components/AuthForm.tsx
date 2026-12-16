@@ -15,10 +15,10 @@ const ERRORS: Record<string, { zh: string; ko: string }> = {
   user_already_exists: { zh: "这个邮箱已经注册过，请直接登录。", ko: "이미 가입한 이메일입니다. 로그인해 주세요." },
   email_exists: { zh: "这个邮箱已经注册过，请直接登录。", ko: "이미 가입한 이메일입니다. 로그인해 주세요." },
   weak_password: { zh: "密码太简单了，请用至少 8 位、同时有字母和数字的密码。", ko: "비밀번호가 너무 단순합니다. 8자 이상, 영문과 숫자를 섞어 주세요." },
-  email_not_confirmed: { zh: "邮箱还没确认，请先点确认邮件里的链接。", ko: "이메일 인증이 아직입니다. 인증 메일의 링크를 먼저 눌러 주세요." },
-  over_email_send_rate_limit: { zh: "发信太频繁，请稍后再试。", ko: "메일을 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요." },
+  email_not_confirmed: { zh: "邮箱还没确认，请先点确认邮件里的链接。", ko: "아직 이메일 인증이 완료되지 않았습니다. 인증 메일의 링크를 먼저 눌러 주세요." },
+  over_email_send_rate_limit: { zh: "发信太频繁，请稍后再试。", ko: "메일 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." },
   over_request_rate_limit: { zh: "操作太频繁，请稍后再试。", ko: "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." },
-  signup_disabled: { zh: "暂时关闭了注册。", ko: "지금은 가입을 받지 않습니다." },
+  signup_disabled: { zh: "暂时关闭了注册。", ko: "현재는 회원가입을 받지 않습니다." },
   validation_failed: { zh: "邮箱格式不对。", ko: "이메일 형식이 맞지 않습니다." },
 };
 
@@ -77,7 +77,7 @@ export function AuthForm({ linkError = false, bonus = null }: { linkError?: bool
         // Supabase 에서 "이메일 인증"을 켜 둔 경우: 메일의 링크를 눌러야 로그인된다
         setMsg({
           zh: `确认邮件已发到 ${email}，点邮件里的链接就能完成注册。`,
-          ko: `${email} 로 인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 끝납니다.`,
+          ko: `${email} 주소로 인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 완료됩니다.`,
           tone: "ok",
         });
         setBusy(false);
@@ -144,7 +144,7 @@ export function AuthForm({ linkError = false, bonus = null }: { linkError?: bool
               ko={
                 <>
                   <a href={LEGAL[0].href} target="_blank" rel="noreferrer">이용약관</a>과{" "}
-                  <a href={LEGAL[1].href} target="_blank" rel="noreferrer">개인정보 처리방침</a>을 읽었고 동의합니다
+                  <a href={LEGAL[1].href} target="_blank" rel="noreferrer">개인정보 처리방침</a>을 읽고 동의합니다
                 </>
               }
             />

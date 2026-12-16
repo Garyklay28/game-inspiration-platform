@@ -66,9 +66,9 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
       )}
       <p className="judge__ask">
         {!r.can_approve ? (
-          <T zh="这一稿没过自动检查，原因写在下面。用不用，你说了算。" ko="이번 원고는 자동 검사를 통과하지 못했습니다. 이유는 아래에 있고, 쓸지는 직접 정하세요." />
+          <T zh="这一稿没过自动检查，原因写在下面。用不用，你说了算。" ko="이번 원고는 자동 검사를 통과하지 못했습니다. 이유는 아래에 있고, 사용할지는 직접 결정해 주세요." />
         ) : r.passed !== false ? (
-          <T zh="策划案写好了，看看要不要用。" ko="기획안이 완성됐습니다. 쓸지 한번 보세요." />
+          <T zh="策划案写好了，看看要不要用。" ko="기획안이 완성되었습니다. 사용할지 확인해 보세요." />
         ) : weak ? (
           <T zh={`策划案写好了。AI 评审觉得「${weak}」偏弱，原因在下面。要不要用，由你决定。`} ko={`기획안이 완성되었습니다. AI 평가에서 「${weak}」 점수가 낮았습니다(이유는 아래). 쓸지는 직접 결정해 주세요.`} />
         ) : (
@@ -80,12 +80,12 @@ function ReviewPanel({ job, price, act, busy }: { job: Job; price: number; act: 
           {r.can_approve ? (
             <T zh={`批准，写分镜 · ${price} 积分`} ko={`승인하고 콘티 만들기 · ${price} 크레딧`} />
           ) : (
-            <T zh={`仍然批准，写分镜 · ${price} 积分`} ko={`그래도 승인하고 콘티 쓰기 · ${price} 크레딧`} />
+            <T zh={`仍然批准，写分镜 · ${price} 积分`} ko={`그래도 승인하고 콘티 만들기 · ${price} 크레딧`} />
           )}
         </button>
         {r.can_rewrite && (
           <button className="btn" disabled={busy} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <T zh={`打回重写 · 还能 ${r.rewrites_left} 次`} ko={`돌려보내기 · ${r.rewrites_left}번 남음`} />
+            <T zh={`打回重写 · 还能 ${r.rewrites_left} 次`} ko={`수정 요청 · ${r.rewrites_left}번 남음`} />
           </button>
         )}
         <button className="btn btn--quiet" disabled={busy} onClick={() => act("stop")}>
@@ -245,7 +245,7 @@ export function JobView({ first, seen, storyboardPrice, filmPrice }: { first: Jo
       {job.status === "failed" && job.error === "no_material" && !!job.review?.research?.alternatives_zh.length && (
         <section className="alts">
           <p>
-            <T zh="可以试试这些相近的方向：" ko="이런 가까운 방향은 어떤가요:" />
+            <T zh="可以试试这些相近的方向：" ko="이런 비슷한 방향은 어떨까요:" />
           </p>
           <div>
             {job.review.research.alternatives_zh.map((a) => (
