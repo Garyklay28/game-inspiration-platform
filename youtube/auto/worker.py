@@ -33,7 +33,7 @@ from pathlib import Path
 
 BUCKET = "yt-recordings"
 W, H, FPS = 1080, 1920, 30  # youtube/AGENTS.md 규격
-MAX_LINE = 16  # 자막 한 줄 글자 수
+MAX_LINE = 13  # 자막 한 줄 글자 수 (12/16: 글자를 키우면서 16 → 13)
 MIN_TOTAL, MAX_TOTAL = 15.0, 45.0
 N_FRAMES = 10
 MAX_OUT_TOKENS = 3500  # 12/16: 컷 목록과 함께 기획안(brief)도 받는다
@@ -91,7 +91,7 @@ def extract_frames(video: Path, duration: float, workdir: Path) -> list[tuple[fl
 
 
 def wrap_caption(text: str) -> str:
-    """한 줄 16자, 최대 2줄로 맞춘다. 넘치는 글자는 버린다."""
+    """한 줄 MAX_LINE 자, 최대 2줄로 맞춘다. 넘치는 글자는 버린다."""
     text = re.sub(r"\s+", " ", text.replace("\\n", "\n").replace("\n", " ")).strip()
     if len(text) <= MAX_LINE:
         return text
@@ -117,8 +117,8 @@ def write_ass(items: list[tuple[float, float, str]], path: Path) -> None:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Default,Noto Sans CJK KR,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,"
-        "1,0,0,0,100,100,0,0,1,5,1,2,60,60,420,1\n\n"
+        "Style: Default,Noto Sans CJK KR,76,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,"
+        "1,0,0,0,100,100,0,0,1,6,1,2,40,40,420,1\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
     lines = []
