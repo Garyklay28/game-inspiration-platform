@@ -109,3 +109,20 @@ on conflict (id) do nothing;
 
 insert into service_status (id, generation_stopped) values (1, false)
 on conflict (id) do nothing;
+
+-- 12/16: 문의 게시판 (교수님 피드백). 상태: 접수 → 처리 중 → 답변 완료.
+-- admin_memo 는 관리자만 보는 내부 메모다(사용자 화면으로 내보내지 않는다).
+create table if not exists support_tickets (
+  id bigint generated always as identity primary key,
+  email text not null,
+  category text not null default '기타',
+  title text not null,
+  body text not null,
+  status text not null default '접수',
+  admin_reply text,
+  admin_memo text,
+  created_at timestamptz not null default now(),
+  replied_at timestamptz
+);
+create index if not exists support_tickets_email_idx on support_tickets (email);
+alter table support_tickets enable row level security;

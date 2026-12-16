@@ -21,9 +21,7 @@ export default function StopButton({ initialStopped = false }: { initialStopped?
     <button
       onClick={toggle}
       disabled={loading}
-      className={`px-4 py-2 text-sm font-medium tracking-wide text-white ${
-        stopped ? "bg-neutral-600" : "bg-red-600"
-      }`}
+      className={`rounded-[10px] px-5 py-3 text-sm font-bold text-white ${stopped ? "bg-neutral-600" : "bg-red-600"}`}
     >
       {stopped ? "생성 재개" : "전체 생성 중지"}
     </button>

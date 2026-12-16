@@ -3,6 +3,10 @@ import StopButton from "./StopButton";
 import ByokForm from "./ByokForm";
 import LogoutButton from "./LogoutButton";
 import RequestRow from "./RequestRow";
+import TicketRow from "./TicketRow";
+import Link from "next/link";
+import { PageHead } from "@/components/PageHead";
+import { getTickets } from "@/lib/support";
 
 // 매 요청마다 최신 결제·신청·사용 내역을 봐야 하는 페이지라 정적 셸로 구워지면
 // 안 된다 — connection()을 쓰는 db.ts 읽기 함수들과 맞춰 블로킹 렌더로 둔다.
@@ -14,13 +18,15 @@ export const instant = false;
 // 3) 장애 시 BYOK 폴백 입력    4) 대시보드(사용 내역 + 신청 큐/생성물)
 // 12/15: 수익화 검증(가상 결제 로그 + CSV 내보내기) + 신청 큐(결제 후 실제로
 // 쓰는 경로가 없다는 지적 반영) 추가. 메인 사이트와 같은 팔레트·글꼴로 맞춤.
+// 12/16: 사용자 화면과 같은 CUTSCENE 디자인으로 다시 짜고, 문의 게시판(답변·내부 메모)을 추가.
 export default async function AdminPage() {
-  const [usageLog, paymentLog, requests, stopped, realDb] = await Promise.all([
+  const [usageLog, paymentLog, requests, stopped, realDb, tickets] = await Promise.all([
     getUsageLog(),
     getPaymentLog(),
     getRequests(),
     getServiceStopped(),
     Promise.resolve(isUsingRealDb()),
+    getTickets(),
   ]);
   const totalCredits = usageLog.reduce((sum, e) => sum + e.creditsUsed, 0);
   const totalRevenue = paymentLog
@@ -28,159 +34,208 @@ export default async function AdminPage() {
     .reduce((sum, p) => sum + p.amountKrw, 0);
   const openRequests = requests.filter((r) => r.status !== "완료").length;
 
+  const openTickets = tickets.filter((t) => t.status !== "답변 완료").length;
+  const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12 space-y-10">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Admin</h1>
-          <p className="text-sm text-dim normal-case">
-            {realDb
-              ? "Supabase에 연결됨 — 실 데이터입니다."
-              : "SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY 미설정 — 목(mock) 데이터입니다."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-xs px-3 py-1 border ${
-              realDb ? "border-accent text-accent" : "border-line text-dim"
-            }`}
-          >
-            {realDb ? "LIVE" : "MOCK"}
-          </span>
+    <div lang="ko">
+      <div className="admin-bar">
+        <Link href="/youtube" className="nav__logo">
+          CUTSCENE
+        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <span className={"tag" + (realDb ? " tag--hot" : "")}>{realDb ? "LIVE" : "MOCK"}</span>
+          <Link href="/youtube" className="linkbtn">
+            사용자 화면
+          </Link>
           <LogoutButton />
         </div>
-      </header>
+      </div>
+      <main className="page" style={{ paddingTop: "clamp(30px, 3.4vw, 50px)" }}>
+        <PageHead kicker="/ CUTSCENE / YOUTUBE / ADMIN" word="ADMIN">
+          {realDb
+            ? "Supabase에 연결됨. 실 데이터입니다."
+            : "SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY 미설정. 목(mock) 데이터입니다."}
+        </PageHead>
 
-      <section className="border border-line bg-panel p-5">
-        <h2 className="font-semibold mb-2">긴급 생성중지</h2>
-        <p className="text-sm text-dim mb-3 normal-case">
-          서비스 장애가 감지되면 이 버튼으로 전체 생성 요청을 즉시 멈춥니다.
-        </p>
-        <StopButton initialStopped={stopped} />
-      </section>
+        <section className="tiles">
+          <div className="tile">
+            <p className="tile__label">대기 중인 신청</p>
+            <p className="tile__num">{openRequests}</p>
+            <p className="tile__sub">전체 {requests.length}건</p>
+          </div>
+          <div className="tile">
+            <p className="tile__label">답변할 문의</p>
+            <p className="tile__num">{openTickets}</p>
+            <p className="tile__sub">전체 {tickets.length}건</p>
+          </div>
+          <div className="tile">
+            <p className="tile__label">사용 크레딧</p>
+            <p className="tile__num">{totalCredits.toLocaleString()}</p>
+            <p className="tile__sub">사용 내역 합계</p>
+          </div>
+          <div className="tile">
+            <p className="tile__label">가상 결제액</p>
+            <p className="tile__num">₩{totalRevenue.toLocaleString()}</p>
+            <p className="tile__sub">실제 결제 아님</p>
+          </div>
+        </section>
 
-      <section className="border border-line bg-panel p-5">
-        <h2 className="font-semibold mb-2">BYOK 폴백 (장애 시 자기 API 키 사용)</h2>
-        <p className="text-sm text-dim mb-3 normal-case">
-          서비스 장애 중에도 사용자가 자기 API 키를 넣으면 계속 쓸 수 있게 합니다.
-          (아직 저장은 안 함 — 암호화 저장 설계 전 단계)
-        </p>
-        <ByokForm />
-      </section>
+        <section className="admin-sec">
+          <div className="admin-two">
+            <div className="pod">
+              <h2 className="pod__name" style={{ marginTop: 0 }}>
+                긴급 생성중지
+              </h2>
+              <p className="note" style={{ marginBottom: 18 }}>
+                서비스 장애가 감지되면 이 버튼으로 전체 생성 요청을 즉시 멈춥니다.
+              </p>
+              <div>
+                <StopButton initialStopped={stopped} />
+              </div>
+            </div>
+            <div className="pod">
+              <h2 className="pod__name" style={{ marginTop: 0 }}>
+                BYOK 폴백
+              </h2>
+              <p className="note" style={{ marginBottom: 18 }}>
+                서비스 장애 중에도 사용자가 자기 API 키를 넣으면 계속 쓸 수 있게 합니다. (아직 저장은 안 함. 암호화 저장 설계 전
+                단계)
+              </p>
+              <ByokForm />
+            </div>
+          </div>
+        </section>
 
-      <section>
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="font-semibold">
-            신청 큐 {openRequests > 0 && <span className="text-accent">({openRequests}건 대기)</span>}
-          </h2>
-        </div>
-        <p className="text-xs text-dim normal-case mb-3">
-          결제한 고객이 /youtube/request 에서 넣은 신청입니다. 녹화 영상을 받아 실제
-          yt_pipeline으로 제작한 뒤, 완성 영상 링크를 넣고 상태를 &quot;완료&quot;로 바꾸면
-          고객이 /youtube/my 에서 바로 다운로드할 수 있습니다.
-        </p>
-        {requests.length === 0 ? (
-          <p className="text-sm text-dim normal-case">아직 신청이 없습니다.</p>
-        ) : (
-          <table className="w-full text-sm border-collapse">
-            <thead>
-              <tr className="border-b border-line text-left text-dim">
-                <th className="py-2 font-normal">이메일</th>
-                <th className="py-2 font-normal">게임</th>
-                <th className="py-2 font-normal">요청사항</th>
-                <th className="py-2 font-normal">크레딧</th>
-                <th className="py-2 font-normal">상태</th>
-                <th className="py-2 font-normal">원본 녹화</th>
-                <th className="py-2 font-normal">완성 영상</th>
-                <th className="py-2 font-normal">신청일</th>
-                <th className="py-2 font-normal"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {requests.map((r) => (
-                <RequestRow key={r.id} request={r} />
+        <section className="admin-sec" id="tickets">
+          <div className="admin-sec__head">
+            <h2>
+              문의 게시판 {openTickets > 0 && <b>({openTickets}건 답변 대기)</b>}
+            </h2>
+          </div>
+          <p className="note" style={{ marginBottom: 14 }}>
+            사용자가 /youtube/support 에서 남긴 문의입니다. 답변은 사용자 화면에 보이고, 내부 메모는 관리자만 봅니다.
+          </p>
+          {tickets.length === 0 ? (
+            <p className="note">아직 문의가 없습니다.</p>
+          ) : (
+            <div style={{ borderTop: "1px solid var(--line)" }}>
+              {tickets.map((t) => (
+                <TicketRow key={t.id} ticket={t} />
               ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+            </div>
+          )}
+        </section>
 
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold">사용 내역 (총 {totalCredits} 크레딧)</h2>
-          <a
-            href="/api/admin/export/usage"
-            className="text-xs border border-line px-3 py-1.5 hover:text-accent"
-          >
-            CSV 다운로드
-          </a>
-        </div>
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-line text-left text-dim">
-              <th className="py-2 font-normal">사용자</th>
-              <th className="py-2 font-normal">작업</th>
-              <th className="py-2 font-normal">크레딧</th>
-              <th className="py-2 font-normal">시각</th>
-            </tr>
-          </thead>
-          <tbody>
-            {usageLog.map((e) => (
-              <tr key={e.id} className="border-b border-line">
-                <td className="py-2 normal-case">{e.userName}</td>
-                <td className="py-2 normal-case">{e.action}</td>
-                <td className="py-2">{e.creditsUsed}</td>
-                <td className="py-2 text-dim">
-                  {new Date(e.createdAt).toLocaleString("ko-KR")}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+        <section className="admin-sec" id="requests">
+          <div className="admin-sec__head">
+            <h2>
+              신청 큐 {openRequests > 0 && <b>({openRequests}건 대기)</b>}
+            </h2>
+          </div>
+          <p className="note" style={{ marginBottom: 14 }}>
+            사용자가 /youtube/request 에서 넣은 신청입니다. 녹화본이 있으면 자동 제작이 돌고, 직접 만든 완성 영상을 올리고
+            상태를 &quot;완료&quot;로 바꾸면 사용자가 /youtube/my 에서 바로 내려받습니다.
+          </p>
+          {requests.length === 0 ? (
+            <p className="note">아직 신청이 없습니다.</p>
+          ) : (
+            <div className="scroll-x">
+              <table className="ledger__table ledger__table--wide">
+                <thead>
+                  <tr>
+                    <th>이메일</th>
+                    <th>게임</th>
+                    <th>요청사항</th>
+                    <th>크레딧</th>
+                    <th>상태</th>
+                    <th>원본 녹화</th>
+                    <th>완성 영상</th>
+                    <th>신청일</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.map((r) => (
+                    <RequestRow key={r.id} request={r} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-      <section>
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="font-semibold">가상 결제 로그 (총 ₩{totalRevenue.toLocaleString()})</h2>
-          <a
-            href="/api/admin/export/payments"
-            className="text-xs border border-line px-3 py-1.5 hover:text-accent"
-          >
-            CSV 다운로드
-          </a>
-        </div>
-        <p className="text-xs text-accent mb-3 normal-case">
-          실제 PG 연동 전 — provider_ref가 VIRTUAL-로 시작하는 결제는 전부 가상 결제입니다.
-        </p>
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-line text-left text-dim">
-              <th className="py-2 font-normal">요금제</th>
-              <th className="py-2 font-normal">결제수단</th>
-              <th className="py-2 font-normal">금액</th>
-              <th className="py-2 font-normal">크레딧</th>
-              <th className="py-2 font-normal">거래번호</th>
-              <th className="py-2 font-normal">상태</th>
-              <th className="py-2 font-normal">시각</th>
-            </tr>
-          </thead>
-          <tbody>
-            {paymentLog.map((p) => (
-              <tr key={p.id} className="border-b border-line">
-                <td className="py-2 normal-case">{p.tierName}</td>
-                <td className="py-2 normal-case">{p.provider}</td>
-                <td className="py-2">₩{p.amountKrw.toLocaleString()}</td>
-                <td className="py-2">{p.creditsGranted}</td>
-                <td className="py-2 text-xs">{p.providerRef}</td>
-                <td className="py-2 normal-case">{p.status}</td>
-                <td className="py-2 text-dim">
-                  {new Date(p.createdAt).toLocaleString("ko-KR")}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </main>
+        <section className="admin-sec">
+          <div className="admin-sec__head">
+            <h2>사용 내역</h2>
+            <a href="/api/admin/export/usage" className="go go--line">
+              CSV 내려받기 ↓
+            </a>
+          </div>
+          <div className="scroll-x">
+            <table className="ledger__table">
+              <thead>
+                <tr>
+                  <th>사용자</th>
+                  <th>작업</th>
+                  <th className="num">크레딧</th>
+                  <th className="num">시각</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usageLog.map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.userName}</td>
+                    <td>{e.action}</td>
+                    <td className="num">{e.creditsUsed}</td>
+                    <td className="num">{when(e.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="admin-sec" style={{ borderBottom: 0 }}>
+          <div className="admin-sec__head">
+            <h2>가상 결제 로그</h2>
+            <a href="/api/admin/export/payments" className="go go--line">
+              CSV 내려받기 ↓
+            </a>
+          </div>
+          <p className="msg msg--ok" style={{ marginBottom: 14 }}>
+            실제 PG 연동 전입니다. provider_ref가 VIRTUAL-로 시작하는 결제는 전부 가상 결제입니다.
+          </p>
+          <div className="scroll-x">
+            <table className="ledger__table">
+              <thead>
+                <tr>
+                  <th>요금제</th>
+                  <th>결제수단</th>
+                  <th>거래번호</th>
+                  <th>상태</th>
+                  <th className="num">금액</th>
+                  <th className="num">크레딧</th>
+                  <th className="num">시각</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paymentLog.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.tierName}</td>
+                    <td>{p.provider}</td>
+                    <td>{p.providerRef}</td>
+                    <td>{p.status}</td>
+                    <td className="num">₩{p.amountKrw.toLocaleString()}</td>
+                    <td className="num">{p.creditsGranted}</td>
+                    <td className="num">{when(p.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

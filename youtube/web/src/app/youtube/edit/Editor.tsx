@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { EditSegment } from "@/lib/db";
+import { T } from "@/components/T";
 
 // 12/15: 자동 제작 결과를 여는 편집 화면. 프리미어의 배치(왼쪽 클립 목록, 가운데
 // 프로그램 모니터, 오른쪽 속성, 아래 타임라인)를 따랐다.
@@ -48,7 +49,7 @@ export default function Editor(props: {
   const [exportState, setExportState] = useState<"idle" | "sending" | "queued" | "error">(
     props.exporting ? "queued" : "idle",
   );
-  const [exportMsg, setExportMsg] = useState("");
+  const [exportMsg, setExportMsg] = useState<"" | "bad_length" | "failed">("");
 
   const starts = useMemo(() => {
     const out: number[] = [];
@@ -247,16 +248,12 @@ export default function Editor(props: {
       } else {
         setExportState(data.status === "busy" ? "queued" : "error");
         setExportMsg(
-          data.status === "bad_length"
-            ? "전체 길이는 3초에서 180초 사이여야 합니다."
-            : data.status === "busy"
-              ? ""
-              : "내보내기 요청에 실패했습니다. 다시 시도해주세요.",
+          data.status === "bad_length" ? "bad_length" : data.status === "busy" ? "" : "failed",
         );
       }
     } catch {
       setExportState("error");
-      setExportMsg("내보내기 요청에 실패했습니다. 다시 시도해주세요.");
+      setExportMsg("failed");
     }
   };
 
@@ -275,11 +272,11 @@ export default function Editor(props: {
         </a>
         <span className="text-xs text-dim">/</span>
         <span className="font-semibold truncate">{props.title || props.game}</span>
-        <span className="text-xs text-dim">{dirty ? "수정됨(저장 전)" : ""}</span>
+        <span className="text-xs text-dim">{dirty ? <T ko="수정됨(저장 전)" en="Edited (not exported)" /> : ""}</span>
         <div className="ml-auto flex items-center gap-2">
           {props.finalUrl && (
             <a href={props.finalUrl} target="_blank" rel="noreferrer" className={btn}>
-              그대로 다운로드
+              <T ko="그대로 다운로드" en="Download as is" />
             </a>
           )}
           <button
@@ -287,22 +284,31 @@ export default function Editor(props: {
             disabled={exportState === "sending" || exportState === "queued"}
             className="rounded-md bg-accent text-background px-3 py-1 text-xs font-bold disabled:opacity-50"
           >
-            {exportState === "sending" ? "요청 중…" : exportState === "queued" ? "내보내는 중…" : "내보내기"}
+            {exportState === "sending" ? <T ko="요청 중…" en="Sending…" /> : exportState === "queued" ? <T ko="내보내는 중…" en="Exporting…" /> : <T ko="내보내기" en="Export" />}
           </button>
         </div>
       </header>
       {(exportState === "queued" || exportMsg) && (
         <p className={`px-4 py-1.5 text-xs border-b border-line ${exportState === "error" ? "text-red-400" : "text-accent"}`}>
-          {exportState === "queued"
-            ? "수정본을 다시 만드는 중입니다. 몇 분 뒤 「내 신청」에서 새 영상을 받을 수 있어요. 끝나기 전에는 다시 내보낼 수 없습니다."
-            : exportMsg}
+          {exportState === "queued" ? (
+            <T
+              ko="수정본을 다시 만드는 중입니다. 몇 분 뒤 MY SHORTS 에서 새 영상을 받을 수 있습니다. 끝나기 전에는 다시 내보낼 수 없습니다."
+              en="Rendering your edit. The new video will be in MY SHORTS in a few minutes. You can't export again until it finishes."
+            />
+          ) : exportMsg === "bad_length" ? (
+            <T ko="전체 길이는 3초에서 180초 사이여야 합니다." en="Total length must be between 3 and 180 seconds." />
+          ) : (
+            <T ko="내보내기 요청에 실패했습니다. 다시 시도해주세요." en="The export request failed. Please try again." />
+          )}
         </p>
       )}
 
       {/* 가운데: 클립 목록 · 모니터 · 속성 */}
       <div className="flex flex-1 min-h-0">
         <aside className="w-56 shrink-0 border-r border-line overflow-y-auto p-3">
-          <p className="text-[.65rem] tracking-[.1em] text-dim mb-2">클립 {tl.length}개</p>
+          <p className="text-[.65rem] tracking-[.1em] text-dim mb-2">
+            <T ko={`클립 ${tl.length}개`} en={`${tl.length} clips`} />
+          </p>
           {tl.map((s, i) => (
             <button
               key={s.id}
@@ -312,9 +318,9 @@ export default function Editor(props: {
               }}
               className={`block w-full text-left border px-2 py-1.5 mb-1.5 ${i === sel ? "border-accent" : "border-line"}`}
             >
-              <span className="block text-xs truncate">{i + 1}. {s.caption || "(자막 없음)"}</span>
+              <span className="block text-xs truncate">{i + 1}. {s.caption || <T ko="(자막 없음)" en="(no caption)" />}</span>
               <span className="block text-[.65rem] text-dim">
-                {outLen(s).toFixed(1)}초 · {s.speed}x · {s.gain_db <= -60 ? "음소거" : `${s.gain_db > 0 ? "+" : ""}${s.gain_db}dB`}
+                {outLen(s).toFixed(1)}s · {s.speed}x · {s.gain_db <= -60 ? "MUTE" : `${s.gain_db > 0 ? "+" : ""}${s.gain_db}dB`}
               </span>
             </button>
           ))}
@@ -352,20 +358,26 @@ export default function Editor(props: {
           </div>
           <div className="flex items-center gap-3 mt-2 text-xs">
             <button onClick={togglePlay} className={btn}>
-              {playing ? "일시정지" : "재생"}
+              {playing ? <T ko="일시정지" en="Pause" /> : <T ko="재생" en="Play" />}
             </button>
             <span className="text-accent tabular-nums">{fmt(t)}</span>
             <span className="text-dim tabular-nums">/ {fmt(total)}</span>
-            <span className="text-dim">스페이스: 재생·정지</span>
+            <span className="text-dim">
+              <T ko="스페이스: 재생·정지" en="Space: play / pause" />
+            </span>
           </div>
         </section>
 
         <aside className="w-72 shrink-0 border-l border-line overflow-y-auto p-3 space-y-3">
-          <p className="text-[.65rem] tracking-[.1em] text-dim">선택한 클립 {sel + 1}</p>
+          <p className="text-[.65rem] tracking-[.1em] text-dim">
+            <T ko={`선택한 클립 ${sel + 1}`} en={`Selected clip ${sel + 1}`} />
+          </p>
           {selected && (
             <>
               <div>
-                <label className={label}>자막</label>
+                <label className={label}>
+                  <T ko="자막" en="Caption" />
+                </label>
                 <textarea
                   rows={2}
                   value={selected.caption}
@@ -376,7 +388,9 @@ export default function Editor(props: {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className={label}>시작(원본, 초)</label>
+                  <label className={label}>
+                    <T ko="시작(원본, 초)" en="In (source, s)" />
+                  </label>
                   <input
                     type="number"
                     step={0.1}
@@ -386,7 +400,9 @@ export default function Editor(props: {
                   />
                 </div>
                 <div>
-                  <label className={label}>끝(원본, 초)</label>
+                  <label className={label}>
+                    <T ko="끝(원본, 초)" en="Out (source, s)" />
+                  </label>
                   <input
                     type="number"
                     step={0.1}
@@ -398,15 +414,17 @@ export default function Editor(props: {
               </div>
               <div className="flex gap-2">
                 <button onClick={() => patch(sel, { in: round2(srcNow()) })} disabled={sel !== cur} className={btn}>
-                  지금 위치를 시작으로
+                  <T ko="지금 위치를 시작으로" en="Set in here" />
                 </button>
                 <button onClick={() => patch(sel, { out: round2(srcNow()) })} disabled={sel !== cur} className={btn}>
-                  지금 위치를 끝으로
+                  <T ko="지금 위치를 끝으로" en="Set out here" />
                 </button>
               </div>
 
               <div>
-                <label className={label}>속도 {selected.speed}x (결과 길이 {outLen(selected).toFixed(1)}초)</label>
+                <label className={label}>
+                  <T ko={`속도 ${selected.speed}x (결과 길이 ${outLen(selected).toFixed(1)}초)`} en={`Speed ${selected.speed}x (output ${outLen(selected).toFixed(1)}s)`} />
+                </label>
                 <div className="flex flex-wrap gap-1">
                   {SPEEDS.map((sp) => (
                     <button
@@ -422,7 +440,7 @@ export default function Editor(props: {
 
               <div>
                 <label className={label}>
-                  소리 크기 {selected.gain_db <= -60 ? "음소거" : `${selected.gain_db > 0 ? "+" : ""}${selected.gain_db} dB`}
+                  <T ko="소리 크기" en="Volume" /> {selected.gain_db <= -60 ? <T ko="음소거" en="Muted" /> : `${selected.gain_db > 0 ? "+" : ""}${selected.gain_db} dB`}
                 </label>
                 <input
                   type="range"
@@ -440,14 +458,18 @@ export default function Editor(props: {
                       checked={selected.gain_db <= -60}
                       onChange={(e) => patch(sel, { gain_db: e.target.checked ? -60 : 0 })}
                     />
-                    음소거
+                    <T ko="음소거" en="Mute" />
                   </label>
-                  <span>0dB보다 키운 소리는 내보낸 파일에만 반영</span>
+                  <span>
+                    <T ko="0dB보다 키운 소리는 내보낸 파일에만 반영" en="Boost above 0 dB applies only to the export" />
+                  </span>
                 </div>
               </div>
 
               <div>
-                <label className={label}>화면 위치(왼쪽 ↔ 오른쪽)</label>
+                <label className={label}>
+                  <T ko="화면 위치(왼쪽 ↔ 오른쪽)" en="Frame position (left ↔ right)" />
+                </label>
                 <input
                   type="range"
                   min={0}
@@ -461,19 +483,19 @@ export default function Editor(props: {
 
               <div className="flex flex-wrap gap-1.5 pt-1 border-t border-line">
                 <button onClick={split} disabled={sel !== cur} className={btn}>
-                  지금 위치에서 자르기
+                  <T ko="지금 위치에서 자르기" en="Split here" />
                 </button>
                 <button onClick={duplicate} className={btn}>
-                  복제
+                  <T ko="복제" en="Duplicate" />
                 </button>
                 <button onClick={() => move(-1)} disabled={sel === 0} className={btn}>
-                  ← 앞으로
+                  <T ko="← 앞으로" en="← Earlier" />
                 </button>
                 <button onClick={() => move(1)} disabled={sel === tl.length - 1} className={btn}>
-                  뒤로 →
+                  <T ko="뒤로 →" en="Later →" />
                 </button>
                 <button onClick={remove} disabled={tl.length <= 1} className={`${btn} text-red-400`}>
-                  삭제
+                  <T ko="삭제" en="Delete" />
                 </button>
               </div>
             </>
@@ -485,14 +507,20 @@ export default function Editor(props: {
       <footer className="h-56 shrink-0 border-t border-line bg-panel flex flex-col">
         <div className="flex items-center gap-3 px-3 py-1 border-b border-line text-[.65rem] text-dim">
           <span className="text-accent tabular-nums">{fmt(t)}</span>
-          <span>확대</span>
+          <span>
+            <T ko="확대" en="Zoom" />
+          </span>
           <input type="range" min={16} max={160} value={pps} onChange={(e) => setPps(Number(e.target.value))} />
-          <span>원본 길이 {srcDur ? fmt(srcDur) : "…"}</span>
+          <span>
+            <T ko="원본 길이" en="Source length" /> {srcDur ? fmt(srcDur) : "…"}
+          </span>
         </div>
         <div className="flex flex-1 min-h-0">
           <div className="w-14 shrink-0 border-r border-line text-[.65rem] text-dim">
             <div className="h-5" />
-            <div className="h-9 flex items-center px-2">자막</div>
+            <div className="h-9 flex items-center px-2">
+              <T ko="자막" en="CC" />
+            </div>
             <div className="h-14 flex items-center px-2">V1</div>
             <div className="h-9 flex items-center px-2">A1</div>
           </div>
@@ -542,9 +570,11 @@ export default function Editor(props: {
                       className={`absolute h-12 px-1 text-[.6rem] cursor-pointer overflow-hidden ${ring}`}
                       style={{ left, width: w, top: 60, background: "#23627f" }}
                     >
-                      <span className="block truncate">클립 {i + 1}</span>
+                      <span className="block truncate">
+                        <T ko="클립" en="Clip" /> {i + 1}
+                      </span>
                       <span className="block truncate opacity-80">
-                        {s.in.toFixed(1)}–{s.out.toFixed(1)}초{s.speed !== 1 ? ` · ${s.speed}x` : ""}
+                        {s.in.toFixed(1)}–{s.out.toFixed(1)}s{s.speed !== 1 ? ` · ${s.speed}x` : ""}
                       </span>
                     </div>
                     <div
@@ -558,7 +588,7 @@ export default function Editor(props: {
                         opacity: s.gain_db <= -60 ? 0.6 : 1,
                       }}
                     >
-                      {s.gain_db <= -60 ? "음소거" : `${s.gain_db > 0 ? "+" : ""}${s.gain_db}dB`}
+                      {s.gain_db <= -60 ? "MUTE" : `${s.gain_db > 0 ? "+" : ""}${s.gain_db}dB`}
                     </div>
                   </div>
                 );

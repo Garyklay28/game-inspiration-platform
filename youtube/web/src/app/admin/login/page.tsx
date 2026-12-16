@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { PageHead } from "@/components/PageHead";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -32,27 +33,20 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-6 py-24">
-      <h1 className="text-xl font-bold mb-1">Admin 로그인</h1>
-      <p className="text-sm text-dim mb-6 normal-case">
-        사용 내역·긴급 생성중지는 비밀번호로 보호됩니다.
-      </p>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="비밀번호"
-          autoFocus
-          className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
-        />
-        {error && <p className="text-sm text-red-500 normal-case">{error}</p>}
-        <button
-          type="submit"
-          disabled={loading || !password}
-          className="w-full bg-accent text-background py-2 text-sm font-semibold tracking-wide disabled:opacity-50"
-        >
-          {loading ? "확인 중..." : "로그인"}
+    <main className="page">
+      <PageHead kicker="/ CUTSCENE / YOUTUBE / ADMIN" word="ADMIN">
+        사용 내역·신청 큐·문의·긴급 생성중지는 비밀번호로 보호됩니다.
+      </PageHead>
+      <form onSubmit={onSubmit} style={{ display: "grid", gap: 18, maxWidth: 560 }}>
+        <div className="field">
+          <label className="field__label" htmlFor="admin-pw">
+            비밀번호
+          </label>
+          <input id="admin-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+        </div>
+        {error && <p className="msg msg--err">{error}</p>}
+        <button type="submit" disabled={loading || !password} className="go">
+          {loading ? "확인 중..." : "로그인 →"}
         </button>
       </form>
     </main>

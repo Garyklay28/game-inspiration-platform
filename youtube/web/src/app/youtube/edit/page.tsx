@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getRequests, getSignedVideoUrl, readEditDoc } from "@/lib/db";
 import Editor from "./Editor";
 import { PageHead } from "@/components/PageHead";
+import { T } from "@/components/T";
 
 // 12/15: 자동 제작 결과를 프리미어 작업창처럼 열어, 컷·속도·소리 크기·자막을 조금씩
 // 고치고 다시 내보내거나 그대로 내려받는 화면. 로그인이 없어 /youtube/my 와 같이
@@ -20,13 +21,13 @@ export default async function EditPage({
   const request = email && id ? (await getRequests(email)).find((r) => r.id === id) : undefined;
   const back = `/youtube/my?email=${encodeURIComponent(email)}`;
 
-  const problem = !request
-    ? "신청을 찾을 수 없습니다."
-    : !request.recordingPath
-      ? "녹화 영상으로 만든 신청만 편집할 수 있습니다."
-      : !request.editPath
-        ? "아직 자동 제작이 끝나지 않았습니다."
-        : null;
+  const problem = !request ? (
+    <T ko="신청을 찾을 수 없습니다." en="Request not found." />
+  ) : !request.recordingPath ? (
+    <T ko="녹화 영상으로 만든 신청만 편집할 수 있습니다." en="Only videos made from a recording can be edited." />
+  ) : !request.editPath ? (
+    <T ko="아직 자동 제작이 끝나지 않았습니다." en="The video isn't finished yet." />
+  ) : null;
 
   const [doc, sourceUrl, finalUrl] =
     request && !problem
@@ -41,7 +42,7 @@ export default async function EditPage({
     return (
       <main className="page">
         <PageHead kicker="/ YOUTUBE / EDIT" word="EDIT">
-          {problem ?? "편집 정보를 불러오지 못했습니다."}
+          {problem ?? <T ko="편집 정보를 불러오지 못했습니다." en="Couldn't load the edit data." />}
         </PageHead>
         <Link href={back} className="go go--line">
           ← MY SHORTS

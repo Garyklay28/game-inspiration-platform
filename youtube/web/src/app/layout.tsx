@@ -14,7 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <head>
         {/* 그리기 전에 js 표시를 붙여, 해독·떠오르기 글자가 스크립트 없이도 보이게 한다 */}
-        <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js")' }} />
+        <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js");try{if(localStorage.getItem("cutscene-yt-lang")==="en"){document.documentElement.dataset.lang="en";document.documentElement.lang="en"}}catch(e){}' }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}

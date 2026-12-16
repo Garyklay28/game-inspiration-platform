@@ -65,16 +65,16 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
   }
 
   return (
-    <tr className="border-b border-line align-top">
-      <td className="py-2 normal-case">{request.email}</td>
-      <td className="py-2 normal-case">{request.game}</td>
-      <td className="py-2 normal-case text-dim max-w-[14rem]">{request.note || "-"}</td>
-      <td className="py-2">{request.creditsReserved}</td>
-      <td className="py-2">
+    <tr>
+      <td>{request.email}</td>
+      <td>{request.game}</td>
+      <td>{request.note || "-"}</td>
+      <td>{request.creditsReserved}</td>
+      <td>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as ServiceRequest["status"])}
-          className="border border-line bg-panel px-2 py-1 text-xs normal-case"
+          className="rounded-md border border-line bg-panel px-2 py-1 text-xs"
         >
           <option value="접수됨">접수됨</option>
           <option value="작업중">작업중</option>
@@ -89,7 +89,7 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
           </p>
         )}
       </td>
-      <td className="py-2">
+      <td>
         {request.recordingPath ? (
           <a
             href={`/api/admin/sign-url?path=${encodeURIComponent(request.recordingPath)}`}
@@ -120,12 +120,12 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
           <span className="text-dim text-xs">-</span>
         )}
       </td>
-      <td className="py-2 space-y-1">
+      <td>
         <input
           value={videoUrl}
           onChange={(e) => setVideoUrl(e.target.value)}
           placeholder="완성 영상 링크"
-          className="w-full border border-line bg-panel px-2 py-1 text-xs normal-case"
+          className="w-full rounded-md border border-line bg-panel px-2 py-1 text-xs"
         />
         <input
           type="file"
@@ -134,17 +134,17 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
             const f = e.target.files?.[0];
             if (f) handleFileUpload(f);
           }}
-          className="w-full text-xs file:mr-2 file:border-0 file:bg-accent file:text-background file:px-2 file:py-0.5 file:text-[.65rem]"
+          className="w-full text-xs file:mr-2 file:rounded file:border-0 file:bg-accent file:text-background file:px-2 file:py-0.5 file:text-[.65rem]"
         />
         {uploading && <p className="text-[.65rem] text-dim">업로드 중…</p>}
         {uploadError && <p className="text-[.65rem] text-red-400">{uploadError}</p>}
       </td>
-      <td className="py-2 text-dim">{new Date(request.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</td>
-      <td className="py-2">
+      <td>{new Date(request.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</td>
+      <td>
         <button
           onClick={() => save()}
           disabled={saving}
-          className="border border-line px-2 py-1 text-xs hover:text-accent normal-case"
+          className="rounded-md border border-accent text-accent px-3 py-1 text-xs hover:bg-accent hover:text-background"
         >
           {saving ? "저장중" : saved ? "저장됨" : "저장"}
         </button>

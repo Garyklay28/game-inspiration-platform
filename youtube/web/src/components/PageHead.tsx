@@ -7,9 +7,7 @@ export function PageHead({ kicker, word, children }: { kicker: string; word: str
     <header className="page-head">
       <p className="page-head__kicker">{kicker}</p>
       <Decode as="h1" className="page-head__title" text={word} stagger={0.06} />
-      <p className="page-head__meta" lang="ko">
-        {children}
-      </p>
+      <p className="page-head__meta">{children}</p>
     </header>
   );
 }

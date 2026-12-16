@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import GameField from "./GameField";
+import { T } from "@/components/T";
 
 // 12/15: 녹화 영상 업로드 추가. Vercel 서버리스 함수는 요청 본문이 4.5MB로 제한돼
 // 있어 큰 영상 파일은 우리 서버를 거치지 않고 브라우저가 Supabase Storage에 바로
@@ -65,7 +66,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
         setImagePaths(finalImagePaths);
       }
     } catch {
-      setUploadError("파일 업로드에 실패했습니다. 다시 시도해주세요.");
+      setUploadError("파일 업로드에 실패했습니다. 다시 시도해주세요. / The upload failed. Please try again.");
       setUploading(false);
       return;
     }
@@ -87,10 +88,10 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
       setSubmitting(false);
       setUploadError(
         res.status === 402
-          ? "크레딧이 모자랍니다. 요금제 화면에서 충전한 뒤 다시 신청해주세요."
+          ? "크레딧이 모자랍니다. 충전한 뒤 다시 신청해주세요. / Not enough credits. Top up and try again."
           : res.status === 401
-            ? "계정을 확인할 수 없습니다. 이메일로 다시 시작해주세요."
-            : "신청 제출에 실패했습니다. 다시 시도해주세요.",
+            ? "계정을 확인할 수 없습니다. 이메일로 다시 시작해주세요. / We couldn't find your account. Sign in with your email again."
+            : "신청 제출에 실패했습니다. 다시 시도해주세요. / The request failed. Please try again.",
       );
     }
   }
@@ -110,14 +111,16 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
     <form ref={formRef} onSubmit={handleSubmit} style={{ display: "grid", gap: 26, maxWidth: 620 }}>
       <input type="hidden" name="recordingPath" value={recordingPath} />
       <input type="hidden" name="wantsRecording" value={wantsRecording} />
-      {paymentRef && <p className="field__hint">결제 거래번호: {paymentRef}</p>}
+      {paymentRef && <p className="field__hint"><T ko="결제 거래번호" en="Payment reference" />: {paymentRef}</p>}
 
       <input type="hidden" name="accountEmail" value={email} />
 
       <GameField />
 
       <div className="field">
-        <span className="field__label">녹화 영상을 직접 올리실 건가요?</span>
+        <span className="field__label">
+          <T ko="녹화 영상을 직접 올리실 건가요?" en="Will you upload your own recording?" />
+        </span>
         <div className="pick">
           <label className={"pick__opt" + (wantsRecording === "yes" ? " on" : "")}>
             <input
@@ -131,7 +134,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
                 setImagePaths([]);
               }}
             />
-            네, 올릴게요
+            <T ko="네, 올릴게요" en="Yes, I'll upload" />
           </label>
           <label className={"pick__opt" + (wantsRecording === "no" ? " on" : "")}>
             <input
@@ -144,14 +147,16 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
                 setRecordingPath("");
               }}
             />
-            아니요
+            <T ko="아니요" en="No" />
           </label>
         </div>
       </div>
 
       {wantsRecording === "yes" && (
         <div className="field">
-          <label className="field__label">녹화 영상 (최대 500MB)</label>
+          <label className="field__label">
+            <T ko="녹화 영상 (최대 500MB)" en="Recording (up to 500 MB)" />
+          </label>
           <input
             type="file"
             name="recordingFile"
@@ -163,7 +168,11 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
             }}
           />
           <p className="field__hint">
-            {uploading ? "업로드 중입니다… 영상 크기에 따라 시간이 걸릴 수 있어요." : "신청 전에 녹화본을 준비해주세요."}
+            {uploading ? (
+              <T ko="업로드 중입니다… 영상 크기에 따라 시간이 걸릴 수 있어요." en="Uploading… large files can take a while." />
+            ) : (
+              <T ko="직접 녹화한 게임 화면을 올려주세요." en="Upload gameplay you recorded yourself." />
+            )}
           </p>
         </div>
       )}
@@ -171,8 +180,10 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
       {wantsRecording === "no" && (
         <div className="warn">
           <p className="field__hint">
-            녹화 영상이 없으면 실제 게임 화면 대신 사진(이미지)만으로 영상을 만들게 되어 결과물의 화질·몰입감이
-            떨어질 수 있어요. 그래도 진행하시겠어요?
+            <T
+              ko="녹화 영상이 없으면 실제 게임 화면 대신 사진(이미지)만으로 영상을 만들게 되어 결과물의 화질·몰입감이 떨어질 수 있어요. 그래도 진행하시겠어요?"
+              en="Without a recording, the video is built from still images only, so it will look less sharp and less engaging. Continue anyway?"
+            />
           </p>
           <label className="check">
             <input
@@ -180,12 +191,14 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
               checked={warningAcknowledged}
               onChange={(e) => setWarningAcknowledged(e.target.checked)}
             />
-            네, 이해했고 그래도 진행합니다
+            <T ko="네, 이해했고 그래도 진행합니다" en="Yes, I understand and want to continue" />
           </label>
 
           {warningAcknowledged && (
             <div className="field">
-              <label className="field__label">대신 사용할 이미지를 올려주세요 (1장 이상)</label>
+              <label className="field__label">
+                <T ko="대신 사용할 이미지를 올려주세요 (1장 이상)" en="Upload images to use instead (at least one)" />
+              </label>
               <input
                 type="file"
                 name="imageFiles"
@@ -198,11 +211,13 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
                 }}
                   />
               <p className="field__hint">
-                {uploading
-                  ? "업로드 중입니다…"
-                  : images.length > 0
-                    ? `${images.length}장 선택됨`
-                    : "게임 화면이나 참고 이미지를 올려주세요."}
+                {uploading ? (
+                  <T ko="업로드 중입니다…" en="Uploading…" />
+                ) : images.length > 0 ? (
+                  <T ko={`${images.length}장 선택됨`} en={`${images.length} selected`} />
+                ) : (
+                  <T ko="게임 화면이나 참고 이미지를 올려주세요." en="Upload game screenshots or reference images." />
+                )}
               </p>
             </div>
           )}
@@ -212,11 +227,12 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
       {uploadError && <p className="msg msg--err">{uploadError}</p>}
 
       <div className="field">
-        <label className="field__label">요청 사항 (선택)</label>
+        <label className="field__label">
+          <T ko="요청 사항 (선택)" en="Notes (optional)" />
+        </label>
         <textarea
           name="note"
           rows={4}
-          placeholder="원하는 각도, 참고하고 싶은 영상 등"
         />
       </div>
 
@@ -225,7 +241,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
         disabled={busy || !canSubmit}
         className="go go--wide"
       >
-        {uploading ? "업로드 중…" : submitting ? "신청 중…" : "신청하기"}
+        {uploading ? <T ko="업로드 중…" en="Uploading…" /> : submitting ? <T ko="신청 중…" en="Submitting…" /> : <T ko="신청하기 →" en="Submit →" />}
       </button>
     </form>
   );
