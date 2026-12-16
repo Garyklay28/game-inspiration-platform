@@ -6,6 +6,7 @@
 import Link from "next/link";
 import RequestForm from "./RequestForm";
 import GameRanking from "./GameRanking";
+import { getGameRanking } from "@/lib/game-live";
 import { PageHead } from "@/components/PageHead";
 import { REQUEST_COST, getCurrentAccount } from "@/lib/account";
 import { T } from "@/components/T";
@@ -20,7 +21,7 @@ export default async function RequestPage({
 }) {
   const sp = await searchParams;
   const ref = typeof sp.ref === "string" ? sp.ref : "";
-  const account = await getCurrentAccount();
+  const [account, ranking] = await Promise.all([getCurrentAccount(), getGameRanking()]);
   const enough = !!account && account.balance >= REQUEST_COST;
 
   return (
@@ -60,7 +61,7 @@ export default async function RequestPage({
               <T ko="이메일만 적으면 바로 시작할 수 있고, 처음에 20 크레딧을 받습니다." en="Just enter your email to start. You get 20 credits to begin with." />
             </p>
           )}
-          <GameRanking />
+          <GameRanking data={ranking} />
         </div>
         <div>
           {!account ? (
