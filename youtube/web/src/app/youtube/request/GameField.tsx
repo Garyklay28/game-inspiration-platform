@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { T } from "@/components/T";
-import { CATALOG, KIND_LABEL, gameLabel, type GameKind } from "@/lib/game-catalog";
+import {
+  CATALOG,
+  KIND_LABEL,
+  gameLabel,
+  type GameKind,
+} from "@/lib/game-catalog";
 
 // 12/17: 게임을 검색해서 고른다. 글자를 치면 우리 목록(온라인·콘솔·모바일·로블록스·스팀 인기작)에서 바로 찾고,
 // 스팀과 로블록스는 목록에 없는 게임도 각 서비스 검색에서 찾아 온다. 아무것도 맞지 않으면 친 이름 그대로 신청한다.
@@ -23,7 +28,11 @@ export default function GameField() {
 
   const local = useMemo<Option[]>(() => {
     const q = norm(text);
-    return CATALOG.filter((g) => (kind === "all" || g.kind === kind) && (!q || norm(g.ko).includes(q) || norm(g.name).includes(q))).map((g) => ({
+    return CATALOG.filter(
+      (g) =>
+        (kind === "all" || g.kind === kind) &&
+        (!q || norm(g.ko).includes(q) || norm(g.name).includes(q)),
+    ).map((g) => ({
       label: gameLabel(g),
       kind: g.kind,
     }));
@@ -41,10 +50,17 @@ export default function GameField() {
       setSearching(true);
       try {
         const res = await fetch(`/api/games/search?q=${encodeURIComponent(q)}`);
-        const d = (await res.json()) as { steam: { name: string }[]; roblox: { name: string; players: number }[] };
+        const d = (await res.json()) as {
+          steam: { name: string }[];
+          roblox: { name: string; players: number }[];
+        };
         if (!alive) return;
         setRemote([
-          ...d.roblox.map((g) => ({ label: `${g.name} · 로블록스`, kind: "roblox" as const, sub: g.players ? `지금 ${g.players.toLocaleString()}명` : undefined })),
+          ...d.roblox.map((g) => ({
+            label: `${g.name} · 로블록스`,
+            kind: "roblox" as const,
+            sub: g.players ? `지금 ${g.players.toLocaleString()}명` : undefined,
+          })),
           ...d.steam.map((g) => ({ label: g.name, kind: "steam" as const })),
         ]);
       } catch {
@@ -61,7 +77,9 @@ export default function GameField() {
 
   const options = useMemo(() => {
     const seen = new Set(local.map((o) => norm(o.label)));
-    const extra = remote.filter((o) => (kind === "all" || o.kind === kind) && !seen.has(norm(o.label)));
+    const extra = remote.filter(
+      (o) => (kind === "all" || o.kind === kind) && !seen.has(norm(o.label)),
+    );
     return [...local.slice(0, text ? 12 : 40), ...extra];
   }, [local, remote, kind, text]);
 
@@ -75,7 +93,9 @@ export default function GameField() {
   useEffect(() => {
     const onPick = (e: Event) => {
       const name = String((e as CustomEvent<string>).detail ?? "");
-      const hit = name ? CATALOG.find((g) => name.endsWith(`(${g.name})`) || name === g.ko) : undefined;
+      const hit = name
+        ? CATALOG.find((g) => name.endsWith(`(${g.name})`) || name === g.ko)
+        : undefined;
       if (name) {
         const label = hit ? gameLabel(hit) : name;
         setPicked(label);
@@ -95,7 +115,8 @@ export default function GameField() {
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      if (box.current && !box.current.contains(e.target as Node))
+        setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -119,78 +140,105 @@ export default function GameField() {
               setOpen(true);
             }}
           >
-            {k === "all" ? <T ko="전체" en="All" /> : <T ko={KIND_LABEL[k].ko} en={KIND_LABEL[k].en} />}
+            {k === "all" ? (
+              <T ko="전체" en="All" />
+            ) : (
+              <T ko={KIND_LABEL[k].ko} en={KIND_LABEL[k].en} />
+            )}
           </button>
         ))}
       </div>
-      <input
-        id="game-search"
-        type="text"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls="game-options"
-        autoComplete="off"
-        required
-        value={text}
-        placeholder="게임 이름을 입력하세요 · Type a game name"
-        onFocus={() => setOpen(true)}
-        onChange={(e) => {
-          setText(e.target.value);
-          setPicked("");
-          setOpen(true);
-          setCursor(0);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
+      <div className="gamepick__box">
+        <input
+          id="game-search"
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="game-options"
+          autoComplete="off"
+          required
+          value={text}
+          placeholder="게임 이름을 입력하세요 · Type a game name"
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setPicked("");
             setOpen(true);
-            setCursor((c) => Math.min(c + 1, options.length - 1));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setCursor((c) => Math.max(c - 1, 0));
-          } else if (e.key === "Enter" && open && options[cursor]) {
-            e.preventDefault();
-            choose(options[cursor].label);
-          } else if (e.key === "Escape") {
-            setOpen(false);
-          }
-        }}
-      />
-      {open && (
-        <ul id="game-options" role="listbox" className="gamepick__list" lang="ko">
-          {options.map((o, i) => (
-            <li key={o.kind + o.label} role="option" aria-selected={i === cursor}>
-              <button type="button" className={i === cursor ? "on" : ""} onMouseEnter={() => setCursor(i)} onClick={() => choose(o.label)}>
-                <span>{o.label.replace(" · 로블록스", "")}</span>
-                {o.sub && <small>{o.sub}</small>}
-                <em className={"k-" + o.kind}>{KIND_LABEL[o.kind].ko}</em>
-              </button>
-            </li>
-          ))}
-          {searching && (
-            <li className="gamepick__note">
-              <T ko="스팀·로블록스에서 찾는 중…" en="Searching Steam and Roblox…" />
-            </li>
-          )}
-          {text.trim() && !options.some((o) => norm(o.label) === norm(text)) && (
-            <li>
-              <button type="button" onClick={() => choose(text.trim())}>
-                <span>
-                  <T ko={`"${text.trim()}" 그대로 신청`} en={`Use "${text.trim()}" as typed`} />
-                </span>
-                <em>
-                  <T ko="직접 입력" en="Custom" />
-                </em>
-              </button>
-            </li>
-          )}
-          {!text && options.length === 0 && (
-            <li className="gamepick__note">
-              <T ko="게임 이름을 입력하세요." en="Type a game name." />
-            </li>
-          )}
-        </ul>
-      )}
+            setCursor(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setCursor((c) => Math.min(c + 1, options.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setCursor((c) => Math.max(c - 1, 0));
+            } else if (e.key === "Enter" && open && options[cursor]) {
+              e.preventDefault();
+              choose(options[cursor].label);
+            } else if (e.key === "Escape") {
+              setOpen(false);
+            }
+          }}
+        />
+        {open && (
+          <ul
+            id="game-options"
+            role="listbox"
+            className="gamepick__list"
+            lang="ko"
+          >
+            {options.map((o, i) => (
+              <li
+                key={o.kind + o.label}
+                role="option"
+                aria-selected={i === cursor}
+              >
+                <button
+                  type="button"
+                  className={i === cursor ? "on" : ""}
+                  onMouseEnter={() => setCursor(i)}
+                  onClick={() => choose(o.label)}
+                >
+                  <span>{o.label.replace(" · 로블록스", "")}</span>
+                  {o.sub && <small>{o.sub}</small>}
+                  <em className={"k-" + o.kind}>{KIND_LABEL[o.kind].ko}</em>
+                </button>
+              </li>
+            ))}
+            {searching && (
+              <li className="gamepick__note">
+                <T
+                  ko="스팀·로블록스에서 찾는 중…"
+                  en="Searching Steam and Roblox…"
+                />
+              </li>
+            )}
+            {text.trim() &&
+              !options.some((o) => norm(o.label) === norm(text)) && (
+                <li>
+                  <button type="button" onClick={() => choose(text.trim())}>
+                    <span>
+                      <T
+                        ko={`"${text.trim()}" 그대로 신청`}
+                        en={`Use "${text.trim()}" as typed`}
+                      />
+                    </span>
+                    <em>
+                      <T ko="직접 입력" en="Custom" />
+                    </em>
+                  </button>
+                </li>
+              )}
+            {!text && options.length === 0 && (
+              <li className="gamepick__note">
+                <T ko="게임 이름을 입력하세요." en="Type a game name." />
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
       <p className="field__hint">
         {picked ? (
           <T ko={`선택: ${picked}`} en={`Selected: ${picked}`} />
