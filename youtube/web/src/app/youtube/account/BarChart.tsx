@@ -34,7 +34,7 @@ export default function BarChart({
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
-    <figure className="border border-line bg-panel p-4">
+    <figure className="chart">
       <figcaption className="flex items-baseline justify-between mb-2">
         <span className="text-sm font-semibold">{title}</span>
         <span className="text-xs text-dim">

@@ -263,15 +263,15 @@ export default function Editor(props: {
   const curSeg = tl[cur] ?? tl[0];
   const width = Math.max(total * pps + 200, 600);
   const label = "block text-[.65rem] text-dim mb-1 normal-case";
-  const input = "w-full border border-line bg-background px-2 py-1 text-xs normal-case";
-  const btn = "border border-line px-2 py-1 text-xs normal-case hover:text-accent disabled:opacity-40";
+  const input = "w-full rounded-md border border-line bg-background px-2 py-1 text-xs normal-case";
+  const btn = "rounded-md border border-line px-2.5 py-1 text-xs normal-case hover:text-accent hover:border-accent disabled:opacity-40";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-2.25rem)] min-h-[620px] text-sm normal-case select-none">
+    <div className="flex flex-col h-screen min-h-[680px] pt-[68px] text-sm normal-case select-none">
       {/* 위 막대 */}
       <header className="flex items-center gap-3 border-b border-line px-4 py-2 bg-panel">
         <a href={props.backHref} className="text-xs text-dim hover:text-accent">
-          ← 내 신청
+          ← MY SHORTS
         </a>
         <span className="text-xs text-dim">/</span>
         <span className="font-semibold truncate">{props.title || props.game}</span>
@@ -285,7 +285,7 @@ export default function Editor(props: {
           <button
             onClick={exportEdit}
             disabled={exportState === "sending" || exportState === "queued"}
-            className="bg-accent text-background px-3 py-1 text-xs font-semibold disabled:opacity-50"
+            className="rounded-md bg-accent text-background px-3 py-1 text-xs font-bold disabled:opacity-50"
           >
             {exportState === "sending" ? "요청 중…" : exportState === "queued" ? "내보내는 중…" : "내보내기"}
           </button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getRequests, getSignedVideoUrl, readEditDoc } from "@/lib/db";
 import Editor from "./Editor";
+import { PageHead } from "@/components/PageHead";
 
 // 12/15: 자동 제작 결과를 프리미어 작업창처럼 열어, 컷·속도·소리 크기·자막을 조금씩
 // 고치고 다시 내보내거나 그대로 내려받는 화면. 로그인이 없어 /youtube/my 와 같이
@@ -38,10 +39,12 @@ export default async function EditPage({
 
   if (!request || problem || !doc || !sourceUrl || doc.timeline.length === 0) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <p className="text-sm normal-case mb-6">{problem ?? "편집 정보를 불러오지 못했습니다."}</p>
-        <Link href={back} className="text-xs text-dim hover:text-accent normal-case">
-          ← 내 신청으로
+      <main className="page">
+        <PageHead kicker="/ YOUTUBE / EDIT" word="EDIT">
+          {problem ?? "편집 정보를 불러오지 못했습니다."}
+        </PageHead>
+        <Link href={back} className="go go--line">
+          ← MY SHORTS
         </Link>
       </main>
     );

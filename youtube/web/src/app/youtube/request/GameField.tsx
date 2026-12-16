@@ -23,14 +23,13 @@ export default function GameField() {
   const isCustom = choice === CUSTOM;
 
   return (
-    <div className="space-y-3">
-      <div>
-        <label className="block text-sm mb-1">게임</label>
+    <div style={{ display: "grid", gap: 18 }}>
+      <div className="field">
+        <label className="field__label">게임</label>
         <select
           required
           value={choice}
           onChange={(e) => setChoice(e.target.value)}
-          className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
         >
           <option value="" disabled>
             선택하세요
@@ -45,16 +44,15 @@ export default function GameField() {
       </div>
 
       {isCustom && (
-        <div>
-          <label className="block text-sm mb-1">게임 이름 직접 입력</label>
+        <div className="field">
+          <label className="field__label">게임 이름 직접 입력</label>
           <input
             type="text"
             required
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             placeholder="게임 이름을 입력하세요"
-            className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
-          />
+            />
         </div>
       )}
 

@@ -107,22 +107,19 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
         : false;
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
+    <form ref={formRef} onSubmit={handleSubmit} style={{ display: "grid", gap: 26, maxWidth: 620 }}>
       <input type="hidden" name="recordingPath" value={recordingPath} />
       <input type="hidden" name="wantsRecording" value={wantsRecording} />
-      {paymentRef && <p className="text-xs text-dim">결제 거래번호: {paymentRef}</p>}
+      {paymentRef && <p className="field__hint">결제 거래번호: {paymentRef}</p>}
 
-      <div>
-        <label className="block text-sm mb-1">계정</label>
-        <p className="border border-line bg-panel px-3 py-2 text-sm normal-case text-dim">{email}</p>
-      </div>
+      <input type="hidden" name="accountEmail" value={email} />
 
       <GameField />
 
-      <div>
-        <label className="block text-sm mb-2">녹화 영상을 직접 올리실 건가요?</label>
-        <div className="flex gap-4 text-sm normal-case">
-          <label className="flex items-center gap-1.5">
+      <div className="field">
+        <span className="field__label">녹화 영상을 직접 올리실 건가요?</span>
+        <div className="pick">
+          <label className={"pick__opt" + (wantsRecording === "yes" ? " on" : "")}>
             <input
               type="radio"
               name="wantsRecordingRadio"
@@ -136,7 +133,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
             />
             네, 올릴게요
           </label>
-          <label className="flex items-center gap-1.5">
+          <label className={"pick__opt" + (wantsRecording === "no" ? " on" : "")}>
             <input
               type="radio"
               name="wantsRecordingRadio"
@@ -153,8 +150,8 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
       </div>
 
       {wantsRecording === "yes" && (
-        <div>
-          <label className="block text-sm mb-1">녹화 영상 (최대 500MB)</label>
+        <div className="field">
+          <label className="field__label">녹화 영상 (최대 500MB)</label>
           <input
             type="file"
             name="recordingFile"
@@ -164,33 +161,31 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
               setFile(e.target.files?.[0] ?? null);
               setRecordingPath("");
             }}
-            className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case file:mr-3 file:border-0 file:bg-accent file:text-background file:px-3 file:py-1 file:text-xs file:font-semibold"
           />
-          <p className="mt-1 text-xs text-dim normal-case">
+          <p className="field__hint">
             {uploading ? "업로드 중입니다… 영상 크기에 따라 시간이 걸릴 수 있어요." : "신청 전에 녹화본을 준비해주세요."}
           </p>
         </div>
       )}
 
       {wantsRecording === "no" && (
-        <div className="border border-line bg-panel px-3 py-3 space-y-3">
-          <p className="text-xs normal-case text-dim leading-relaxed">
+        <div className="warn">
+          <p className="field__hint">
             녹화 영상이 없으면 실제 게임 화면 대신 사진(이미지)만으로 영상을 만들게 되어 결과물의 화질·몰입감이
             떨어질 수 있어요. 그래도 진행하시겠어요?
           </p>
-          <label className="flex items-start gap-1.5 text-xs normal-case">
+          <label className="check">
             <input
               type="checkbox"
               checked={warningAcknowledged}
               onChange={(e) => setWarningAcknowledged(e.target.checked)}
-              className="mt-0.5"
             />
             네, 이해했고 그래도 진행합니다
           </label>
 
           {warningAcknowledged && (
-            <div>
-              <label className="block text-sm mb-1">대신 사용할 이미지를 올려주세요 (1장 이상)</label>
+            <div className="field">
+              <label className="field__label">대신 사용할 이미지를 올려주세요 (1장 이상)</label>
               <input
                 type="file"
                 name="imageFiles"
@@ -201,9 +196,8 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
                   setImages(Array.from(e.target.files ?? []));
                   setImagePaths([]);
                 }}
-                className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case file:mr-3 file:border-0 file:bg-accent file:text-background file:px-3 file:py-1 file:text-xs file:font-semibold"
-              />
-              <p className="mt-1 text-xs text-dim normal-case">
+                  />
+              <p className="field__hint">
                 {uploading
                   ? "업로드 중입니다…"
                   : images.length > 0
@@ -215,22 +209,21 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
         </div>
       )}
 
-      {uploadError && <p className="text-xs text-red-400 normal-case">{uploadError}</p>}
+      {uploadError && <p className="msg msg--err">{uploadError}</p>}
 
-      <div>
-        <label className="block text-sm mb-1">요청 사항 (선택)</label>
+      <div className="field">
+        <label className="field__label">요청 사항 (선택)</label>
         <textarea
           name="note"
           rows={4}
           placeholder="원하는 각도, 참고하고 싶은 영상 등"
-          className="w-full border border-line bg-panel px-3 py-2 text-sm normal-case"
         />
       </div>
 
       <button
         type="submit"
         disabled={busy || !canSubmit}
-        className="w-full bg-accent text-background py-3 text-sm font-semibold tracking-wide hover:opacity-90 disabled:opacity-60"
+        className="go go--wide"
       >
         {uploading ? "업로드 중…" : submitting ? "신청 중…" : "신청하기"}
       </button>
