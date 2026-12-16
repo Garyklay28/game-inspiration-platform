@@ -51,3 +51,18 @@
 @media (max-width: 640px) {
   .film__moves, .cast, .film__again .cast { grid-template-columns: 1fr; }
 }
+
+/* 화면 스타일: 같은 장면의 미리 보기 세 장 */
+.looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.looks button { display: grid; align-content: start; gap: 8px; padding: 6px 6px 10px; border: 1px solid var(--line); border-radius: 10px; text-align: left; text-transform: none; transition: border-color .2s, background .2s; }
+.looks button:hover { border-color: rgba(251, 114, 153, .55); }
+.looks .on { border-color: var(--pink); background: rgba(251, 114, 153, .08); }
+.looks img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; background: #000; }
+.looks span { display: grid; gap: 2px; padding: 0 4px; }
+.looks b { font-size: var(--t-body); font-weight: 500; }
+.looks small { font-size: var(--t-note); line-height: 1.45; color: var(--dim); }
+.looks .made small { color: var(--pink); }
+@media (max-width: 640px) {
+  .looks { grid-template-columns: 1fr; }
+  .looks button { grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 12px; }
+}

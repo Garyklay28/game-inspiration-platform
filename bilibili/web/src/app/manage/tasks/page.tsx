@@ -4,7 +4,7 @@ import { ManageLogin } from "@/components/Manage";
 import { RunPanel, StopButton } from "@/components/ManageOps";
 import { ManageTabs } from "@/components/ManageTabs";
 import { T } from "@/components/T";
-import { filmFailText, musicName, STAGES as FILM_STAGES, voiceName } from "@/lib/films";
+import { filmFailText, STAGES as FILM_STAGES, versionName } from "@/lib/films";
 import { failText, STAGE, STATUS, type Status, type Text } from "@/lib/jobs";
 import { at, manageRead, manageRole, minutes, type ManageSettings, type ManageTasks } from "@/lib/manage-admin";
 import { MANAGE_COOKIE } from "@/lib/site-texts";
@@ -155,7 +155,7 @@ export default async function ManageTasksPage() {
                     <tr>
                       <th><T zh="下单" ko="주문" /></th>
                       <th><T zh="用户" ko="사용자" /></th>
-                      <th><T zh="游戏 · 声音 · 音乐" ko="게임 · 목소리 · 음악" /></th>
+                      <th><T zh="游戏 · 声音 · 音乐 · 风格" ko="게임 · 목소리 · 음악 · 스타일" /></th>
                       <th><T zh="状态" ko="상태" /></th>
                       <th><T zh="步骤 / 原因" ko="단계 / 이유" /></th>
                       <th className="num"><T zh="用时" ko="시간" /></th>
@@ -175,7 +175,7 @@ export default async function ManageTasksPage() {
                           <td>
                             <T zh={f.game.zh} ko={f.game.ko} />
                             <small className="mlist__sub">
-                              <T zh={`${voiceName(f.voice).zh} · ${musicName(f.music).zh}`} ko={`${voiceName(f.voice).ko} · ${musicName(f.music).ko}`} />
+                              <T {...versionName({ voice: f.voice, music: f.music, style: f.style ?? "neon" })} />
                             </small>
                           </td>
                           <td><State label={FILM_STATUS[f.status] ?? { zh: f.status, ko: f.status }} status={f.status} beat={f.beat_at} now={now} /></td>

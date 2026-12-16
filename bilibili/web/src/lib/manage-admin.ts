@@ -35,7 +35,7 @@ type TaskBase = {
   beat_at: string | null; // 진행 중인 실행의 마지막 신호
 };
 export type TaskJob = TaskBase & { idea: string; decision: string | null };
-export type TaskFilm = TaskBase & { job_id: string; voice: string; music: string; expires_at: string | null; files_deleted_at: string | null };
+export type TaskFilm = TaskBase & { job_id: string; voice: string; music: string; style?: string; expires_at: string | null; files_deleted_at: string | null };
 export type ManageTasks = { jobs: TaskJob[]; films: TaskFilm[] };
 
 export type Adjustment = { who: string; delta: number; balance_after: number; note: string; at: string };

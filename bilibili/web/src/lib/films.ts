@@ -24,6 +24,7 @@ export type Film = {
   id: string;
   voice: string;
   music: string;
+  style: string;
   status: FilmStatus;
   progress: { stage?: Stage; done?: number; total?: number };
   result: FilmResult | null;
@@ -33,7 +34,7 @@ export type Film = {
   files_deleted_at: string | null;
 };
 
-export const FILM_COLUMNS = "id, voice, music, status, progress, result, error, created_at, expires_at, files_deleted_at";
+export const FILM_COLUMNS = "id, voice, music, style, status, progress, result, error, created_at, expires_at, files_deleted_at";
 
 export const isMaking = (f: Film | undefined) => f?.status === "queued" || f?.status === "running";
 
@@ -66,10 +67,19 @@ export const MUSIC: { id: string; title: string; name: Text; note: Text }[] = [
   { id: "darkest", title: "Darkest Child", name: { zh: "恐怖紧张", ko: "공포 긴장" }, note: { zh: "恐怖、生存", ko: "공포, 생존" } },
 ];
 export const musicName = (id: string | undefined): Text => MUSIC.find((m) => m.id === id)?.name ?? MUSIC[0].name;
-/** 버전 이름: 목소리 · 음악 */
-export const versionName = (f: Pick<Film, "voice" | "music">): Text => {
-  const v = voiceName(f.voice), m = musicName(f.music);
-  return { zh: `${v.zh} · ${m.zh}`, ko: `${v.ko} · ${m.ko}` };
+
+/** 화면 스타일 (2026-12-16 사용자). 카드의 내용과 자리는 같고 겉모습만 다르다. 미리 보기는 public/styles/<id>.jpg (首页 样片 같은 장면).
+ * 같은 목록이 015_film_style.sql 의 films_style_check 와 작업자의 film_page.STYLES 에 있다. 첫 번째가 기본값 */
+export const STYLES: { id: string; name: Text; note: Text }[] = [
+  { id: "neon", name: { zh: "B站霓虹", ko: "B站 네온" }, note: { zh: "默认 · 深色发光卡片", ko: "기본 · 어두운 빛나는 카드" } },
+  { id: "clean", name: { zh: "干净资讯", ko: "깔끔한 정보" }, note: { zh: "浅色卡片 · 攻略、资讯", ko: "밝은 카드 · 공략, 소식" } },
+  { id: "variety", name: { zh: "综艺花字", ko: "예능 자막" }, note: { zh: "描边大字 · 整活、搞笑", ko: "테두리 큰 글씨 · 장난, 웃긴 영상" } },
+];
+export const styleName = (id: string | undefined): Text => STYLES.find((s) => s.id === id)?.name ?? STYLES[0].name;
+/** 버전 이름: 목소리 · 음악 · 스타일 */
+export const versionName = (f: Pick<Film, "voice" | "music" | "style">): Text => {
+  const v = voiceName(f.voice), m = musicName(f.music), s = styleName(f.style);
+  return { zh: `${v.zh} · ${m.zh} · ${s.zh}`, ko: `${v.ko} · ${m.ko} · ${s.ko}` };
 };
 
 export const STAGES: { id: Stage; name: Text }[] = [
