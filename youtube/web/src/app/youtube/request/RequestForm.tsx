@@ -156,7 +156,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
       {wantsRecording === "yes" && (
         <div className="field">
           <label className="field__label">
-            <T ko="녹화 영상 (최대 500MB)" en="Recording (up to 500 MB)" />
+            <T ko="녹화 영상 (최대 50MB)" en="Recording (up to 50 MB)" />
           </label>
           <input
             type="file"
@@ -164,7 +164,16 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
             accept="video/*"
             required
             onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
+              const f = e.target.files?.[0] ?? null;
+              // 저장소(Supabase 무료 요금제)가 파일 하나에 50MB까지만 받는다. 넘으면 올리기 전에 알려 준다.
+              if (f && f.size > 50 * 1024 * 1024) {
+                e.target.value = "";
+                setFile(null);
+                setUploadError(`파일이 ${(f.size / 1024 / 1024).toFixed(0)}MB 입니다. 50MB 이하로 줄여서 올려 주세요. (File is over 50 MB.)`);
+                return;
+              }
+              setUploadError("");
+              setFile(f);
               setRecordingPath("");
             }}
           />
