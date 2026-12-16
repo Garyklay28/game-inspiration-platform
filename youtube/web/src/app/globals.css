@@ -331,6 +331,22 @@ a { color: inherit; text-decoration: none; }
 .plan__list li span { font-size: var(--t-body); color: var(--faint); }
 .ledger__table td .tag { font-size: var(--t-note); }
 
+/* 신청 화면의 게임 검색 */
+.gamepick { position: relative; }
+.gamepick__kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.gamepick__kinds button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-note); color: var(--dim); cursor: pointer; text-transform: none; transition: color .2s, border-color .2s, background .2s; }
+.gamepick__kinds button:hover { color: var(--text); border-color: var(--accent); }
+.gamepick__kinds button.on { background: rgba(255, 0, 51, .14); border-color: var(--accent); color: var(--accent); }
+.gamepick__list { position: absolute; left: 0; right: 0; z-index: 30; margin-top: 6px; max-height: 340px; overflow-y: auto; background: #161616; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); text-transform: none; }
+.gamepick__list li { list-style: none; }
+.gamepick__list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; text-align: left; font-size: var(--t-body); color: var(--dim); cursor: pointer; }
+.gamepick__list button.on, .gamepick__list button:hover { background: rgba(255, 0, 51, .1); color: var(--text); }
+.gamepick__list button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gamepick__list small { font-size: var(--t-note); color: var(--faint); flex: none; }
+.gamepick__list em { flex: none; font-style: normal; font-size: 11px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--faint); }
+.gamepick__list em.k-roblox { border-color: rgba(255, 0, 51, .55); color: var(--accent); }
+.gamepick__note { padding: 10px 14px; font-size: var(--t-note); color: var(--faint); }
+
 /* 신청 화면의 게임 순위 */
 .rank { margin-top: 34px; text-transform: none; }
 .rank__title { font-size: var(--t-item); font-weight: 600; color: var(--text); line-height: 1.35; }

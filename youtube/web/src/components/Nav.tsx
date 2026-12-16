@@ -137,6 +137,9 @@ export function Nav() {
             EN
           </button>
         </div>
+        <Link href="/youtube/support" className="nav__cta" title="문의 게시판">
+          SUPPORT
+        </Link>
         <Link href="/youtube#credits" className="nav__cta">
           + CREDITS
         </Link>
