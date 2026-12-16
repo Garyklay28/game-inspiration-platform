@@ -1,0 +1,248 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { T } from "@/components/T";
+import type { PlanCaptionStyle, PlanChoice, PlanFormat, PlanOptions } from "@/lib/db";
+
+// 12/17: 기획안을 고치고 확정하는 화면. 제목, 컷별 자막(쓰지 않을 컷 빼기), 화면 형식, 자막 스타일,
+// 배경 음악 분위기를 고른 뒤 "이대로 영상 만들기"를 누르면 그대로 영상을 만든다.
+
+type Cut = { role: string; why: string; caption: string; seconds: number };
+
+const FORMAT_INFO: { id: PlanFormat; ko: string; en: string; noteKo: string; noteEn: string }[] = [
+  { id: "crop", ko: "꽉 채우기", en: "Fill", noteKo: "세로 화면에 꽉 차게 자릅니다. 좌우가 잘립니다.", noteEn: "Crops to fill the vertical frame. The sides are cut." },
+  { id: "bar_black", ko: "검정 띠", en: "Black bars", noteKo: "원본을 다 보여 주고 위아래를 검정으로 채웁니다.", noteEn: "Shows the whole frame with black bars above and below." },
+  { id: "bar_white", ko: "하양 띠", en: "White bars", noteKo: "원본을 다 보여 주고 위아래를 하양으로 채웁니다.", noteEn: "Shows the whole frame with white bars above and below." },
+  { id: "blur", ko: "흐린 배경", en: "Blurred back", noteKo: "원본을 다 보여 주고 뒤를 흐린 화면으로 채웁니다.", noteEn: "Shows the whole frame over a blurred copy of itself." },
+];
+const STYLE_INFO: { id: PlanCaptionStyle; ko: string; en: string }[] = [
+  { id: "outline", ko: "흰 글자 + 외곽선", en: "White, outlined" },
+  { id: "yellow", ko: "노란 굵은 글자", en: "Bold yellow" },
+  { id: "box", ko: "검은 박스 자막", en: "Black box" },
+];
+
+export function PlanForm({
+  id,
+  email,
+  title: title0,
+  cuts,
+  options,
+  choice: choice0,
+  lastError,
+}: {
+  id: string;
+  email: string;
+  title: string;
+  cuts: Cut[];
+  options: PlanOptions | null;
+  choice: PlanChoice;
+  lastError: string | null;
+}) {
+  const router = useRouter();
+  const [title, setTitle] = useState(title0);
+  const [captions, setCaptions] = useState(cuts.map((c) => c.caption));
+  const [keep, setKeep] = useState(cuts.map(() => true));
+  const [choice, setChoice] = useState(choice0);
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [error, setError] = useState("");
+
+  const total = cuts.reduce((s, c, i) => s + (keep[i] ? c.seconds : 0), 0);
+  const kept = keep.filter(Boolean).length;
+
+  async function submit() {
+    setState("busy");
+    setError("");
+    try {
+      const res = await fetch("/api/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, email, title, keep, captions, choice }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { status?: string };
+      if (res.ok) {
+        setState("done");
+        router.refresh();
+      } else {
+        setState("error");
+        setError(j.status ?? String(res.status));
+      }
+    } catch {
+      setState("error");
+      setError("network");
+    }
+  }
+
+  if (state === "done") {
+    return (
+      <p className="msg msg--ok" style={{ marginTop: 34 }}>
+        <T ko="확정했습니다. 영상을 만드는 중입니다. 보통 2~4분 걸리고, MY SHORTS 에서 내려받을 수 있습니다." en="Confirmed. The video is rendering, usually 2 to 4 minutes. Download it from MY SHORTS." />
+      </p>
+    );
+  }
+
+  return (
+    <div className="planform">
+      {lastError && (
+        <p className="msg msg--err">
+          <T ko={`지난번 제작이 실패했습니다: ${lastError}. 고친 뒤 다시 확정해 주세요.`} en={`The last render failed: ${lastError}. Adjust and confirm again.`} />
+        </p>
+      )}
+
+      <section className="admin-sec">
+        <h2 className="ledger__title">
+          <T ko="01 제목과 자막" en="01 Title and captions" />
+        </h2>
+        <div className="field" style={{ marginTop: 16, maxWidth: 720 }}>
+          <label className="field__label" htmlFor="plan-title">
+            <T ko="제목 (띠가 있는 형식에서는 위쪽 띠에 들어갑니다)" en="Title (shown in the top bar for bar formats)" />
+          </label>
+          <input id="plan-title" type="text" value={title} maxLength={60} lang="ko" onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <ol className="planform__cuts" lang="ko">
+          {cuts.map((c, i) => (
+            <li key={i} className={keep[i] ? "" : "off"}>
+              <label className="planform__use">
+                <input
+                  type="checkbox"
+                  checked={keep[i]}
+                  onChange={(e) => setKeep(keep.map((k, j) => (j === i ? e.target.checked : k)))}
+                  aria-label={`${i + 1}번 컷 쓰기`}
+                />
+                <span>{String(i + 1).padStart(2, "0")}</span>
+              </label>
+              <div>
+                <p className="planform__meta">
+                  {c.role && <span className={"tag" + (i === 0 ? " tag--hot" : "")}>{c.role}</span>}
+                  {c.seconds > 0 && <span>{c.seconds.toFixed(1)}s</span>}
+                </p>
+                <input
+                  type="text"
+                  value={captions[i]}
+                  maxLength={26}
+                  disabled={!keep[i]}
+                  aria-label={`${i + 1}번 컷 자막`}
+                  onChange={(e) => setCaptions(captions.map((v, j) => (j === i ? e.target.value : v)))}
+                />
+                {c.why && <p className="planform__why">{c.why}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="note" style={{ marginTop: 12 }}>
+          <T
+            ko={`쓰는 컷 ${kept}개${total ? ` · 약 ${total.toFixed(1)}초` : ""}. 자막은 한 줄 13자씩 두 줄까지 들어갑니다. 컷 길이와 순서는 영상이 나온 뒤 편집 화면에서 고칠 수 있습니다.`}
+            en={`${kept} cuts in use${total ? ` · about ${total.toFixed(1)}s` : ""}. Captions fit two lines of 13 characters. Cut length and order can be changed in the editor after the video is made.`}
+          />
+        </p>
+      </section>
+
+      <section className="admin-sec">
+        <h2 className="ledger__title">
+          <T ko="02 화면 형식" en="02 Format" />
+        </h2>
+        <div className="planform__opts planform__opts--4">
+          {FORMAT_INFO.map((f) => (
+            <label key={f.id} className={"planform__opt" + (choice.format === f.id ? " on" : "")}>
+              <input type="radio" name="format" checked={choice.format === f.id} onChange={() => setChoice({ ...choice, format: f.id })} />
+              <i className={"fmt fmt--" + f.id} aria-hidden="true">
+                <b />
+              </i>
+              <strong>
+                <T ko={f.ko} en={f.en} />
+                {options?.format.pick === f.id && (
+                  <em>
+                    <T ko="추천" en="Pick" />
+                  </em>
+                )}
+              </strong>
+              <span>
+                <T ko={f.noteKo} en={f.noteEn} />
+              </span>
+              {options?.format.pick === f.id && options.format.why && (
+                <span className="planform__reason" lang="ko">
+                  {options.format.why}
+                </span>
+              )}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="admin-sec">
+        <h2 className="ledger__title">
+          <T ko="03 자막 스타일" en="03 Caption style" />
+        </h2>
+        <div className="planform__opts">
+          {STYLE_INFO.map((s) => (
+            <label key={s.id} className={"planform__opt" + (choice.caption_style === s.id ? " on" : "")}>
+              <input type="radio" name="caption_style" checked={choice.caption_style === s.id} onChange={() => setChoice({ ...choice, caption_style: s.id })} />
+              <i className={"cap cap--" + s.id} aria-hidden="true" lang="ko">
+                <b>자막 예시</b>
+              </i>
+              <strong>
+                <T ko={s.ko} en={s.en} />
+                {options?.caption_style.pick === s.id && (
+                  <em>
+                    <T ko="추천" en="Pick" />
+                  </em>
+                )}
+              </strong>
+              {options?.caption_style.pick === s.id && options.caption_style.why && (
+                <span className="planform__reason" lang="ko">
+                  {options.caption_style.why}
+                </span>
+              )}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      {options && options.bgm.length > 0 && (
+        <section className="admin-sec">
+          <h2 className="ledger__title">
+            <T ko="04 배경 음악 추천" en="04 Music suggestions" />
+          </h2>
+          <div className="planform__opts">
+            {options.bgm.map((b, i) => (
+              <label key={i} className={"planform__opt" + (choice.bgm === b.mood ? " on" : "")}>
+                <input type="radio" name="bgm" checked={choice.bgm === b.mood} onChange={() => setChoice({ ...choice, bgm: b.mood })} />
+                <strong lang="ko">
+                  {b.mood}
+                  {i === 0 && (
+                    <em>
+                      <T ko="추천" en="Pick" />
+                    </em>
+                  )}
+                </strong>
+                <span className="planform__reason" lang="ko">
+                  {b.why}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="note" style={{ marginTop: 12 }}>
+            <T
+              ko="음악은 아직 영상에 넣지 않습니다. 고른 분위기는 기획안에 적어 두니, 올릴 때 유튜브 오디오 보관함 같은 곳에서 맞는 곡을 고르세요. 영상에는 게임 원래 소리가 들어갑니다."
+              en="Music is not mixed into the video yet. Your pick is saved in the plan so you can choose a matching track (for example from the YouTube Audio Library) when you upload. The video keeps the game's own sound."
+            />
+          </p>
+        </section>
+      )}
+
+      <div className="planform__go">
+        <button type="button" className="go go--wide" disabled={state === "busy" || kept === 0} onClick={submit}>
+          {state === "busy" ? <T ko="확정하는 중…" en="Confirming…" /> : <T ko="이대로 영상 만들기 →" en="Make the video →" />}
+        </button>
+        <p className="note">
+          <T ko="고치지 않고 누르면 추천대로 자동으로 편집합니다. 추가 크레딧은 들지 않습니다." en="Press without changes to render with the recommendations. No extra credits." />
+        </p>
+        {state === "error" && (
+          <p className="msg msg--err">
+            <T ko={`확정하지 못했습니다 (${error}). 잠시 뒤 다시 눌러 주세요.`} en={`Could not confirm (${error}). Try again shortly.`} />
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

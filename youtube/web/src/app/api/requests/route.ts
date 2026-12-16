@@ -19,6 +19,8 @@ export async function POST(req: Request) {
   const imagePathsRaw = String(form.get("imagePaths") ?? "").trim();
   const imagePaths = imagePathsRaw ? (JSON.parse(imagePathsRaw) as string[]) : null;
 
+  const wantsReview = String(form.get("wantsReview") ?? "yes") !== "no";
+
   if (!game) {
     return NextResponse.json({ status: "missing_fields" }, { status: 400 });
   }
@@ -41,6 +43,7 @@ export async function POST(req: Request) {
     recordingPath,
     wantsRecording,
     imagePaths,
+    wantsReview,
   });
 
   const url = new URL("/youtube/my", req.url);

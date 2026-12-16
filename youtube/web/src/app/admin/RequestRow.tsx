@@ -85,7 +85,15 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
             className={`mt-1 text-[.65rem] normal-case ${request.autoStatus === "failed" ? "text-red-400" : "text-dim"}`}
             title={request.autoError ?? undefined}
           >
-            자동 제작: {request.autoStatus === "running" ? "진행 중" : request.autoStatus === "done" ? "완료" : `실패 — ${request.autoError ?? ""}`}
+            자동 제작: {request.autoStatus === "running"
+              ? "진행 중"
+              : request.autoStatus === "done"
+                ? "완료"
+                : request.autoStatus === "planned"
+                  ? `기획안 확정 대기${request.autoError ? ` — ${request.autoError}` : ""}`
+                  : request.autoStatus === "confirmed"
+                    ? "확정됨 · 제작 대기"
+                    : `실패 — ${request.autoError ?? ""}`}
           </p>
         )}
       </td>

@@ -36,7 +36,7 @@ W, H, FPS = 1080, 1920, 30  # youtube/AGENTS.md 규격
 MAX_LINE = 13  # 자막 한 줄 글자 수 (12/16: 글자를 키우면서 16 → 13)
 MIN_TOTAL, MAX_TOTAL = 15.0, 45.0
 N_FRAMES = 10
-MAX_OUT_TOKENS = 3500  # 12/16: 컷 목록과 함께 기획안(brief)도 받는다
+MAX_OUT_TOKENS = 4200  # 12/16: 컷 목록과 함께 기획안(brief)도 받는다
 IMG_TOKENS_EST = 1600  # 512px 프레임 1장의 넉넉한 토큰 추정 (사전 상한 계산용)
 
 MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
@@ -109,25 +109,78 @@ def ass_time(t: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def write_ass(items: list[tuple[float, float, str]], path: Path) -> None:
-    head = (
-        "[Script Info]\nScriptType: v4.00+\n"
-        f"PlayResX: {W}\nPlayResY: {H}\nWrapStyle: 2\n\n"
-        "[V4+ Styles]\n"
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
-        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
-        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Default,Noto Sans CJK KR,76,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,"
-        "1,0,0,0,100,100,0,0,1,6,1,2,40,40,420,1\n\n"
-        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
-    )
+# 12/16: 기획안에서 고르는 화면 형식과 자막 스타일.
+FORMATS = ("crop", "bar_black", "bar_white", "blur")
+CAPTION_STYLES = ("outline", "yellow", "box")
+
+
+def clean_choice(raw: object) -> dict:
+    """고객이 고른(또는 추천된) 형식·자막 스타일. 모르는 값은 기본값으로 돌린다."""
+    c = raw if isinstance(raw, dict) else {}
+    return {"format": c.get("format") if c.get("format") in FORMATS else "crop",
+            "caption_style": c.get("caption_style") if c.get("caption_style") in CAPTION_STYLES else "outline",
+            "bgm": str(c.get("bgm", ""))[:120]}
+
+
+def write_ass(items: list[tuple[float, float, str]], path: Path, choice: dict | None = None,
+              bar_h: int = 0, title: str = "") -> None:
+    """자막 파일을 쓴다. 위아래 띠가 있는 형식이면 자막은 아래 띠에, 제목은 위 띠에 놓는다."""
+    choice = clean_choice(choice)
+    style, fmt = choice["caption_style"], choice["format"]
+    in_bar = fmt in ("bar_black", "bar_white") and bar_h >= 260
+    on_white = in_bar and fmt == "bar_white"
+    margin_v = max(60, int(bar_h / 2 - 95)) if in_bar else 420
+    fmt_line = ("Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+                "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+                "Alignment, MarginL, MarginR, MarginV, Encoding\n")
+    if style == "yellow":   # 노란 굵은 글자 + 검은 외곽선
+        cap = f"Noto Sans CJK KR,80,&H0000E5FF,&H0000E5FF,&H00000000,&H80000000,1,0,0,0,100,100,0,0,1,7,1,2,40,40,{margin_v},1"
+    elif style == "box":    # 검은 박스 안의 흰 글자
+        cap = f"Noto Sans CJK KR,72,&H00FFFFFF,&H00FFFFFF,&HA0000000,&HA0000000,1,0,0,0,100,100,0,0,3,14,0,2,40,40,{margin_v},1"
+    elif on_white:          # 하얀 띠 위: 어두운 글자
+        cap = f"Noto Sans CJK KR,76,&H00101010,&H00101010,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,1,2,0,2,40,40,{margin_v},1"
+    else:                   # 기본: 흰 글자 + 검은 외곽선
+        cap = f"Noto Sans CJK KR,76,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,1,0,0,0,100,100,0,0,1,6,1,2,40,40,{margin_v},1"
+    ink = "&H00101010" if on_white else "&H00FFFFFF"
+    edge = "&H00FFFFFF" if on_white else "&H00000000"
+    ttl = (f"Noto Sans CJK KR,62,{ink},{ink},{edge},&H80000000,1,0,0,0,100,100,0,0,1,"
+           f"{2 if on_white else 4},0,8,50,50,{max(60, int(bar_h / 2 - 80))},1")
+    head = ("[Script Info]\nScriptType: v4.00+\n"
+            f"PlayResX: {W}\nPlayResY: {H}\nWrapStyle: 2\n\n[V4+ Styles]\n" + fmt_line
+            + f"Style: Default,{cap}\nStyle: Title,{ttl}\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
     lines = []
+    total = max((e for _, e, _ in items), default=0)
+    if in_bar and title.strip() and total > 0:
+        safe_t = wrap_caption(title).replace("{", "(").replace("}", ")").replace("\n", "\\N")
+        lines.append(f"Dialogue: 0,{ass_time(0)},{ass_time(total)},Title,,0,0,0,,{safe_t}")
     for start, end, text in items:
         if not text:
             continue
         safe = text.replace("{", "(").replace("}", ")").replace("\n", "\\N")
-        lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Default,,0,0,0,,{safe}")
+        lines.append(f"Dialogue: 1,{ass_time(start)},{ass_time(end)},Default,,0,0,0,,{safe}")
     path.write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+def frame_filter(fmt: str, i: int, cx: float = 0.5) -> str:
+    """한 구간의 화면을 1080×1920 에 넣는 필터. 끝에 라벨은 붙이지 않는다."""
+    if fmt in ("bar_black", "bar_white"):
+        color = "white" if fmt == "bar_white" else "black"
+        return (f"scale={W}:{H}:force_original_aspect_ratio=decrease,"
+                f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color={color}")
+    if fmt == "blur":
+        return (f"split[bg{i}][fg{i}];[bg{i}]scale={W}:{H}:force_original_aspect_ratio=increase,"
+                f"crop={W}:{H},boxblur=24:4,eq=brightness=-0.12[bb{i}];"
+                f"[fg{i}]scale={W}:{H}:force_original_aspect_ratio=decrease[ff{i}];"
+                f"[bb{i}][ff{i}]overlay=(W-w)/2:(H-h)/2")
+    return (f"scale={W}:{H}:force_original_aspect_ratio=increase,"
+            f"crop={W}:{H}:(iw-{W})*{cx}:(ih-{H})/2")
+
+
+def bar_height(w: int, h: int) -> int:
+    """가로를 1080 에 맞춰 넣었을 때 위(아래) 띠 한쪽의 높이."""
+    fit_h = min(H, round(W * h / max(w, 1)))
+    return max(0, (H - fit_h) // 2)
 
 
 ENCODE = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p",
@@ -174,14 +227,19 @@ def detect_crop(src: Path, info: dict) -> str:
     return f"crop={w}:{h}:{x}:{y},"
 
 
-def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir: Path) -> None:
+def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir: Path,
+                 choice: dict | None = None, title: str = "") -> None:
+    choice = clean_choice(choice)
+    fmt = choice["format"]
     bars = detect_crop(src, info)
+    m = re.match(r"crop=(\d+):(\d+):", bars)
+    sw, sh = (int(m.group(1)), int(m.group(2))) if m else (info["width"], info["height"])
     subs, t = [], 0.0
     for seg in timeline:
         d = seg_len(seg)
         subs.append((t, t + d, seg["caption"]))
         t += d
-    write_ass(subs, workdir / "subs.ass")
+    write_ass(subs, workdir / "subs.ass", choice, bar_height(sw, sh), title)
 
     parts, labels = [], ""
     for i, seg in enumerate(timeline):
@@ -190,8 +248,7 @@ def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir
         gain = seg.get("gain_db", 0.0)
         parts.append(
             f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=(PTS-STARTPTS)/{speed},{bars}"
-            f"scale={W}:{H}:force_original_aspect_ratio=increase,"
-            f"crop={W}:{H}:(iw-{W})*{cx}:(ih-{H})/2,fps={FPS},setsar=1[v{i}]"
+            f"{frame_filter(fmt, i, cx)},fps={FPS},setsar=1[v{i}]"
         )
         if info["has_audio"] and gain > -60:
             parts.append(
@@ -208,7 +265,11 @@ def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir
          "-map", "[vo]", "-map", "[ac]", *ENCODE, str(out)], cwd=workdir)
 
 
-def render_images(images: list[Path], slides: list[dict], out: Path, workdir: Path) -> None:
+def render_images(images: list[Path], slides: list[dict], out: Path, workdir: Path,
+                  choice: dict | None = None, title: str = "") -> None:
+    choice = clean_choice(choice)
+    fmt = choice["format"]
+    first = probe_image(images[slides[0]["image_index"]]) if slides else (W, H)
     subs, t = [], 0.0
     cmd = ["ffmpeg", "-y", "-v", "error"]
     parts, labels = [], ""
@@ -218,17 +279,25 @@ def render_images(images: list[Path], slides: list[dict], out: Path, workdir: Pa
         t += d
         cmd += ["-loop", "1", "-t", str(d), "-i", str(images[s["image_index"]])]
         parts.append(
-            f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-            f"fps={FPS},setsar=1,format=yuv420p[v{i}]"
+            f"[{i}:v]{frame_filter(fmt, i)},fps={FPS},setsar=1,format=yuv420p[v{i}]"
         )
         labels += f"[v{i}]"
-    write_ass(subs, workdir / "subs.ass")
+    write_ass(subs, workdir / "subs.ass", choice, bar_height(*first), title)
     parts.append(f"{labels}concat=n={len(slides)}:v=1:a=0[vc]")
     parts.append("[vc]subtitles=subs.ass[vo]")
     cmd += ["-f", "lavfi", "-t", str(t), "-i", "anullsrc=r=48000:cl=stereo",
             "-filter_complex", ";".join(parts), "-map", "[vo]", "-map", f"{len(slides)}:a",
             *ENCODE, "-shortest", str(out)]
     run(cmd, cwd=workdir)
+
+
+def probe_image(path: Path) -> tuple[int, int]:
+    try:
+        w, h = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                    "stream=width,height", "-of", "csv=p=0", str(path)]).strip().split(",")[:2]
+        return int(w), int(h)
+    except Exception:
+        return W, H
 
 
 def qa(out: Path, expected: float) -> dict:
@@ -307,7 +376,33 @@ BRIEF_RULES = (
     "- 각 구간(또는 슬라이드)에는 role(훅/전개/전환/마무리 중 하나)과 why(이 장면을 고른 이유 한 문장)를 단다.\n"
 )
 BRIEF_FMT = ('"brief": {"concept": "", "audience": "", "hooks": ["", "", ""], "titles": ["", "", ""], '
-             '"thumbnail": "", "checks": ["", ""]}')
+             '"thumbnail": "", "checks": ["", ""]}, '
+             '"options": {"format": {"pick": "crop", "why": ""}, "caption_style": {"pick": "outline", "why": ""}, '
+             '"bgm": [{"mood": "", "why": ""}, {"mood": "", "why": ""}, {"mood": "", "why": ""}]}')
+OPTION_RULES = (
+    "만드는 방식도 추천한다(options). 고객이 기획안 화면에서 이 가운데 고른다.\n"
+    "- format.pick: crop(세로로 꽉 채워 자르기) / bar_black(원본을 자르지 않고 넣고 위아래 검정 띠) / "
+    "bar_white(위아래 하양 띠) / blur(원본을 자르지 않고 넣고 뒤를 흐린 화면으로 채움) 중 하나. "
+    "화면 좌우의 정보(점수판, 메뉴)가 중요하면 crop 이 아닌 것을 고른다. why 에 이유 한 문장.\n"
+    "- caption_style.pick: outline(흰 글자에 검은 외곽선) / yellow(노란 굵은 글자) / box(검은 박스 자막) 중 하나와 이유.\n"
+    "- bgm: 어울리는 배경 음악 분위기 3개. mood 는 장르·빠르기·느낌을 한 줄로, why 는 이유 한 문장. "
+    "특정 곡 제목이나 가수 이름은 쓰지 않는다.\n"
+)
+
+
+def clean_options(plan: dict) -> dict:
+    o = plan.get("options") if isinstance(plan.get("options"), dict) else {}
+
+    def pick(key: str, allowed: tuple, default: str) -> dict:
+        v = o.get(key) if isinstance(o.get(key), dict) else {}
+        return {"pick": v.get("pick") if v.get("pick") in allowed else default,
+                "why": str(v.get("why", "")).strip()[:160]}
+
+    bgm = [{"mood": str(b.get("mood", "")).strip()[:100], "why": str(b.get("why", "")).strip()[:160]}
+           for b in (o.get("bgm") if isinstance(o.get("bgm"), list) else []) if isinstance(b, dict)]
+    return {"format": pick("format", FORMATS, "crop"),
+            "caption_style": pick("caption_style", CAPTION_STYLES, "outline"),
+            "bgm": [b for b in bgm if b["mood"]][:3]}
 ROLES = ("훅", "전개", "전환", "마무리")
 
 
@@ -388,7 +483,7 @@ def plan_video(game: str, note: str, duration: float, frames: list[tuple[float, 
         f"(영상이 {MIN_TOTAL:.0f}초보다 짧으면 전체를 쓴다).\n"
         f"- start/end 는 0~{duration:.1f} 사이 초 단위 숫자. 구간끼리 겹치지 않게.\n"
         "- crop_x 는 세로로 자를 때 가로 위치(0=왼쪽, 0.5=가운데, 1=오른쪽). 캐릭터가 화면 안에 오게.\n"
-        + BRIEF_RULES + RULES + "\n"
+        + BRIEF_RULES + OPTION_RULES + RULES + "\n"
         '형식: {"title": "제목", ' + BRIEF_FMT + ', "segments": [{"start": 0, "end": 3.5, "crop_x": 0.5, '
         '"caption": "자막", "role": "훅", "why": "고른 이유"}]}')})
     return call_claude(content, budget, len(frames))
@@ -404,7 +499,7 @@ def plan_images(game: str, note: str, images: list[Path], budget: Budget) -> dic
     content.append({"type": "text", "text": (
         "이미지를 보여줄 순서와 시간을 짜라.\n"
         f"- 슬라이드 4~10개, 각 2~5초, 합계 {MIN_TOTAL:.0f}~30초. 이미지가 적으면 같은 이미지를 다른 자막으로 다시 써도 된다.\n"
-        + BRIEF_RULES + RULES + "\n"
+        + BRIEF_RULES + OPTION_RULES + RULES + "\n"
         '형식: {"title": "제목", ' + BRIEF_FMT + ', "slides": [{"image_index": 0, "seconds": 3, '
         '"caption": "자막", "role": "훅", "why": "고른 이유"}]}')})
     return call_claude(content, budget, len(images))
@@ -507,9 +602,15 @@ class Supabase:
                               f"{e.read()[:200].decode(errors='replace')}")
 
     def pending(self, limit: int) -> list[dict]:
-        q = ("/rest/v1/service_requests?select=id,game,note,recording_path,image_paths"
+        q = ("/rest/v1/service_requests?select=*"
              f"&status=eq.{urllib.parse.quote('접수됨')}&auto_status=is.null"
              "&or=(recording_path.not.is.null,image_paths.not.is.null)"
+             f"&order=created_at.asc&limit={limit}")
+        return json.loads(self._req("GET", q))
+
+    def confirmed(self, limit: int) -> list[dict]:
+        """고객이 기획안을 확정해 영상 제작을 기다리는 신청."""
+        q = ("/rest/v1/service_requests?select=*&auto_status=eq.confirmed&edit_path=not.is.null"
              f"&order=created_at.asc&limit={limit}")
         return json.loads(self._req("GET", q))
 
@@ -518,10 +619,13 @@ class Supabase:
              f"&rerender_edit_path=not.is.null&order=created_at.asc&limit={limit}")
         return json.loads(self._req("GET", q))
 
-    def patch(self, rid: int, fields: dict, only_if_unclaimed: bool = False) -> list[dict]:
+    def patch(self, rid: int, fields: dict, only_if_unclaimed: bool = False,
+              only_if_status: str = "") -> list[dict]:
         q = f"/rest/v1/service_requests?id=eq.{rid}"
         if only_if_unclaimed:
             q += "&auto_status=is.null"
+        if only_if_status:
+            q += f"&auto_status=eq.{only_if_status}"
         return json.loads(self._req(
             "PATCH", q, json.dumps(fields).encode(),
             {"Content-Type": "application/json", "Prefer": "return=representation"}))
@@ -537,7 +641,100 @@ class Supabase:
 # ───────────────────────── 한 건 처리 ─────────────────────────
 
 
+def fetch_sources(sb: Supabase, row: dict, work: Path) -> dict:
+    """신청의 원본(녹화 영상 또는 이미지들)을 내려받는다."""
+    if row.get("recording_path"):
+        src = work / ("source" + (Path(row["recording_path"]).suffix or ".mp4"))
+        sb.download(row["recording_path"], src)
+        return {"kind": "video", "src": src, "info": probe(src)}
+    paths = [p for p in (row.get("image_paths") or []) if isinstance(p, str)][:12]
+    if not paths:
+        raise WorkerError("녹화도 이미지도 없는 신청입니다.")
+    images = []
+    for i, p in enumerate(paths):
+        raw = work / f"raw_{i}{Path(p).suffix or '.jpg'}"
+        sb.download(p, raw)
+        norm = work / f"img_{i}.jpg"  # API·ffmpeg 가 다루기 쉽게 JPEG 로 통일
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-frames:v", "1",
+             "-vf", "scale='min(1600,iw)':-2", "-q:v", "3", str(norm)])
+        images.append(norm)
+    return {"kind": "images", "images": images, "paths": paths}
+
+
+def make_plan(row: dict, srcs: dict, work: Path, budget: Budget) -> dict:
+    """1단계: 원본을 보고 기획안(컷 목록, 기획안, 형식·자막·음악 추천)을 만든다."""
+    edit: dict = {"request_id": row["id"], "output": {"size": f"{W}x{H}", "fps": FPS}, "model": MODEL}
+    if srcs["kind"] == "video":
+        info = srcs["info"]
+        frames = extract_frames(srcs["src"], info["duration"], work)
+        plan = plan_video(row["game"], row.get("note") or "", info["duration"], frames, budget)
+        timeline = clean_timeline(plan, info["duration"])
+        edit.update(source=row["recording_path"], kind="video", timeline=timeline,
+                    brief=clean_brief(plan, timeline))
+    else:
+        plan = plan_images(row["game"], row.get("note") or "", srcs["images"], budget)
+        slides = clean_slides(plan, len(srcs["images"]))
+        for sl, raw_sl in zip(slides, plan.get("slides", [])):
+            if isinstance(raw_sl, dict):  # 순서가 같을 때만 맞는 참고용 정보
+                sl.setdefault("role", raw_sl.get("role"))
+                sl.setdefault("why", raw_sl.get("why"))
+        edit.update(source=srcs["paths"], kind="images", slides=slides, brief=clean_brief(plan, slides))
+    options = clean_options(plan)
+    parts = edit.get("timeline") or edit.get("slides") or []
+    tone = tone_check([str(x.get("caption", "")) for x in parts] + edit["brief"]["hooks"] + edit["brief"]["titles"])
+    if not tone["passed"]:
+        print(f"[{row['id']}] 말투 검사에 걸린 표현: {tone}")
+    edit.update(title=str(plan.get("title", ""))[:80], options=options, tone=tone,
+                choice={"format": options["format"]["pick"], "caption_style": options["caption_style"]["pick"],
+                        "bgm": options["bgm"][0]["mood"] if options["bgm"] else ""},
+                cost_krw=round(budget.spent, 1))
+    return edit
+
+
+def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
+    """2단계: 기획안(고객이 고친 것 포함)대로 영상을 만든다. Claude 호출 없음."""
+    choice = clean_choice(edit.get("choice"))
+    title = str(edit.get("title", ""))[:80]
+    if srcs["kind"] == "video":
+        timeline = clean_user_timeline(edit.get("timeline"), srcs["info"]["duration"])
+        for seg in timeline:
+            seg["caption"] = wrap_caption(humanize(seg.get("caption", "")))
+        if not timeline:
+            raise WorkerError("쓸 수 있는 구간이 없습니다.")
+        render_video(srcs["src"], srcs["info"], timeline, out, work, choice, title)
+        expected = sum(seg_len(x) for x in timeline)
+    else:
+        slides = [x for x in (edit.get("slides") or []) if isinstance(x, dict)
+                  and isinstance(x.get("image_index"), int) and 0 <= x["image_index"] < len(srcs["images"])]
+        for sl in slides:
+            sl["seconds"] = max(1.5, min(8.0, float(sl.get("seconds", 3))))
+            sl["caption"] = wrap_caption(humanize(str(sl.get("caption", ""))))
+        if not slides:
+            raise WorkerError("쓸 수 있는 슬라이드가 없습니다.")
+        render_images(srcs["images"], slides, out, work, choice, title)
+        expected = sum(x["seconds"] for x in slides)
+    check = qa(out, expected)
+    if not check["passed"]:
+        raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
+    return check
+
+
+def finish(sb: Supabase, rid: int, edit: dict, out: Path, work: Path, check: dict, cost: float) -> None:
+    edit.update(qa=check, choice=clean_choice(edit.get("choice")))
+    stamp = int(time.time())
+    video_path = f"finals/auto-{rid}-{stamp}.mp4"
+    edit_path = f"edits/auto-{rid}-{stamp}.json"
+    ej = work / "edit.json"
+    ej.write_text(json.dumps(edit, ensure_ascii=False, indent=2), encoding="utf-8")
+    sb.upload(video_path, out, "video/mp4")
+    sb.upload(edit_path, ej, "application/json")
+    sb.patch(rid, {"status": "완료", "video_url": video_path, "edit_path": edit_path,
+                   "auto_status": "done", "auto_error": None, "auto_cost_krw": round(cost, 1)})
+    print(f"[{rid}] 완료 · {check['duration']:.1f}초 · API {cost:.0f}원")
+
+
 def process(sb: Supabase, row: dict) -> None:
+    """새 신청: 기획안을 만든다. 고객이 '기획안 먼저 확인'을 골랐으면 여기서 멈추고 확정을 기다린다."""
     rid = row["id"]
     if not sb.patch(rid, {"auto_status": "running", "status": "작업중"}, only_if_unclaimed=True):
         return  # 다른 실행이 먼저 가져감
@@ -546,70 +743,48 @@ def process(sb: Supabase, row: dict) -> None:
     try:
         with tempfile.TemporaryDirectory() as td:
             work = Path(td)
+            srcs = fetch_sources(sb, row, work)
+            edit = make_plan(row, srcs, work, budget)
+            if row.get("wants_review") is not False:  # 열이 없던 때의 신청(None)도 확인을 거친다
+                edit_path = f"edits/auto-{rid}-{int(time.time())}.json"
+                ej = work / "plan.json"
+                ej.write_text(json.dumps(edit, ensure_ascii=False, indent=2), encoding="utf-8")
+                sb.upload(edit_path, ej, "application/json")
+                sb.patch(rid, {"status": "접수됨", "edit_path": edit_path, "auto_status": "planned",
+                               "auto_error": None, "auto_cost_krw": round(budget.spent, 1)})
+                print(f"[{rid}] 기획안 완료 · 확정 대기 · API {budget.spent:.0f}원")
+                return
             out = work / "final.mp4"
-            edit: dict = {"request_id": rid, "output": {"size": f"{W}x{H}", "fps": FPS},
-                          "model": MODEL}
-            if row.get("recording_path"):
-                src = work / ("source" + (Path(row["recording_path"]).suffix or ".mp4"))
-                sb.download(row["recording_path"], src)
-                info = probe(src)
-                frames = extract_frames(src, info["duration"], work)
-                plan = plan_video(row["game"], row.get("note") or "", info["duration"], frames, budget)
-                timeline = clean_timeline(plan, info["duration"])
-                render_video(src, info, timeline, out, work)
-                expected = sum(s["out"] - s["in"] for s in timeline)
-                edit.update(source=row["recording_path"], kind="video", timeline=timeline,
-                            brief=clean_brief(plan, timeline))
-            else:
-                paths = [p for p in (row.get("image_paths") or []) if isinstance(p, str)][:12]
-                if not paths:
-                    raise WorkerError("녹화도 이미지도 없는 신청입니다.")
-                images = []
-                for i, p in enumerate(paths):
-                    raw = work / f"raw_{i}{Path(p).suffix or '.jpg'}"
-                    sb.download(p, raw)
-                    norm = work / f"img_{i}.jpg"  # API·ffmpeg 가 다루기 쉽게 JPEG 로 통일
-                    run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-frames:v", "1",
-                         "-vf", "scale='min(1600,iw)':-2", "-q:v", "3", str(norm)])
-                    images.append(norm)
-                plan = plan_images(row["game"], row.get("note") or "", images, budget)
-                slides = clean_slides(plan, len(images))
-                render_images(images, slides, out, work)
-                expected = sum(s["seconds"] for s in slides)
-                for sl, raw_sl in zip(slides, plan.get("slides", [])):
-                    if isinstance(raw_sl, dict):  # 순서가 같을 때만 맞는 참고용 정보
-                        sl.setdefault("role", raw_sl.get("role"))
-                        sl.setdefault("why", raw_sl.get("why"))
-                edit.update(source=paths, kind="images", slides=slides,
-                            brief=clean_brief(plan, slides))
-
-            check = qa(out, expected)
-            if not check["passed"]:
-                raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
-
-            parts = edit.get("timeline") or edit.get("slides") or []
-            tone = tone_check([str(p.get("caption", "")) for p in parts]
-                              + edit["brief"]["hooks"] + edit["brief"]["titles"])
-            if not tone["passed"]:
-                print(f"[{rid}] 말투 검사에 걸린 표현: {tone}")
-            edit.update(title=str(plan.get("title", ""))[:80], qa=check, tone=tone,
-                        cost_krw=round(budget.spent, 1))
-            stamp = int(time.time())
-            video_path = f"finals/auto-{rid}-{stamp}.mp4"
-            edit_path = f"edits/auto-{rid}-{stamp}.json"
-            ej = work / "edit.json"
-            ej.write_text(json.dumps(edit, ensure_ascii=False, indent=2), encoding="utf-8")
-            sb.upload(video_path, out, "video/mp4")
-            sb.upload(edit_path, ej, "application/json")
-            sb.patch(rid, {"status": "완료", "video_url": video_path, "edit_path": edit_path,
-                           "auto_status": "done", "auto_error": None,
-                           "auto_cost_krw": round(budget.spent, 1)})
-            print(f"[{rid}] 완료 · {check['duration']:.1f}초 · API {budget.spent:.0f}원")
+            check = make_video(edit, srcs, out, work)
+            finish(sb, rid, edit, out, work, check, budget.spent)
     except Exception as e:  # 한 건 실패가 다음 건을 막지 않게
         msg = str(e)[:300]
         print(f"[{rid}] 실패: {msg}")
         sb.patch(rid, {"status": "접수됨", "auto_status": "failed", "auto_error": msg,
                        "auto_cost_krw": round(budget.spent, 1)})
+
+
+def produce(sb: Supabase, row: dict) -> None:
+    """고객이 확정한 기획안으로 영상을 만든다."""
+    rid = row["id"]
+    if not sb.patch(rid, {"auto_status": "running", "status": "작업중"}, only_if_status="confirmed"):
+        return
+    print(f"[{rid}] 확정된 기획안으로 제작")
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td)
+            ej = work / "confirmed.json"
+            sb.download(row["edit_path"], ej)
+            edit = json.loads(ej.read_text(encoding="utf-8"))
+            srcs = fetch_sources(sb, row, work)
+            out = work / "final.mp4"
+            check = make_video(edit, srcs, out, work)
+            finish(sb, rid, edit, out, work, check, float(row.get("auto_cost_krw") or 0))
+    except Exception as e:
+        msg = str(e)[:300]
+        print(f"[{rid}] 실패: {msg}")
+        # 기획안은 그대로 두고 다시 확정할 수 있게 확인 단계로 돌린다.
+        sb.patch(rid, {"status": "접수됨", "auto_status": "planned", "auto_error": msg})
 
 
 def rerender(sb: Supabase, row: dict) -> None:
@@ -627,7 +802,7 @@ def rerender(sb: Supabase, row: dict) -> None:
             info = probe(src)
             timeline = clean_user_timeline(edit.get("timeline"), info["duration"])
             out = work / "final.mp4"
-            render_video(src, info, timeline, out, work)
+            render_video(src, info, timeline, out, work, edit.get("choice"), str(edit.get("title", "")))
             check = qa(out, sum(seg_len(s) for s in timeline))
             if not check["passed"]:
                 raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
@@ -660,7 +835,7 @@ def main() -> int:
                     else clean_timeline(plan, info["duration"]))
         with tempfile.TemporaryDirectory() as td:
             out = Path(a.out).resolve()
-            render_video(src, info, timeline, out, Path(td))
+            render_video(src, info, timeline, out, Path(td), plan.get("choice"), str(plan.get("title", "")))
         print(json.dumps(qa(out, sum(seg_len(s) for s in timeline)), ensure_ascii=False))
         return 0
 
@@ -675,6 +850,10 @@ def main() -> int:
     print(f"대기 중인 신청 {len(rows)}건")
     for row in rows:
         process(sb, row)
+    ready = sb.confirmed(a.limit)
+    print(f"확정된 기획안 {len(ready)}건")
+    for row in ready:
+        produce(sb, row)
     again = sb.rerenders(a.limit)
     print(f"다시 렌더할 편집본 {len(again)}건")
     for row in again:

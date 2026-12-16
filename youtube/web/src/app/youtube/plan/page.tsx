@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { T } from "@/components/T";
 import { currentEmail } from "@/lib/account";
+import { PlanForm } from "./PlanForm";
 import { getRequests, getSignedVideoUrl, readEditDoc, readOriginalBrief } from "@/lib/db";
 
 // 12/16: 기획안 화면. 자동 제작이 영상과 함께 쓴 기획안(콘셉트, 훅·제목 후보, 구간별 역할과 고른 이유,
@@ -45,13 +46,21 @@ export default async function PlanPage({
   const b = doc.brief ?? (await readOriginalBrief(request.id));
   const flow = b?.flow.length ? b.flow : doc.captions.map((c) => ({ role: "", why: "", caption: c, seconds: 0 }));
   const total = flow.reduce((s, f) => s + f.seconds, 0);
-  const canEdit = !!request.recordingPath;
+  const canEdit = !!request.recordingPath && request.status === "완료";
+  const planned = request.autoStatus === "planned";
+  const making = request.autoStatus === "confirmed" || (request.autoStatus === "running" && !request.videoUrl);
+  const FORMAT_KO: Record<string, string> = { crop: "꽉 채우기", bar_black: "위아래 검정 띠", bar_white: "위아래 하양 띠", blur: "흐린 배경" };
+  const STYLE_KO: Record<string, string> = { outline: "흰 글자 + 외곽선", yellow: "노란 굵은 글자", box: "검은 박스 자막" };
 
   return (
     <main className="page">
       <PageHead kicker={`/ YOUTUBE / PLAN / NO. ${String(request.id).padStart(3, "0")}`} word="PLAN">
         <T
-          ko={`${request.game} 쇼츠의 기획안입니다. 올린 화면만 보고 쓴 것이라, 조회수 같은 예측은 담지 않습니다.`}
+          ko={
+            planned
+              ? `${request.game} 쇼츠의 기획안이 나왔습니다. 아래에서 고치거나 고른 뒤 확정하면 영상을 만듭니다.`
+              : `${request.game} 쇼츠의 기획안입니다. 올린 화면만 보고 쓴 것이라, 조회수 같은 예측은 담지 않습니다.`
+          }
           en={`The plan for your ${request.game} Short. It is written only from your footage and makes no view predictions. The plan text is in Korean.`}
         />
       </PageHead>
@@ -117,6 +126,17 @@ export default async function PlanPage({
               <T ko={`컷 ${flow.length}개${total ? ` · ${total.toFixed(1)}초` : ""}`} en={`${flow.length} cuts${total ? ` · ${total.toFixed(1)}s` : ""}`} />
             </span>
           </li>
+          {doc.options && !planned && (
+            <li>
+              <span>
+                <T ko="형식 · 자막 · 음악" en="Format · captions · music" />
+              </span>
+              <span>
+                {FORMAT_KO[doc.choice.format]} · {STYLE_KO[doc.choice.caption_style]}
+                {doc.choice.bgm ? ` · ${doc.choice.bgm}` : ""}
+              </span>
+            </li>
+          )}
           {b?.thumbnail && (
             <li>
               <span>
@@ -128,7 +148,25 @@ export default async function PlanPage({
         </ul>
       </div>
 
-      {b && edited && (
+      {making && (
+        <p className="msg msg--ok" style={{ marginTop: 34 }}>
+          <T ko="기획안을 확정했습니다. 영상을 만드는 중입니다(보통 2~4분). MY SHORTS 에서 내려받을 수 있습니다." en="Plan confirmed. The video is rendering (usually 2 to 4 minutes). Download it from MY SHORTS." />
+        </p>
+      )}
+
+      {planned && (
+        <PlanForm
+          id={request.id}
+          email={email}
+          title={doc.title || request.game}
+          cuts={flow.length === doc.captions.length ? flow.map((f, i) => ({ ...f, caption: doc.captions[i] })) : doc.captions.map((c) => ({ role: "", why: "", caption: c, seconds: 0 }))}
+          options={doc.options}
+          choice={doc.choice}
+          lastError={request.autoError}
+        />
+      )}
+
+      {b && edited && !planned && (
         <p className="msg msg--ok" style={{ marginTop: 34 }}>
           <T
             ko="편집해서 내보낸 영상입니다. 아래 기획안과 구간별 구성은 편집하기 전, 처음 자동으로 만든 영상 기준입니다."
@@ -179,7 +217,7 @@ export default async function PlanPage({
         </section>
       )}
 
-      <section className="admin-sec" style={b?.checks.length ? undefined : { borderBottom: 0 }}>
+      <section className="admin-sec" style={{ ...(b?.checks.length ? {} : { borderBottom: 0 }), ...(planned ? { display: "none" } : {}) }}>
         <h2 className="ledger__title">
           <T ko="구간별 구성" en="Cut by cut" />
         </h2>

@@ -331,6 +331,41 @@ a { color: inherit; text-decoration: none; }
 .plan__list li span { font-size: var(--t-body); color: var(--faint); }
 .ledger__table td .tag { font-size: var(--t-note); }
 
+/* 기획안 확정 화면 */
+.planform { text-transform: none; }
+.planform__cuts { margin-top: 20px; border-top: 1px solid var(--line); }
+.planform__cuts li { list-style: none; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.planform__cuts li.off { opacity: .4; }
+.planform__use { display: flex; align-items: center; gap: 8px; align-self: start; padding-top: 4px; font-size: var(--t-body); color: var(--faint); cursor: pointer; }
+.planform__use input { accent-color: var(--accent); width: 16px; height: 16px; }
+.planform__meta { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: var(--t-note); color: var(--faint); }
+.planform__cuts input[type="text"] { width: 100%; max-width: 520px; }
+.planform__why { margin-top: 8px; font-size: var(--t-note); line-height: 1.6; color: var(--dim); max-width: 60em; }
+.planform__opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+.planform__opts--4 { grid-template-columns: repeat(4, 1fr); }
+.planform__opt { position: relative; display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: border-color .2s, background .2s; }
+.planform__opt:hover { border-color: var(--accent); }
+.planform__opt.on { border-color: var(--accent); background: rgba(255, 0, 51, .09); }
+.planform__opt input { position: absolute; opacity: 0; pointer-events: none; }
+.planform__opt:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.planform__opt strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--t-item); font-weight: 600; line-height: 1.35; }
+.planform__opt strong em { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
+.planform__opt > span { font-size: var(--t-note); line-height: 1.6; color: var(--dim); }
+.planform__reason { color: var(--text) !important; }
+.planform__go { display: grid; gap: 12px; justify-items: start; padding: clamp(30px, 3.4vw, 50px) 0; }
+.fmt { position: relative; display: block; width: 54px; height: 96px; border-radius: 5px; overflow: hidden; background: #3a3a3a; border: 1px solid var(--line); }
+.fmt b { position: absolute; left: 0; right: 0; top: 33px; height: 30px; background: linear-gradient(135deg, #7bd66b, #4aa3e0); }
+.fmt--crop b { top: 0; height: 100%; }
+.fmt--bar_black { background: #000; }
+.fmt--bar_white { background: #fff; }
+.fmt--blur { background: linear-gradient(135deg, #3f6e38, #2a5a7c); }
+.cap { display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 8px; background: linear-gradient(135deg, #5fae52, #3b86bb); }
+.cap b { font-size: 17px; font-weight: 800; color: #fff; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000; }
+.cap--yellow b { color: #ffe500; }
+.cap--box b { text-shadow: none; background: rgba(0, 0, 0, .68); padding: 4px 10px; }
+@media (max-width: 900px) { .planform__opts, .planform__opts--4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .planform__opts, .planform__opts--4 { grid-template-columns: 1fr; } }
+
 /* 설문 */
 .survey { display: grid; gap: clamp(26px, 2.6vw, 40px); max-width: 900px; text-transform: none; }
 .survey__q { border: 0; padding: 0; margin: 0; min-width: 0; }

@@ -141,3 +141,6 @@ create table if not exists survey_responses (
   created_at timestamptz not null default now()
 );
 alter table survey_responses enable row level security;
+
+-- 12/17: 기획안을 먼저 확인하고 확정한 뒤 영상을 만들지(기본 true), 바로 영상까지 만들지(false).
+alter table service_requests add column if not exists wants_review boolean not null default true;

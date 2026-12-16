@@ -45,12 +45,14 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY 가 없습니다. 아무것도 하지 않습니다."; exit 0
           fi
           pending() {
-            local n m
+            local n m k
             n=$(curl -sS --max-time 20 "$SUPABASE_URL/rest/v1/service_requests?select=id&status=eq.%EC%A0%91%EC%88%98%EB%90%A8&auto_status=is.null&or=(recording_path.not.is.null,image_paths.not.is.null)&limit=3" \
               -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length' 2>/dev/null || echo 0)
             m=$(curl -sS --max-time 20 "$SUPABASE_URL/rest/v1/service_requests?select=id&rerender_edit_path=not.is.null&recording_path=not.is.null&limit=3" \
               -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length' 2>/dev/null || echo 0)
-            echo $(( ${n:-0} + ${m:-0} ))
+            k=$(curl -sS --max-time 20 "$SUPABASE_URL/rest/v1/service_requests?select=id&auto_status=eq.confirmed&limit=3" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length' 2>/dev/null || echo 0)
+            echo $(( ${n:-0} + ${m:-0} + ${k:-0} ))
           }
           end=$((SECONDS + 50 * 60))
           while [ $SECONDS -lt $end ]; do

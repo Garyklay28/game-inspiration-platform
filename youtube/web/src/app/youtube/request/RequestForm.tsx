@@ -17,6 +17,7 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
   const formRef = useRef<HTMLFormElement>(null);
 
   const [wantsRecording, setWantsRecording] = useState<"" | "yes" | "no">("");
+  const [review, setReview] = useState(true);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
 
   const [file, setFile] = useState<File | null>(null);
@@ -234,6 +235,32 @@ export default function RequestForm({ email, paymentRef }: { email: string; paym
           name="note"
           rows={4}
         />
+      </div>
+
+      <div className="field">
+        <label className="field__label">
+          <T ko="만드는 순서" en="How it runs" />
+        </label>
+        <div className="pick">
+          <label className={"pick__opt" + (review ? " on" : "")}>
+            <input type="radio" name="wantsReview" value="yes" checked={review} onChange={() => setReview(true)} />
+            <T ko="기획안 먼저 확인" en="Review the plan first" />
+          </label>
+          <label className={"pick__opt" + (!review ? " on" : "")}>
+            <input type="radio" name="wantsReview" value="no" checked={!review} onChange={() => setReview(false)} />
+            <T ko="바로 영상까지" en="Straight to video" />
+          </label>
+        </div>
+        <p className="note" style={{ marginTop: 10 }}>
+          {review ? (
+            <T
+              ko="기획안이 먼저 나옵니다. 제목·자막·화면 형식·자막 스타일을 고치거나 고른 뒤 확정하면 영상을 만듭니다."
+              en="You get the plan first. Edit the title and captions, pick a format and caption style, then confirm to render."
+            />
+          ) : (
+            <T ko="기획안의 추천대로 편집까지 자동으로 끝냅니다. 기획안은 영상과 함께 볼 수 있습니다." en="We render with the plan's recommendations. You can still read the plan afterwards." />
+          )}
+        </p>
       </div>
 
       <button

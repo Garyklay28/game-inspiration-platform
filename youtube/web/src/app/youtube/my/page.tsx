@@ -87,9 +87,34 @@ export default async function MyRequestsPage({
                 </small>
               </h2>
               <div className="rowcard__side">
-                <span className={"tag" + (r.status === "완료" ? " tag--hot" : "")}>{STATUS_LABEL[r.status] ? <T ko={STATUS_LABEL[r.status].ko} en={STATUS_LABEL[r.status].en} /> : r.status}</span>
+                <span className={"tag" + (r.status === "완료" || r.autoStatus === "planned" ? " tag--hot" : "")}>
+                  {r.autoStatus === "planned" ? (
+                    <T ko="기획안 확인 필요" en="Plan to review" />
+                  ) : r.autoStatus === "confirmed" ? (
+                    <T ko="작업중" en="In progress" />
+                  ) : STATUS_LABEL[r.status] ? (
+                    <T ko={STATUS_LABEL[r.status].ko} en={STATUS_LABEL[r.status].en} />
+                  ) : (
+                    r.status
+                  )}
+                </span>
                 {r.note && <p>{r.note}</p>}
+                {r.autoStatus === "planned" && (
+                  <p>
+                    <T ko="기획안이 나왔습니다. 확인하고 확정하면 영상을 만듭니다." en="Your plan is ready. Review and confirm it to start the video." />
+                  </p>
+                )}
+                {r.autoStatus === "confirmed" && (
+                  <p>
+                    <T ko="기획안을 확정했습니다. 영상을 만드는 중입니다(보통 2~4분)." en="Plan confirmed. The video is rendering (usually 2 to 4 minutes)." />
+                  </p>
+                )}
                 <div className="rowcard__acts">
+                  {r.autoStatus === "planned" && r.editPath && (
+                    <Link href={`/youtube/plan?id=${r.id}&email=${encodeURIComponent(email)}`} className="go">
+                      <T ko="기획안 확인하고 확정 →" en="Review & confirm plan →" />
+                    </Link>
+                  )}
                   {r.status === "완료" && downloadUrls[i] && (
                     <a href={downloadUrls[i]!} target="_blank" rel="noreferrer" className="go go--line">
                       <T ko="영상 내려받기 ↓" en="Download ↓" />

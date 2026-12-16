@@ -169,6 +169,7 @@ export async function createRequest(input: {
   recordingPath?: string | null;
   wantsRecording?: "yes" | "no" | null;
   imagePaths?: string[] | null;
+  wantsReview?: boolean; // 12/17: 기획안을 먼저 확인하고 확정할지(기본), 바로 만들지
 }): Promise<ServiceRequest> {
   const entry: ServiceRequest = {
     id: `r${Date.now()}`,
@@ -196,7 +197,7 @@ export async function createRequest(input: {
     return entry;
   }
 
-  const { error } = await sb.from("service_requests").insert({
+  const base = {
     email: entry.email,
     game: entry.game,
     note: entry.note,
@@ -206,7 +207,10 @@ export async function createRequest(input: {
     recording_path: entry.recordingPath,
     wants_recording: entry.wantsRecording,
     image_paths: entry.imagePaths,
-  });
+  };
+  let { error } = await sb.from("service_requests").insert({ ...base, wants_review: input.wantsReview !== false });
+  // wants_review 열이 아직 없는 DB 에서도 신청이 끊기지 않게 한 번 더 넣는다(그 경우 기획안 확인을 거친다).
+  if (error) ({ error } = await sb.from("service_requests").insert(base));
   if (error) {
     // 실 DB 쓰기 실패해도 데모가 끊기지 않게 파일에는 남긴다.
     const all = readStore("requests", MOCK_REQUESTS);
@@ -404,10 +408,48 @@ export type Brief = {
   flow: { role: string; why: string; caption: string; seconds: number }[];
 };
 
+// 12/17: 기획안에서 고르는 화면 형식·자막 스타일·배경 음악 분위기. 워커(worker.py)의 값과 같아야 한다.
+export const FORMATS = ["crop", "bar_black", "bar_white", "blur"] as const;
+export const CAPTION_STYLES = ["outline", "yellow", "box"] as const;
+export type PlanFormat = (typeof FORMATS)[number];
+export type PlanCaptionStyle = (typeof CAPTION_STYLES)[number];
+export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string };
+export type PlanOptions = {
+  format: { pick: PlanFormat; why: string };
+  caption_style: { pick: PlanCaptionStyle; why: string };
+  bgm: { mood: string; why: string }[];
+};
+
+function readChoice(raw: unknown): PlanChoice {
+  const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    format: FORMATS.includes(c.format as PlanFormat) ? (c.format as PlanFormat) : "crop",
+    caption_style: CAPTION_STYLES.includes(c.caption_style as PlanCaptionStyle) ? (c.caption_style as PlanCaptionStyle) : "outline",
+    bgm: typeof c.bgm === "string" ? c.bgm.slice(0, 120) : "",
+  };
+}
+
+function readOptions(raw: unknown): PlanOptions | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, Record<string, unknown> | unknown>;
+  const one = (v: unknown) => ((v && typeof v === "object" ? v : {}) as Record<string, unknown>);
+  const picked = readChoice({ format: one(o.format).pick, caption_style: one(o.caption_style).pick });
+  return {
+    format: { pick: picked.format, why: String(one(o.format).why ?? "").slice(0, 160) },
+    caption_style: { pick: picked.caption_style, why: String(one(o.caption_style).why ?? "").slice(0, 160) },
+    bgm: (Array.isArray(o.bgm) ? o.bgm : [])
+      .map((b) => ({ mood: String(one(b).mood ?? "").slice(0, 100), why: String(one(b).why ?? "").slice(0, 160) }))
+      .filter((b) => b.mood)
+      .slice(0, 3),
+  };
+}
+
 export type EditDoc = {
   kind: "video" | "images";
   title: string;
   timeline: EditSegment[];
+  options: PlanOptions | null; // 12/17 이전 영상에는 없다
+  choice: PlanChoice;
   brief: Brief | null;
   captions: string[]; // 기획안이 없는 예전 영상에서 컷 자막만이라도 보여 주기 위한 값
   costKrw: number | null;
@@ -466,6 +508,8 @@ export async function readEditDoc(path: string | null): Promise<EditDoc | null> 
       kind: json.kind === "images" ? "images" : "video",
       title: String(json.title ?? ""),
       timeline: sanitizeTimeline(json.timeline),
+      options: readOptions(json.options),
+      choice: readChoice(json.choice),
       brief: readBrief(json.brief),
       captions: (Array.isArray(json.timeline) ? json.timeline : Array.isArray(json.slides) ? json.slides : [])
         .slice(0, 40)
@@ -511,7 +555,7 @@ export async function requestRerender(
 
   const { data: row, error } = await sb
     .from("service_requests")
-    .select("id, email, recording_path, rerender_edit_path")
+    .select("id, email, recording_path, rerender_edit_path, edit_path")
     .eq("id", id)
     .eq("email", email)
     .maybeSingle();
@@ -519,12 +563,74 @@ export async function requestRerender(
   if (row.rerender_edit_path) return "busy";
 
   const path = `edits/user-${row.id}-${Date.now()}.json`;
-  const body = JSON.stringify({ request_id: row.id, kind: "video", source: row.recording_path, title, timeline }, null, 2);
+  // 기획안에서 고른 화면 형식·자막 스타일이 편집해서 내보낼 때도 그대로 가도록 옮겨 적는다.
+  const choice = (await readEditDoc(row.edit_path))?.choice ?? readChoice(null);
+  const body = JSON.stringify({ request_id: row.id, kind: "video", source: row.recording_path, title, timeline, choice }, null, 2);
   const up = await sb.storage
     .from(RECORDINGS_BUCKET)
     .upload(path, Buffer.from(body, "utf-8"), { contentType: "application/json", upsert: false });
   if (up.error) return "failed";
 
   const upd = await sb.from("service_requests").update({ rerender_edit_path: path }).eq("id", row.id);
+  return upd.error ? "failed" : "ok";
+}
+
+// 12/17: 고객이 기획안을 확인하고(필요하면 고치고) 확정한다. 기획안 파일을 읽어 고친 값만 덮어 쓴 새 파일을
+// 저장하고, 워커가 그 파일대로 영상을 만들게 표시한다. 신청의 이메일이 맞고 '기획안 확인 대기' 상태일 때만.
+export type PlanPatch = {
+  title: string;
+  keep: boolean[]; // 컷(슬라이드)마다 쓸지
+  captions: string[]; // 컷(슬라이드)마다 자막
+  choice: PlanChoice;
+};
+
+export async function confirmPlan(id: string, email: string, patch: PlanPatch): Promise<"ok" | "not_found" | "not_ready" | "empty" | "failed"> {
+  const sb = getServerSupabase();
+  if (!sb) return "failed";
+  const { data: row, error } = await sb
+    .from("service_requests")
+    .select("id, email, edit_path, auto_status")
+    .eq("id", id)
+    .eq("email", email)
+    .maybeSingle();
+  if (error || !row) return "not_found";
+  if (row.auto_status !== "planned" || !row.edit_path) return "not_ready";
+
+  const { data: file } = await sb.storage.from(RECORDINGS_BUCKET).download(row.edit_path);
+  if (!file) return "failed";
+  let json: Record<string, unknown>;
+  try {
+    json = JSON.parse(await file.text()) as Record<string, unknown>;
+  } catch {
+    return "failed";
+  }
+  const key = Array.isArray(json.timeline) ? "timeline" : "slides";
+  const parts = (Array.isArray(json[key]) ? json[key] : []) as Record<string, unknown>[];
+  const keepAt = (i: number) => patch.keep[i] !== false;
+  const kept = parts
+    .map((p, i) => ({ ...p, caption: typeof patch.captions[i] === "string" ? patch.captions[i].slice(0, 40) : p.caption }))
+    .filter((_, i) => keepAt(i));
+  if (kept.length === 0) return "empty";
+  json[key] = kept;
+  json.title = patch.title.slice(0, 80) || json.title;
+  json.choice = readChoice(patch.choice);
+  const brief = json.brief as { flow?: Record<string, unknown>[] } | undefined;
+  if (brief && Array.isArray(brief.flow) && brief.flow.length === parts.length) {
+    brief.flow = brief.flow
+      .map((f, i) => ({ ...f, caption: typeof patch.captions[i] === "string" ? patch.captions[i].slice(0, 40) : f.caption }))
+      .filter((_, i) => keepAt(i));
+  }
+  json.confirmed_at = new Date().toISOString();
+
+  const path = `edits/confirmed-${row.id}-${Date.now()}.json`;
+  const up = await sb.storage
+    .from(RECORDINGS_BUCKET)
+    .upload(path, Buffer.from(JSON.stringify(json, null, 2), "utf-8"), { contentType: "application/json", upsert: false });
+  if (up.error) return "failed";
+  const upd = await sb
+    .from("service_requests")
+    .update({ edit_path: path, auto_status: "confirmed", auto_error: null })
+    .eq("id", row.id)
+    .eq("auto_status", "planned");
   return upd.error ? "failed" : "ok";
 }

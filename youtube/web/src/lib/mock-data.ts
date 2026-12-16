@@ -122,7 +122,8 @@ export type ServiceRequest = {
   // 이미지들의 Storage 경로. recordingPath와 같은 버킷, images/ 폴더.
   imagePaths: string[] | null;
   // 12/15: 자동 제작 워커(youtube/auto/worker.py) 상태. null = 아직 워커가 안 집음.
-  autoStatus: "running" | "done" | "failed" | null;
+  // 12/17: planned = 기획안이 나와 고객 확정을 기다림, confirmed = 확정되어 영상 제작 대기.
+  autoStatus: "running" | "planned" | "confirmed" | "done" | "failed" | null;
   autoError: string | null;
   // 12/15: 편집 기준 파일(edit.json)의 Storage 경로. 편집 화면(/youtube/edit)이 읽는다.
   editPath: string | null;
