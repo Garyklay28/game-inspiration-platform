@@ -61,7 +61,7 @@ export default async function RequestPage({
               <T ko="이메일만 적으면 바로 시작할 수 있고, 처음에 20 크레딧을 받습니다." en="Just enter your email to start. You get 20 credits to begin with." />
             </p>
           )}
-          <GameRanking data={ranking} />
+          <GameRanking data={{ ...ranking, grouped: undefined, unmatched: undefined }} />
         </div>
         <div>
           {!account ? (

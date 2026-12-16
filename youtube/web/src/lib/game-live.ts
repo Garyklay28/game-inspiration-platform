@@ -15,6 +15,9 @@ export type LiveRanking = {
   basisKo: string;
   basisEn: string;
   source: { name: string; url: string };
+  // 별칭을 다듬을 때 보는 값: 게임별로 묶인 영상 제목과, 어느 게임에도 묶이지 않은 영상 제목.
+  grouped?: { game: string; titles: string[] }[];
+  unmatched?: string[];
 };
 
 // 위에서부터 먼저 맞는 것으로 묶는다. 로블록스 안의 게임을 "로블록스" 일반보다 앞에 둔다.
@@ -112,10 +115,16 @@ export async function getGameRanking(): Promise<LiveRanking> {
       if (!pageToken) break;
     }
     const sums = new Map<number, { views: number; videos: number }>();
+    const titlesOf = new Map<number, string[]>();
+    const unmatched: string[] = [];
     for (const v of videos) {
       const text = ` ${(v.snippet?.title ?? "").toLowerCase()} ${(v.snippet?.tags ?? []).join(" ").toLowerCase()} `;
       const i = ALIASES.findIndex((a) => a.keys.some((k) => text.includes(k)));
-      if (i < 0) continue;
+      if (i < 0) {
+        unmatched.push(`${v.snippet?.title ?? ""} [${(v.snippet?.tags ?? []).slice(0, 6).join(", ")}] (${v.statistics?.viewCount ?? 0})`);
+        continue;
+      }
+      titlesOf.set(i, [...(titlesOf.get(i) ?? []), v.snippet?.title ?? ""]);
       const cur = sums.get(i) ?? { views: 0, videos: 0 };
       cur.views += Number(v.statistics?.viewCount ?? 0) || 0;
       cur.videos += 1;
@@ -136,6 +145,8 @@ export async function getGameRanking(): Promise<LiveRanking> {
       basisKo: `유튜브 인기 급상승(게임·한국) 영상 ${videos.length}개를 게임별로 묶은 조회수 합계`,
       basisEn: `Views of ${videos.length} trending gaming videos (Korea), grouped by game`,
       source: { name: "YouTube Data API", url: "https://developers.google.com/youtube/v3/docs/videos/list" },
+      grouped: [...titlesOf.entries()].map(([i, t]) => ({ game: ALIASES[i].name, titles: t })),
+      unmatched,
     };
   } catch {
     return fallback();
