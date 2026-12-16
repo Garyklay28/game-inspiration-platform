@@ -393,11 +393,39 @@ export type EditSegment = {
   gain_db: number; // 소리 크기 조절 (0 = 원래 크기, -60 이하는 음소거)
 };
 
+// 12/16: 워커가 컷 목록과 함께 쓰는 기획안. 12/16 이전에 만든 영상에는 없다(null).
+export type Brief = {
+  concept: string;
+  audience: string;
+  hooks: string[];
+  titles: string[];
+  thumbnail: string;
+  checks: string[];
+  flow: { role: string; why: string; caption: string; seconds: number }[];
+};
+
 export type EditDoc = {
   kind: "video" | "images";
   title: string;
   timeline: EditSegment[];
+  brief: Brief | null;
+  captions: string[]; // 기획안이 없는 예전 영상에서 컷 자막만이라도 보여 주기 위한 값
+  costKrw: number | null;
 };
+
+function readBrief(raw: unknown): Brief | null {
+  if (!raw || typeof raw !== "object") return null;
+  const b = raw as Record<string, unknown>;
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+  const list = (v: unknown, n: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, n)).slice(0, 6) : []);
+  const flow = Array.isArray(b.flow)
+    ? b.flow.slice(0, 40).map((f) => {
+        const o = (f ?? {}) as Record<string, unknown>;
+        return { role: str(o.role, 10), why: str(o.why, 200), caption: str(o.caption, 100), seconds: typeof o.seconds === "number" ? o.seconds : 0 };
+      })
+    : [];
+  return { concept: str(b.concept, 300), audience: str(b.audience, 300), hooks: list(b.hooks, 120), titles: list(b.titles, 100), thumbnail: str(b.thumbnail, 300), checks: list(b.checks, 200), flow };
+}
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
   const n = typeof v === "number" && Number.isFinite(v) ? v : fallback;
@@ -438,6 +466,11 @@ export async function readEditDoc(path: string | null): Promise<EditDoc | null> 
       kind: json.kind === "images" ? "images" : "video",
       title: String(json.title ?? ""),
       timeline: sanitizeTimeline(json.timeline),
+      brief: readBrief(json.brief),
+      captions: (Array.isArray(json.timeline) ? json.timeline : Array.isArray(json.slides) ? json.slides : [])
+        .slice(0, 40)
+        .map((x) => String((x as Record<string, unknown>)?.caption ?? "").replace(/\n/g, " ")),
+      costKrw: typeof json.cost_krw === "number" ? json.cost_krw : null,
     };
   } catch {
     return null;

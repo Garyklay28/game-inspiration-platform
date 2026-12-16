@@ -1,5 +1,10 @@
-# 유튜브 신청 자동 제작 (12/15). 5분마다 대기 중인 신청을 확인해 youtube/auto/worker.py 로
+# 유튜브 신청 자동 제작 (12/15). 대기 중인 신청을 확인해 youtube/auto/worker.py 로
 # 기획·렌더·업로드까지 돌린다. 사이트를 배포하는 포크에서만 실행한다.
+#
+# 12/16: GitHub 의 5분 예약 실행은 몇 시간에 한 번만 돌아서, 신청해도 제작이 시작되지 않았다.
+# 그래서 한 번 실행되면 50분 동안 15초마다 신청을 확인하고, 끝날 때 자기 자신을 다시 실행한다
+# (저장된 토큰 없이 실행에 딸려 오는 GITHUB_TOKEN 으로 workflow_dispatch). 예약 실행은 이 고리가
+# 끊겼을 때 다시 잇는 용도로만 둔다. 멈추려면 Actions 화면에서 이 워크플로를 Disable 한다.
 #
 # Claude API 는 저장된 키 없이 워크로드 아이덴티티(GitHub OIDC)로 인증한다.
 # Claude Console > 키 > 워크로드 ID 의 규칙 youtube-auto-video 가
@@ -9,12 +14,13 @@ name: youtube-auto-video
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
   id-token: write
   contents: read
+  actions: write
 
 concurrency:
   group: youtube-auto-video
@@ -24,55 +30,56 @@ jobs:
   run:
     if: github.repository == 'JangYurim0607/game-inspiration-platform'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     env:
       SUPABASE_URL: https://lwvwgjhcvkleyytbmbxh.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       COST_CAP_KRW: "1500"
     steps:
       - uses: actions/checkout@v4
-      - name: 대기 중인 신청이 있는지 확인
-        id: check
+      - name: ffmpeg와 한글 글꼴 설치
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+      - name: 50분 동안 15초마다 신청을 확인해 처리
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            echo "SUPABASE_SERVICE_ROLE_KEY 가 아직 없습니다. 아무것도 하지 않습니다."
-            echo "count=0" >> "$GITHUB_OUTPUT"; exit 0
+            echo "SUPABASE_SERVICE_ROLE_KEY 가 없습니다. 아무것도 하지 않습니다."; exit 0
           fi
-          n=$(curl -sS "$SUPABASE_URL/rest/v1/service_requests?select=id&status=eq.%EC%A0%91%EC%88%98%EB%90%A8&auto_status=is.null&or=(recording_path.not.is.null,image_paths.not.is.null)&limit=3" \
-            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length')
-          m=$(curl -sS "$SUPABASE_URL/rest/v1/service_requests?select=id&rerender_edit_path=not.is.null&limit=3" \
-            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length')
-          echo "새 신청 $n 건, 다시 렌더 $m 건"
-          echo "count=$((n + m))" >> "$GITHUB_OUTPUT"
-      - name: GitHub OIDC 토큰 받기
-        if: steps.check.outputs.count != '0'
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const token = await core.getIDToken('https://api.anthropic.com');
-            core.setSecret(token);
-            core.exportVariable('JWT', token);
-      - name: Anthropic 단기 토큰으로 교환
-        if: steps.check.outputs.count != '0'
-        run: |
-          ACCESS_TOKEN=$(curl -sS https://api.anthropic.com/v1/oauth/token \
-            -H "content-type: application/json" \
-            --data @- <<JSON | jq -er '.access_token // error(tojson)'
-          {
-            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-            "assertion": "$JWT",
-            "federation_rule_id": "fdrl_01437kEyD8hUK7pAdzkQZunU",
-            "organization_id": "dd62b54c-db02-46bc-91d8-abb9530431c3",
-            "service_account_id": "svac_01RGWuBcJ8S9DQdHHErgHNZt",
-            "workspace_id": "wrkspc_01GSzUNtp3sbPV2uTuphrew2"
+          pending() {
+            local n m
+            n=$(curl -sS --max-time 20 "$SUPABASE_URL/rest/v1/service_requests?select=id&status=eq.%EC%A0%91%EC%88%98%EB%90%A8&auto_status=is.null&or=(recording_path.not.is.null,image_paths.not.is.null)&limit=3" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length' 2>/dev/null || echo 0)
+            m=$(curl -sS --max-time 20 "$SUPABASE_URL/rest/v1/service_requests?select=id&rerender_edit_path=not.is.null&recording_path=not.is.null&limit=3" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length' 2>/dev/null || echo 0)
+            echo $(( ${n:-0} + ${m:-0} ))
           }
-          JSON
-          )
-          echo "::add-mask::$ACCESS_TOKEN"
-          echo "ANTHROPIC_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
-      - name: ffmpeg와 한글 글꼴 설치
-        if: steps.check.outputs.count != '0'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
-      - name: 대기 중인 신청 처리
-        if: steps.check.outputs.count != '0'
-        run: python3 youtube/auto/worker.py
+          # Claude API 단기 토큰: GitHub OIDC 토큰을 받아 Anthropic 토큰으로 바꾼다(저장된 키 없음).
+          claude_token() {
+            local jwt
+            jwt=$(curl -sS --max-time 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fapi.anthropic.com" | jq -er '.value') || return 1
+            echo "::add-mask::$jwt"
+            jq -n --arg a "$jwt" '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $a,
+                federation_rule_id: "fdrl_01437kEyD8hUK7pAdzkQZunU", organization_id: "dd62b54c-db02-46bc-91d8-abb9530431c3",
+                service_account_id: "svac_01RGWuBcJ8S9DQdHHErgHNZt", workspace_id: "wrkspc_01GSzUNtp3sbPV2uTuphrew2"}' \
+              | curl -sS --max-time 30 https://api.anthropic.com/v1/oauth/token -H "content-type: application/json" --data @- \
+              | jq -er '.access_token'
+          }
+          end=$((SECONDS + 50 * 60))
+          while [ $SECONDS -lt $end ]; do
+            c=$(pending)
+            if [ "$c" != "0" ]; then
+              echo "$(date -u +%H:%M:%S) 처리할 것 $c 건"
+              if tok=$(claude_token); then
+                echo "::add-mask::$tok"
+                ANTHROPIC_ACCESS_TOKEN="$tok" python3 youtube/auto/worker.py || echo "워커가 오류로 끝났습니다(다음 확인에서 계속)."
+              else
+                echo "Claude 토큰을 받지 못했습니다. 다음 확인에서 다시 시도합니다."
+              fi
+            fi
+            sleep 15
+          done
+      - name: 다음 실행을 이어서 시작
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run youtube-auto-video.yml --repo "$GITHUB_REPOSITORY" --ref main

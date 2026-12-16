@@ -18,8 +18,8 @@ const STEPS = [
   },
   {
     word: "CUT",
-    ko: "에이전트가 녹화본을 보고 쓸 장면을 고른 뒤, 세로 화면으로 자르고 자막을 붙입니다. 접수 후 몇 분 안에 끝납니다.",
-    en: "The agent watches the recording, picks the scenes, crops them to vertical and adds captions. It takes a few minutes.",
+    ko: "에이전트가 녹화본을 보고 기획안을 쓰고, 쓸 장면을 골라 세로 화면으로 자르고 자막을 붙입니다. 접수 후 몇 분 안에 끝납니다.",
+    en: "The agent watches the recording, writes a plan, picks the scenes, crops them to vertical and adds captions. It takes a few minutes.",
   },
   {
     word: "EXPORT",

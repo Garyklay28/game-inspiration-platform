@@ -274,6 +274,9 @@ export default function Editor(props: {
         <span className="font-semibold truncate">{props.title || props.game}</span>
         <span className="text-xs text-dim">{dirty ? <T ko="수정됨(저장 전)" en="Edited (not exported)" /> : ""}</span>
         <div className="ml-auto flex items-center gap-2">
+          <a href={`/youtube/plan?id=${props.requestId}&email=${encodeURIComponent(props.email)}`} className={btn}>
+            <T ko="기획안" en="Plan" />
+          </a>
           {props.finalUrl && (
             <a href={props.finalUrl} target="_blank" rel="noreferrer" className={btn}>
               <T ko="그대로 다운로드" en="Download as is" />

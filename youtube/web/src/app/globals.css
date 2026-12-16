@@ -318,6 +318,13 @@ a { color: inherit; text-decoration: none; }
 .chart { position: relative; padding: 20px; border-radius: 14px; background: var(--card); border: 1px solid rgba(242, 237, 230, .12); text-transform: none; }
 .ledgers { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--gut); padding-top: clamp(10px, 2vw, 30px); }
 
+/* 기획안 */
+.plan__title { margin-top: 14px; font-size: var(--t-big); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; text-transform: none; text-shadow: 0 0 .25em rgba(255, 138, 61, .35); }
+.plan__list { margin-top: 12px; border-top: 1px solid var(--line); text-transform: none; }
+.plan__list li { list-style: none; display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--t-item); line-height: 1.5; }
+.plan__list li span { font-size: var(--t-body); color: var(--faint); }
+.ledger__table td .tag { font-size: var(--t-note); }
+
 /* 문의 */
 .ticket { border-bottom: 1px solid var(--line); text-transform: none; }
 .ticket summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 18px; padding: 18px 0; list-style: none; cursor: pointer; }

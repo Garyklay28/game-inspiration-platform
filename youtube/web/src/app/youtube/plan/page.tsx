@@ -1,0 +1,226 @@
+import Link from "next/link";
+import { PageHead } from "@/components/PageHead";
+import { T } from "@/components/T";
+import { currentEmail } from "@/lib/account";
+import { getRequests, getSignedVideoUrl, readEditDoc } from "@/lib/db";
+
+// 12/16: 기획안 화면. 자동 제작이 영상과 함께 쓴 기획안(콘셉트, 훅·제목 후보, 구간별 역할과 고른 이유,
+// 썸네일 제안, 올리기 전 확인할 것)을 보여 준다. /youtube/my 와 같이 신청 번호 + 이메일로 연다.
+// 기획안 내용은 영상 화면만 보고 쓴 것이라 조회수 같은 예측은 담지 않는다.
+export const instant = false;
+
+export default async function PlanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const sp = await searchParams;
+  const email = typeof sp.email === "string" ? sp.email : ((await currentEmail()) ?? "");
+  const id = typeof sp.id === "string" ? sp.id : "";
+  const request = email && id ? (await getRequests(email)).find((r) => r.id === id) : undefined;
+  const back = `/youtube/my?email=${encodeURIComponent(email)}`;
+  const [doc, videoUrl] = request?.editPath
+    ? await Promise.all([readEditDoc(request.editPath), getSignedVideoUrl(request.videoUrl, 3 * 3600)])
+    : [null, null];
+
+  if (!request || !doc) {
+    return (
+      <main className="page">
+        <PageHead kicker="/ YOUTUBE / PLAN" word="PLAN">
+          {!request ? (
+            <T ko="신청을 찾을 수 없습니다." en="Request not found." />
+          ) : (
+            <T ko="아직 자동 제작이 끝나지 않아 기획안이 없습니다." en="The video isn't finished yet, so there is no plan." />
+          )}
+        </PageHead>
+        <Link href={back} className="go go--line">
+          ← MY SHORTS
+        </Link>
+      </main>
+    );
+  }
+
+  const b = doc.brief;
+  const flow = b?.flow.length ? b.flow : doc.captions.map((c) => ({ role: "", why: "", caption: c, seconds: 0 }));
+  const total = flow.reduce((s, f) => s + f.seconds, 0);
+  const canEdit = !!request.recordingPath;
+
+  return (
+    <main className="page">
+      <PageHead kicker={`/ YOUTUBE / PLAN / NO. ${String(request.id).padStart(3, "0")}`} word="PLAN">
+        <T
+          ko={`${request.game} 쇼츠의 기획안입니다. 올린 화면만 보고 쓴 것이라, 조회수 같은 예측은 담지 않습니다.`}
+          en={`The plan for your ${request.game} Short. It is written only from your footage and makes no view predictions. The plan text is in Korean.`}
+        />
+      </PageHead>
+
+      <div className="page-body">
+        <div>
+          <p className="acct__label">
+            <T ko="제목" en="Title" />
+          </p>
+          <p className="plan__title" lang="ko">
+            {doc.title || request.game}
+          </p>
+          {b?.concept && (
+            <p className="page-body__side" lang="ko" style={{ marginTop: 18 }}>
+              {b.concept}
+            </p>
+          )}
+          <div className="rowcard__acts" style={{ marginTop: 26 }}>
+            {videoUrl && (
+              <a href={videoUrl} target="_blank" rel="noreferrer" className="go">
+                <T ko="영상 내려받기 ↓" en="Download ↓" />
+              </a>
+            )}
+            {canEdit && (
+              <Link href={`/youtube/edit?id=${request.id}&email=${encodeURIComponent(email)}`} className="go go--line">
+                <T ko="편집하기 →" en="Edit →" />
+              </Link>
+            )}
+            <Link href={back} className="go go--line go--cream">
+              ← MY SHORTS
+            </Link>
+          </div>
+        </div>
+
+        <ul className="acct__prices" lang="ko">
+          <li>
+            <span>
+              <T ko="게임" en="Game" />
+            </span>
+            <span>{request.game}</span>
+          </li>
+          {request.note && (
+            <li>
+              <span>
+                <T ko="요청 사항" en="Your notes" />
+              </span>
+              <span>{request.note}</span>
+            </li>
+          )}
+          {b?.audience && (
+            <li>
+              <span>
+                <T ko="누구를 위한 영상" en="Audience" />
+              </span>
+              <span>{b.audience}</span>
+            </li>
+          )}
+          <li>
+            <span>
+              <T ko="구성" en="Structure" />
+            </span>
+            <span>
+              <T ko={`컷 ${flow.length}개${total ? ` · ${total.toFixed(1)}초` : ""}`} en={`${flow.length} cuts${total ? ` · ${total.toFixed(1)}s` : ""}`} />
+            </span>
+          </li>
+          {b?.thumbnail && (
+            <li>
+              <span>
+                <T ko="썸네일 제안" en="Thumbnail idea" />
+              </span>
+              <span>{b.thumbnail}</span>
+            </li>
+          )}
+        </ul>
+      </div>
+
+      {!b && (
+        <p className="msg msg--ok" style={{ marginTop: 34 }}>
+          <T
+            ko="이 영상은 기획안 기능이 생기기 전에 만든 것이라 컷 목록만 있습니다. 새로 신청하는 영상부터 기획안이 함께 나옵니다."
+            en="This video was made before plans existed, so only the cut list is available. New requests come with a full plan."
+          />
+        </p>
+      )}
+
+      {b && (b.hooks.length > 0 || b.titles.length > 0) && (
+        <section className="admin-sec">
+          <div className="admin-two">
+            <div>
+              <h2 className="ledger__title">
+                <T ko="훅 후보 (첫 3초)" en="Hook options (first 3s)" />
+              </h2>
+              <ol className="plan__list" lang="ko">
+                {b.hooks.map((h, i) => (
+                  <li key={i}>
+                    <span>0{i + 1}</span>
+                    {h}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div>
+              <h2 className="ledger__title">
+                <T ko="제목 후보" en="Title options" />
+              </h2>
+              <ol className="plan__list" lang="ko">
+                {b.titles.map((h, i) => (
+                  <li key={i}>
+                    <span>0{i + 1}</span>
+                    {h}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="admin-sec" style={b?.checks.length ? undefined : { borderBottom: 0 }}>
+        <h2 className="ledger__title">
+          <T ko="구간별 구성" en="Cut by cut" />
+        </h2>
+        <div className="scroll-x">
+          <table className="ledger__table" lang="ko">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>
+                  <T ko="역할" en="Role" />
+                </th>
+                <th>
+                  <T ko="자막" en="Caption" />
+                </th>
+                <th>
+                  <T ko="이 장면을 고른 이유" en="Why this scene" />
+                </th>
+                <th className="num">
+                  <T ko="길이" en="Length" />
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {flow.map((f, i) => (
+                <tr key={i}>
+                  <td>{String(i + 1).padStart(2, "0")}</td>
+                  <td>{f.role ? <span className={"tag" + (i === 0 ? " tag--hot" : "")}>{f.role}</span> : "–"}</td>
+                  <td style={{ color: "var(--text)" }}>{f.caption || "–"}</td>
+                  <td>{f.why || "–"}</td>
+                  <td className="num">{f.seconds ? `${f.seconds.toFixed(1)}s` : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {b && b.checks.length > 0 && (
+        <section className="admin-sec" style={{ borderBottom: 0 }}>
+          <h2 className="ledger__title">
+            <T ko="올리기 전에 직접 확인할 것" en="Check before you upload" />
+          </h2>
+          <ol className="plan__list" lang="ko">
+            {b.checks.map((h, i) => (
+              <li key={i}>
+                <span>0{i + 1}</span>
+                {h}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </main>
+  );
+}

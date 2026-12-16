@@ -36,7 +36,7 @@ W, H, FPS = 1080, 1920, 30  # youtube/AGENTS.md 규격
 MAX_LINE = 16  # 자막 한 줄 글자 수
 MIN_TOTAL, MAX_TOTAL = 15.0, 45.0
 N_FRAMES = 10
-MAX_OUT_TOKENS = 2000
+MAX_OUT_TOKENS = 3500  # 12/16: 컷 목록과 함께 기획안(brief)도 받는다
 IMG_TOKENS_EST = 1600  # 512px 프레임 1장의 넉넉한 토큰 추정 (사전 상한 계산용)
 
 MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
@@ -154,7 +154,28 @@ def atempo_chain(speed: float) -> str:
     return ",".join(out) + ","
 
 
+def detect_crop(src: Path, info: dict) -> str:
+    """녹화에 낀 검은 띠(맥 메뉴 막대, 레터박스)를 찾아 잘라낼 crop 필터를 돌려준다. 없으면 빈 문자열."""
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-v", "info", "-ss", str(info["duration"] / 2), "-i", str(src), "-t", "2",
+             "-vf", "cropdetect=24:2:0", "-f", "null", "-"],
+            capture_output=True, text=True, timeout=120)
+        found = re.findall(r"crop=(\d+):(\d+):(\d+):(\d+)", r.stderr)
+    except Exception:
+        return ""
+    if not found:
+        return ""
+    w, h, x, y = (int(v) for v in found[-1])
+    cut = 1 - (w * h) / (info["width"] * info["height"])
+    # 1% 미만은 그냥 두고, 30% 넘게 잘리면 어두운 장면을 띠로 잘못 본 것으로 치고 무시한다.
+    if cut < 0.01 or cut > 0.30 or w < 200 or h < 200:
+        return ""
+    return f"crop={w}:{h}:{x}:{y},"
+
+
 def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir: Path) -> None:
+    bars = detect_crop(src, info)
     subs, t = [], 0.0
     for seg in timeline:
         d = seg_len(seg)
@@ -168,7 +189,7 @@ def render_video(src: Path, info: dict, timeline: list[dict], out: Path, workdir
         speed = seg.get("speed", 1.0)
         gain = seg.get("gain_db", 0.0)
         parts.append(
-            f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=(PTS-STARTPTS)/{speed},"
+            f"[0:v]trim=start={seg['in']}:end={seg['out']},setpts=(PTS-STARTPTS)/{speed},{bars}"
             f"scale={W}:{H}:force_original_aspect_ratio=increase,"
             f"crop={W}:{H}:(iw-{W})*{cx}:(ih-{H})/2,fps={FPS},setsar=1[v{i}]"
         )
@@ -244,8 +265,50 @@ RULES = (
     f"- 자막은 한국어 구어체, 한 줄 {MAX_LINE}자 이내, 최대 2줄(줄바꿈은 \\n).\n"
     "- 화면에 실제로 보이는 것만 말한다. 조회수·구독·반응을 예측하거나 약속하는 말은 쓰지 않는다.\n"
     "- 첫 자막은 3초 안에 눈길을 끄는 훅으로 쓴다.\n"
+    "- 화면에 뜬 숫자·점수·버튼 글자를 그대로 읽지 않는다. 지금 무슨 상황인지, 왜 볼 만한지를 말한다.\n"
+    "- 자막을 순서대로 읽으면 시작·전개·마무리가 있는 한 편의 이야기가 되게 쓴다.\n"
     "- 설명 없이 JSON 하나만 출력한다."
 )
+
+
+BRIEF_RULES = (
+    "컷 목록과 함께 이 영상의 기획안(brief)도 쓴다. 기획안은 화면에서 본 것만 근거로 삼는다.\n"
+    "- concept: 이 쇼츠가 무엇을 보여 주는지 한 문장.\n"
+    "- audience: 어떤 시청자를 위한 영상인지 한 문장.\n"
+    "- hooks: 첫 3초 훅 문장 후보 3개(서로 다른 방식).\n"
+    "- titles: 업로드 제목 후보 3개(각 30자 이내, 과장·낚시 금지).\n"
+    "- thumbnail: 썸네일로 쓸 장면과 넣을 글자 제안 한 문장.\n"
+    "- checks: 올리기 전에 사람이 확인할 것 2~3개(예: 음악 저작권, 닉네임 노출).\n"
+    "- 각 구간(또는 슬라이드)에는 role(훅/전개/전환/마무리 중 하나)과 why(이 장면을 고른 이유 한 문장)를 단다.\n"
+)
+BRIEF_FMT = ('"brief": {"concept": "", "audience": "", "hooks": ["", "", ""], "titles": ["", "", ""], '
+             '"thumbnail": "", "checks": ["", ""]}')
+ROLES = ("훅", "전개", "전환", "마무리")
+
+
+def clean_brief(plan: dict, parts: list[dict]) -> dict:
+    """모델이 준 기획안을 글자 수·개수 범위로 맞춘다. flow 는 실제로 쓴 구간과 같은 순서다."""
+    b = plan.get("brief") if isinstance(plan.get("brief"), dict) else {}
+
+    def text(v: object, n: int) -> str:
+        return str(v).strip()[:n] if isinstance(v, (str, int, float)) else ""
+
+    def texts(v: object, n: int, count: int) -> list[str]:
+        return [t for t in (text(x, n) for x in (v if isinstance(v, list) else [])) if t][:count]
+
+    return {
+        "concept": text(b.get("concept"), 200),
+        "audience": text(b.get("audience"), 200),
+        "hooks": texts(b.get("hooks"), 80, 3),
+        "titles": texts(b.get("titles"), 60, 3),
+        "thumbnail": text(b.get("thumbnail"), 200),
+        "checks": texts(b.get("checks"), 120, 4),
+        "flow": [{"role": p.get("role") if p.get("role") in ROLES else "전개",
+                  "why": text(p.get("why"), 160),
+                  "caption": str(p.get("caption", "")).replace("\n", " "),
+                  "seconds": round(seg_len(p) if "in" in p else float(p.get("seconds", 0)), 1)}
+                 for p in parts],
+    }
 
 
 def call_claude(content: list[dict], budget: Budget, n_images: int) -> dict:
@@ -300,8 +363,9 @@ def plan_video(game: str, note: str, duration: float, frames: list[tuple[float, 
         f"(영상이 {MIN_TOTAL:.0f}초보다 짧으면 전체를 쓴다).\n"
         f"- start/end 는 0~{duration:.1f} 사이 초 단위 숫자. 구간끼리 겹치지 않게.\n"
         "- crop_x 는 세로로 자를 때 가로 위치(0=왼쪽, 0.5=가운데, 1=오른쪽). 캐릭터가 화면 안에 오게.\n"
-        + RULES + "\n"
-        '형식: {"title": "제목", "segments": [{"start": 0, "end": 3.5, "crop_x": 0.5, "caption": "자막"}]}')})
+        + BRIEF_RULES + RULES + "\n"
+        '형식: {"title": "제목", ' + BRIEF_FMT + ', "segments": [{"start": 0, "end": 3.5, "crop_x": 0.5, '
+        '"caption": "자막", "role": "훅", "why": "고른 이유"}]}')})
     return call_claude(content, budget, len(frames))
 
 
@@ -315,8 +379,9 @@ def plan_images(game: str, note: str, images: list[Path], budget: Budget) -> dic
     content.append({"type": "text", "text": (
         "이미지를 보여줄 순서와 시간을 짜라.\n"
         f"- 슬라이드 4~10개, 각 2~5초, 합계 {MIN_TOTAL:.0f}~30초. 이미지가 적으면 같은 이미지를 다른 자막으로 다시 써도 된다.\n"
-        + RULES + "\n"
-        '형식: {"title": "제목", "slides": [{"image_index": 0, "seconds": 3, "caption": "자막"}]}')})
+        + BRIEF_RULES + RULES + "\n"
+        '형식: {"title": "제목", ' + BRIEF_FMT + ', "slides": [{"image_index": 0, "seconds": 3, '
+        '"caption": "자막", "role": "훅", "why": "고른 이유"}]}')})
     return call_claude(content, budget, len(images))
 
 
@@ -335,7 +400,8 @@ def clean_timeline(plan: dict, duration: float) -> list[dict]:
         cx = s.get("crop_x", 0.5)
         cx = min(1.0, max(0.0, float(cx))) if isinstance(cx, (int, float)) else 0.5
         segs.append({"in": round(a, 2), "out": round(b, 2), "crop_x": cx,
-                     "caption": wrap_caption(str(s.get("caption", "")))})
+                     "caption": wrap_caption(str(s.get("caption", ""))),
+                     "role": s.get("role"), "why": s.get("why")})
     out, total = [], 0.0
     for s in segs:
         if any(s["in"] < o["out"] and o["in"] < s["out"] for o in out):
@@ -467,7 +533,8 @@ def process(sb: Supabase, row: dict) -> None:
                 timeline = clean_timeline(plan, info["duration"])
                 render_video(src, info, timeline, out, work)
                 expected = sum(s["out"] - s["in"] for s in timeline)
-                edit.update(source=row["recording_path"], kind="video", timeline=timeline)
+                edit.update(source=row["recording_path"], kind="video", timeline=timeline,
+                            brief=clean_brief(plan, timeline))
             else:
                 paths = [p for p in (row.get("image_paths") or []) if isinstance(p, str)][:12]
                 if not paths:
@@ -484,7 +551,12 @@ def process(sb: Supabase, row: dict) -> None:
                 slides = clean_slides(plan, len(images))
                 render_images(images, slides, out, work)
                 expected = sum(s["seconds"] for s in slides)
-                edit.update(source=paths, kind="images", slides=slides)
+                for sl, raw_sl in zip(slides, plan.get("slides", [])):
+                    if isinstance(raw_sl, dict):  # 순서가 같을 때만 맞는 참고용 정보
+                        sl.setdefault("role", raw_sl.get("role"))
+                        sl.setdefault("why", raw_sl.get("why"))
+                edit.update(source=paths, kind="images", slides=slides,
+                            brief=clean_brief(plan, slides))
 
             check = qa(out, expected)
             if not check["passed"]:
