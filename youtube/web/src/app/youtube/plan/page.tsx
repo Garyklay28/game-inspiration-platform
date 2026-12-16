@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { T } from "@/components/T";
 import { currentEmail } from "@/lib/account";
-import { getRequests, getSignedVideoUrl, readEditDoc } from "@/lib/db";
+import { getRequests, getSignedVideoUrl, readEditDoc, readOriginalBrief } from "@/lib/db";
 
 // 12/16: 기획안 화면. 자동 제작이 영상과 함께 쓴 기획안(콘셉트, 훅·제목 후보, 구간별 역할과 고른 이유,
 // 썸네일 제안, 올리기 전 확인할 것)을 보여 준다. /youtube/my 와 같이 신청 번호 + 이메일로 연다.
@@ -40,7 +40,9 @@ export default async function PlanPage({
     );
   }
 
-  const b = doc.brief;
+  // 편집해서 내보낸 영상이면 기획안은 처음 자동 제작 때 쓴 것을 보여 준다(컷 구성은 편집 전 기준).
+  const edited = !doc.brief;
+  const b = doc.brief ?? (await readOriginalBrief(request.id));
   const flow = b?.flow.length ? b.flow : doc.captions.map((c) => ({ role: "", why: "", caption: c, seconds: 0 }));
   const total = flow.reduce((s, f) => s + f.seconds, 0);
   const canEdit = !!request.recordingPath;
@@ -125,6 +127,15 @@ export default async function PlanPage({
           )}
         </ul>
       </div>
+
+      {b && edited && (
+        <p className="msg msg--ok" style={{ marginTop: 34 }}>
+          <T
+            ko="편집해서 내보낸 영상입니다. 아래 기획안과 구간별 구성은 편집하기 전, 처음 자동으로 만든 영상 기준입니다."
+            en="This video was edited and exported. The plan and cut list below describe the first automatic version, before your edits."
+          />
+        </p>
+      )}
 
       {!b && (
         <p className="msg msg--ok" style={{ marginTop: 34 }}>

@@ -477,6 +477,28 @@ export async function readEditDoc(path: string | null): Promise<EditDoc | null> 
   }
 }
 
+// 편집 화면에서 내보낸 뒤에는 edit_path 가 고객의 편집본(edits/user-…)을 가리키는데, 거기에는 기획안이 없다.
+// 그럴 때 자동 제작이 처음 쓴 파일(edits/auto-<신청 번호>-…)에서 기획안을 찾아 온다.
+export async function readOriginalBrief(requestId: string): Promise<Brief | null> {
+  const sb = getServerSupabase();
+  if (!sb || !/^\d+$/.test(requestId)) return null;
+  const prefix = `auto-${requestId}-`;
+  const { data: files } = await sb.storage.from(RECORDINGS_BUCKET).list("edits", { search: prefix, limit: 20 });
+  const name = (files ?? [])
+    .map((f) => f.name)
+    .filter((n) => n.startsWith(prefix) && n.endsWith(".json"))
+    .sort()
+    .pop();
+  if (!name) return null;
+  const { data } = await sb.storage.from(RECORDINGS_BUCKET).download(`edits/${name}`);
+  if (!data) return null;
+  try {
+    return readBrief((JSON.parse(await data.text()) as Record<string, unknown>).brief);
+  } catch {
+    return null;
+  }
+}
+
 // 고객이 고친 편집본을 저장하고 다시 렌더를 요청한다. 신청의 이메일이 맞을 때만.
 export async function requestRerender(
   id: string,
