@@ -126,3 +126,18 @@ create table if not exists support_tickets (
 );
 create index if not exists support_tickets_email_idx on support_tickets (email);
 alter table support_tickets enable row level security;
+
+-- 12/16: 사용자 설문(VOC). scores 는 문항 id → 1~5 점, nps 는 0~10.
+create table if not exists survey_responses (
+  id bigint generated always as identity primary key,
+  email text,
+  experience text not null default '',
+  game text not null default '',
+  scores jsonb not null default '{}'::jsonb,
+  nps int,
+  good text not null default '',
+  bad text not null default '',
+  wish text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table survey_responses enable row level security;

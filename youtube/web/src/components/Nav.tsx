@@ -20,6 +20,7 @@ const ROWS = [
   { href: "/youtube/my", label: "/ MY SHORTS", n: "03" },
   { href: "/youtube/account", label: "/ ACCOUNT", n: "04" },
   { href: "/youtube/support", label: "/ SUPPORT", n: "05" },
+  { href: "/youtube/survey", label: "/ SURVEY", n: "06" },
 ];
 
 export function Nav() {

@@ -267,8 +267,33 @@ RULES = (
     "- 첫 자막은 3초 안에 눈길을 끄는 훅으로 쓴다.\n"
     "- 화면에 뜬 숫자·점수·버튼 글자를 그대로 읽지 않는다. 지금 무슨 상황인지, 왜 볼 만한지를 말한다.\n"
     "- 자막을 순서대로 읽으면 시작·전개·마무리가 있는 한 편의 이야기가 되게 쓴다.\n"
+    "- 말투: 친구한테 말하듯 해요체와 반말을 섞는다. 한 자막에 한 가지만 말한다. 사람이 직접 쓴 것처럼 쓴다.\n"
+    "- 쓰지 않는 말: '~에 대해 알아보겠습니다', '소개해 드리', '결론적으로', '또한', '더불어', '이처럼', "
+    "'다양한', '다채로운', '독특한', '특별한 경험', '~하는 것이 가능합니다', '~를 통해', '지금 바로', "
+    "'놓치지 마세요', '꼭 한번', '확인해 보세요', '구독과 좋아요', '여러분', 'X가 아니라 Y예요' 같은 반전 문형.\n"
+    "- 이모지는 쓰지 않는다. 느낌표는 영상 전체에서 2개까지만.\n"
     "- 설명 없이 JSON 하나만 출력한다."
 )
+
+# 12/16: 사람이 쓴 것처럼 읽히는지 형식으로 검사할 수 있는 부분만 본다(한국어 쇼츠 말투 규칙).
+TONE_BANNED = [
+    r"에 대해 알아보", r"소개해 드리", r"알아보겠습니다", r"살펴보겠습니다", r"결론적으로", r"더불어", r"이처럼",
+    r"이에 따라", r"뿐만 아니라", r"다양한", r"다채로운", r"독특한", r"특별한 경험", r"다양하게", r"가능합니다",
+    r"의미가 있", r"라는 점에서", r"에 있어서", r"를 통해", r"지금 바로", r"놓치지 마", r"꼭 한번", r"확인해 보세요",
+    r"구독과 좋아요", r"여러분", r"[가이] 아니라 .{1,20}(입니다|이에요|예요)",
+]
+EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+
+
+def humanize(text: str) -> str:
+    """자막에서 이모지를 빼고 느낌표가 겹친 것을 하나로 줄인다."""
+    return re.sub(r" {2,}", " ", re.sub(r"!{2,}", "!", EMOJI_RE.sub("", text))).strip()
+
+
+def tone_check(texts: list[str]) -> dict:
+    joined = "\n".join(texts)
+    hits = sorted({m.group(0) for pat in TONE_BANNED for m in re.finditer(pat, joined)})
+    return {"banned_hits": hits, "exclamations": joined.count("!"), "passed": not hits and joined.count("!") <= 2}
 
 
 BRIEF_RULES = (
@@ -400,7 +425,7 @@ def clean_timeline(plan: dict, duration: float) -> list[dict]:
         cx = s.get("crop_x", 0.5)
         cx = min(1.0, max(0.0, float(cx))) if isinstance(cx, (int, float)) else 0.5
         segs.append({"in": round(a, 2), "out": round(b, 2), "crop_x": cx,
-                     "caption": wrap_caption(str(s.get("caption", ""))),
+                     "caption": wrap_caption(humanize(str(s.get("caption", "")))),
                      "role": s.get("role"), "why": s.get("why")})
     out, total = [], 0.0
     for s in segs:
@@ -452,7 +477,7 @@ def clean_slides(plan: dict, n_images: int) -> list[dict]:
         if total + sec > MAX_TOTAL:
             break
         out.append({"image_index": idx, "seconds": round(sec, 2),
-                    "caption": wrap_caption(str(s.get("caption", "")))})
+                    "caption": wrap_caption(humanize(str(s.get("caption", ""))))})
         total += sec
     if not out:
         raise WorkerError("쓸 수 있는 슬라이드가 없는 기획이 나왔습니다.")
@@ -562,7 +587,12 @@ def process(sb: Supabase, row: dict) -> None:
             if not check["passed"]:
                 raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
 
-            edit.update(title=str(plan.get("title", ""))[:80], qa=check,
+            parts = edit.get("timeline") or edit.get("slides") or []
+            tone = tone_check([str(p.get("caption", "")) for p in parts]
+                              + edit["brief"]["hooks"] + edit["brief"]["titles"])
+            if not tone["passed"]:
+                print(f"[{rid}] 말투 검사에 걸린 표현: {tone}")
+            edit.update(title=str(plan.get("title", ""))[:80], qa=check, tone=tone,
                         cost_krw=round(budget.spent, 1))
             stamp = int(time.time())
             video_path = f"finals/auto-{rid}-{stamp}.mp4"

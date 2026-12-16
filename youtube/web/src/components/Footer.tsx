@@ -26,6 +26,7 @@ export function Footer() {
             </a>
           ))}
           <Link href="/youtube/support">SUPPORT</Link>
+          <Link href="/youtube/survey">SURVEY</Link>
         </div>
         <div className="foot__col foot__col--end">
           <a href="#top">BACK TO TOP ↑</a>

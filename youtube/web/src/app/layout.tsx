@@ -13,6 +13,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        {/* 한글 글꼴(Pretendard, OFL)을 사이트에서 직접 내려 준다. 기기마다 다른 글꼴로 바뀌어 글자 폭·간격이
+            어긋나 보이던 문제를 막는다. 필요한 글자 묶음만 받는다(unicode-range). */}
+        <link rel="stylesheet" href="/fonts/pretendard/pretendard.css" />
         {/* 그리기 전에 js 표시를 붙여, 해독·떠오르기 글자가 스크립트 없이도 보이게 한다 */}
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js");try{if(localStorage.getItem("cutscene-yt-lang")==="en"){document.documentElement.dataset.lang="en";document.documentElement.lang="en"}}catch(e){}' }} />
       </head>

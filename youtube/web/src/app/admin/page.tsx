@@ -7,6 +7,7 @@ import TicketRow from "./TicketRow";
 import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { getTickets } from "@/lib/support";
+import { getSurveys, summarize } from "@/lib/survey";
 
 // 매 요청마다 최신 결제·신청·사용 내역을 봐야 하는 페이지라 정적 셸로 구워지면
 // 안 된다 — connection()을 쓰는 db.ts 읽기 함수들과 맞춰 블로킹 렌더로 둔다.
@@ -20,13 +21,14 @@ export const instant = false;
 // 쓰는 경로가 없다는 지적 반영) 추가. 메인 사이트와 같은 팔레트·글꼴로 맞춤.
 // 12/16: 사용자 화면과 같은 CUTSCENE 디자인으로 다시 짜고, 문의 게시판(답변·내부 메모)을 추가.
 export default async function AdminPage() {
-  const [usageLog, paymentLog, requests, stopped, realDb, tickets] = await Promise.all([
+  const [usageLog, paymentLog, requests, stopped, realDb, tickets, surveys] = await Promise.all([
     getUsageLog(),
     getPaymentLog(),
     getRequests(),
     getServiceStopped(),
     Promise.resolve(isUsingRealDb()),
     getTickets(),
+    getSurveys(),
   ]);
   const totalCredits = usageLog.reduce((sum, e) => sum + e.creditsUsed, 0);
   const totalRevenue = paymentLog
@@ -34,6 +36,7 @@ export default async function AdminPage() {
     .reduce((sum, p) => sum + p.amountKrw, 0);
   const openRequests = requests.filter((r) => r.status !== "완료").length;
 
+  const voc = summarize(surveys);
   const openTickets = tickets.filter((t) => t.status !== "답변 완료").length;
   const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
 
@@ -70,9 +73,9 @@ export default async function AdminPage() {
             <p className="tile__sub">전체 {tickets.length}건</p>
           </div>
           <div className="tile">
-            <p className="tile__label">사용 크레딧</p>
-            <p className="tile__num">{totalCredits.toLocaleString()}</p>
-            <p className="tile__sub">사용 내역 합계</p>
+            <p className="tile__label">설문 응답</p>
+            <p className="tile__num">{voc.n}</p>
+            <p className="tile__sub">추천 점수 {voc.nps === null ? "–" : voc.nps} · 사용 크레딧 {totalCredits.toLocaleString()}</p>
           </div>
           <div className="tile">
             <p className="tile__label">가상 결제액</p>
@@ -124,6 +127,83 @@ export default async function AdminPage() {
                 <TicketRow key={t.id} ticket={t} />
               ))}
             </div>
+          )}
+        </section>
+
+        <section className="admin-sec" id="voc">
+          <div className="admin-sec__head">
+            <h2>
+              설문 · VOC <b>({voc.n}명 응답)</b>
+            </h2>
+            <a href="/api/admin/export/survey" className="go go--line">
+              CSV 내려받기 ↓
+            </a>
+          </div>
+          <p className="note" style={{ marginBottom: 14 }}>
+            사용자가 /youtube/survey 에서 낸 설문입니다. 5점 문항의 평균과, 추천 점수(NPS = 9~10점 비율 − 0~6점 비율)를 봅니다.
+          </p>
+          {voc.n === 0 ? (
+            <p className="note">아직 응답이 없습니다. 써 본 사람에게 설문 주소를 보내 주세요.</p>
+          ) : (
+            <>
+              <div className="scroll-x">
+                <table className="ledger__table">
+                  <thead>
+                    <tr>
+                      <th>문항</th>
+                      <th>평균 (5점)</th>
+                      <th className="num">평균</th>
+                      <th className="num">응답</th>
+                      <th className="num">1 · 2 · 3 · 4 · 5점 수</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {voc.items.map((q) => (
+                      <tr key={q.id}>
+                        <td style={{ color: "var(--text)" }}>{q.ko}</td>
+                        <td>
+                          <span className="voc__bar">
+                            <i style={{ width: `${((q.mean ?? 0) / 5) * 100}%` }} />
+                          </span>
+                        </td>
+                        <td className="num">{q.mean === null ? "–" : q.mean.toFixed(2)}</td>
+                        <td className="num">{q.n}</td>
+                        <td className="num">{q.dist.join(" · ")}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td style={{ color: "var(--text)" }}>추천 점수 (NPS, −100~100)</td>
+                      <td></td>
+                      <td className="num">{voc.nps === null ? "–" : voc.nps}</td>
+                      <td className="num">{voc.npsN}</td>
+                      <td className="num">0~10점 평균 {voc.npsMean === null ? "–" : voc.npsMean.toFixed(1)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="voc__quotes">
+                {(
+                  [
+                    ["좋았던 점", "good"],
+                    ["불편했던 점", "bad"],
+                    ["있었으면 하는 기능", "wish"],
+                  ] as const
+                ).map(([label, key]) => (
+                  <div key={key}>
+                    <h3 className="acct__label">{label}</h3>
+                    <ul>
+                      {surveys.filter((r) => r[key]).length === 0 && <li>–</li>}
+                      {surveys
+                        .filter((r) => r[key])
+                        .slice(0, 30)
+                        .map((r) => (
+                          <li key={r.id}>{r[key]}</li>
+                        ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </section>
 

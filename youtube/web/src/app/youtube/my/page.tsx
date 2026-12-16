@@ -44,6 +44,15 @@ export default async function MyRequestsPage({
           </p>
         )}
 
+        {requests.some((r) => r.status === "완료") && (
+          <p className="msg msg--ok" style={{ marginBottom: 28 }}>
+            <T ko="영상을 써 보셨다면 2분 설문으로 의견을 남겨 주세요. " en="Tried a video? Tell us how it went in a two-minute survey. " />
+            <Link href="/youtube/survey" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>
+              <T ko="설문 하러 가기 →" en="Take the survey →" />
+            </Link>
+          </p>
+        )}
+
         <form action="/youtube/my" method="get" className="lookup">
           <div className="field">
             <label className="field__label" htmlFor="my-email">
