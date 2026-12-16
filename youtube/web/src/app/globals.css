@@ -331,6 +331,22 @@ a { color: inherit; text-decoration: none; }
 .plan__list li span { font-size: var(--t-body); color: var(--faint); }
 .ledger__table td .tag { font-size: var(--t-note); }
 
+/* 신청 화면의 게임 순위 */
+.rank { margin-top: 34px; text-transform: none; }
+.rank__title { font-size: var(--t-item); font-weight: 600; color: var(--text); line-height: 1.35; }
+.rank__basis { margin-top: 4px; font-size: var(--t-note); color: var(--faint); line-height: 1.5; }
+.rank__list { margin-top: 12px; border-top: 1px solid var(--line); }
+.rank__list li { list-style: none; border-bottom: 1px solid var(--line); }
+.rank__list button { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; text-align: left; cursor: pointer; color: var(--dim); font-size: var(--t-body); line-height: 1.3; transition: color .2s, background .2s; }
+.rank__list button:hover { color: var(--text); background: rgba(255, 0, 51, .07); }
+.rank__no { font-size: var(--t-note); color: var(--faint); font-variant-numeric: tabular-nums; }
+.rank__no.hot { color: var(--accent); font-weight: 700; }
+.rank__name { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 5px; }
+.rank__name i { position: absolute; left: 0; bottom: 0; height: 2px; background: #e63950; border-radius: 0 2px 2px 0; }
+.rank__views { font-size: var(--t-note); color: var(--faint); font-variant-numeric: tabular-nums; }
+.rank__src { margin-top: 10px; font-size: 11.5px; line-height: 1.6; color: var(--faint); }
+.rank__src a { border-bottom: 1px solid var(--line); }
+
 /* 기획안 확정 화면 */
 .planform { text-transform: none; }
 .planform__cuts { margin-top: 20px; border-top: 1px solid var(--line); }

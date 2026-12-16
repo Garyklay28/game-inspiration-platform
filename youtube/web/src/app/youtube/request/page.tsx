@@ -5,6 +5,7 @@
 // yt_pipeline으로 직접 한다 (AGENTS.md "사람이 정할 것").
 import Link from "next/link";
 import RequestForm from "./RequestForm";
+import GameRanking from "./GameRanking";
 import { PageHead } from "@/components/PageHead";
 import { REQUEST_COST, getCurrentAccount } from "@/lib/account";
 import { T } from "@/components/T";
@@ -59,6 +60,7 @@ export default async function RequestPage({
               <T ko="이메일만 적으면 바로 시작할 수 있고, 처음에 20 크레딧을 받습니다." en="Just enter your email to start. You get 20 credits to begin with." />
             </p>
           )}
+          <GameRanking />
         </div>
         <div>
           {!account ? (
