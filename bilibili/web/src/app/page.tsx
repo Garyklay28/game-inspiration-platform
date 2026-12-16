@@ -12,7 +12,7 @@ import { Txt } from "@/components/Txt";
 import { dataDate, getTrends, hotVideos } from "@/lib/trends";
 
 // 글은 관리 페이지에서 고친다 (src/lib/texts.ts 의 bili.home.*)
-const STEPS = ["TRENDS", "PLAN", "PREVIEW"];
+const STEPS = ["TRENDS", "PLAN", "FILM"];
 
 const FAQ = [1, 2, 3, 4].map((n) => ({ q: <Txt k={`bili.home.faq${n}_q`} />, a: <Txt k={`bili.home.faq${n}_a`} /> }));
 
@@ -94,7 +94,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 2. 하는 일: TRENDS → PLAN → PREVIEW */}
+      {/* 2. 하는 일: TRENDS → PLAN → FILM */}
       <section className="sec" id="how">
         <Head word="HOW IT WORKS" />
         <div className="how__grid">
