@@ -52,29 +52,32 @@ jobs:
               -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" | jq 'length' 2>/dev/null || echo 0)
             echo $(( ${n:-0} + ${m:-0} ))
           }
-          # Claude API 단기 토큰: GitHub OIDC 토큰을 받아 Anthropic 토큰으로 바꾼다(저장된 키 없음).
-          claude_token() {
-            local jwt
-            jwt=$(curl -sS --max-time 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fapi.anthropic.com" | jq -er '.value') || return 1
-            echo "::add-mask::$jwt"
-            jq -n --arg a "$jwt" '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $a,
-                federation_rule_id: "fdrl_01437kEyD8hUK7pAdzkQZunU", organization_id: "dd62b54c-db02-46bc-91d8-abb9530431c3",
-                service_account_id: "svac_01RGWuBcJ8S9DQdHHErgHNZt", workspace_id: "wrkspc_01GSzUNtp3sbPV2uTuphrew2"}' \
-              | curl -sS --max-time 30 https://api.anthropic.com/v1/oauth/token -H "content-type: application/json" --data @- \
-              | jq -er '.access_token'
-          }
           end=$((SECONDS + 50 * 60))
           while [ $SECONDS -lt $end ]; do
             c=$(pending)
             if [ "$c" != "0" ]; then
               echo "$(date -u +%H:%M:%S) 처리할 것 $c 건"
-              if tok=$(claude_token); then
+              # Claude API 단기 토큰: GitHub OIDC 토큰을 받아 Anthropic 토큰으로 바꾼다(저장된 키 없음).
+              # 12/16 사고: 토큰을 함수 출력으로 받다가 가리기 명령과 섞여 로그에 찍혔다. 값은 변수로만
+              # 옮기고, 받자마자 가리기(add-mask)를 한 줄씩 따로 찍는다. 이 블록에서는 다른 것을 출력하지 않는다.
+              jwt=$(curl -sS --max-time 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fapi.anthropic.com" 2>/dev/null | jq -er '.value' 2>/dev/null) || jwt=""
+              tok=""
+              if [ -n "$jwt" ]; then
+                echo "::add-mask::$jwt"
+                tok=$(jq -n --arg a "$jwt" '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $a,
+                    federation_rule_id: "fdrl_01437kEyD8hUK7pAdzkQZunU", organization_id: "dd62b54c-db02-46bc-91d8-abb9530431c3",
+                    service_account_id: "svac_01RGWuBcJ8S9DQdHHErgHNZt", workspace_id: "wrkspc_01GSzUNtp3sbPV2uTuphrew2"}' \
+                  | curl -sS --max-time 30 https://api.anthropic.com/v1/oauth/token -H "content-type: application/json" --data @- 2>/dev/null \
+                  | jq -er '.access_token' 2>/dev/null) || tok=""
+              fi
+              if [ -n "$tok" ] && [ "$(printf '%s' "$tok" | wc -l)" = "0" ]; then
                 echo "::add-mask::$tok"
                 ANTHROPIC_ACCESS_TOKEN="$tok" python3 youtube/auto/worker.py || echo "워커가 오류로 끝났습니다(다음 확인에서 계속)."
               else
                 echo "Claude 토큰을 받지 못했습니다. 다음 확인에서 다시 시도합니다."
               fi
+              unset jwt tok
             fi
             sleep 15
           done
