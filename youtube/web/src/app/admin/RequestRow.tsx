@@ -134,7 +134,7 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
             const f = e.target.files?.[0];
             if (f) handleFileUpload(f);
           }}
-          className="w-full text-xs file:mr-2 file:rounded file:border-0 file:bg-accent file:text-background file:px-2 file:py-0.5 file:text-[.65rem]"
+          className="w-full text-xs file:mr-2 file:rounded file:border-0 file:bg-accent file:text-white file:px-2 file:py-0.5 file:text-[.65rem]"
         />
         {uploading && <p className="text-[.65rem] text-dim">업로드 중…</p>}
         {uploadError && <p className="text-[.65rem] text-red-400">{uploadError}</p>}
@@ -144,7 +144,7 @@ export default function RequestRow({ request }: { request: ServiceRequest }) {
         <button
           onClick={() => save()}
           disabled={saving}
-          className="rounded-md border border-accent text-accent px-3 py-1 text-xs hover:bg-accent hover:text-background"
+          className="rounded-md border border-accent text-accent px-3 py-1 text-xs hover:bg-accent hover:text-white"
         >
           {saving ? "저장중" : saved ? "저장됨" : "저장"}
         </button>

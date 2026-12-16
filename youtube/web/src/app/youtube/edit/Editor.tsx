@@ -285,7 +285,7 @@ export default function Editor(props: {
           <button
             onClick={exportEdit}
             disabled={exportState === "sending" || exportState === "queued"}
-            className="rounded-md bg-accent text-background px-3 py-1 text-xs font-bold disabled:opacity-50"
+            className="rounded-md bg-accent text-white px-3 py-1 text-xs font-bold disabled:opacity-50"
           >
             {exportState === "sending" ? <T ko="요청 중…" en="Sending…" /> : exportState === "queued" ? <T ko="내보내는 중…" en="Exporting…" /> : <T ko="내보내기" en="Export" />}
           </button>

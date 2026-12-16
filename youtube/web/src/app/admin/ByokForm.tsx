@@ -27,7 +27,7 @@ export default function ByokForm() {
         placeholder="sk-..."
         className="flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-sm"
       />
-      <button type="submit" className="rounded-lg border border-accent text-accent px-4 py-2 text-sm hover:bg-accent hover:text-background">
+      <button type="submit" className="rounded-lg border border-accent text-accent px-4 py-2 text-sm hover:bg-accent hover:text-white">
         등록
       </button>
       {result && <p className="text-xs text-dim self-center normal-case">{result}</p>}

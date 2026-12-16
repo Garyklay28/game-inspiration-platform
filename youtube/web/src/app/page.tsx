@@ -10,7 +10,7 @@ export default function Home() {
       </p>
       <h1 className="text-2xl font-semibold normal-case">게임 영상 크리에이터 인스피레이션 플랫폼</h1>
       <div className="flex gap-4">
-        <Link href="/youtube" className="bg-accent text-background px-4 py-2 font-semibold tracking-wide">
+        <Link href="/youtube" className="bg-accent text-white px-4 py-2 font-semibold tracking-wide">
           YouTube 쪽 보기
         </Link>
         <Link href="/admin" className="border border-line px-4 py-2 hover:text-accent">
