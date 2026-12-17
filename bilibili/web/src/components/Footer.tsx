@@ -20,6 +20,16 @@ export function Footer() {
           )}
         </div>
         <div className="foot__col">
+          <p className="foot__label">/ HELP</p>
+          <Link href="/support#faq">FAQ</Link>
+          <Link href="/support#board">
+            <T zh="咨询板" ko="문의 게시판" />
+          </Link>
+          <Link href="/survey">
+            <T zh="用户问卷" ko="사용자 설문" />
+          </Link>
+        </div>
+        <div className="foot__col">
           <p className="foot__label">/ LEGAL</p>
           {LEGAL.map((l) => (
             <a key={l.href} href={l.href}>

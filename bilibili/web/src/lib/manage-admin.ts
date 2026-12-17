@@ -53,7 +53,7 @@ export async function manageRole(token: string | undefined): Promise<Role | null
 }
 
 /** 읽기 함수 하나. 표가 끝났으면 "signed_out", 그 밖의 문제(014 를 아직 DB 에 안 넣음 등)는 "failed" */
-export async function manageRead<R>(fn: "manage_users" | "manage_tasks" | "manage_settings" | "manage_adjustments", token: string | undefined): Promise<R | "signed_out" | "failed"> {
+export async function manageRead<R>(fn: "manage_users" | "manage_tasks" | "manage_settings" | "manage_adjustments" | "manage_tickets", token: string | undefined): Promise<R | "signed_out" | "failed"> {
   if (!token) return "signed_out";
   try {
     return await rpc<R>(fn, { p_token: token });

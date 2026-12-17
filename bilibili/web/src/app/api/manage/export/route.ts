@@ -13,7 +13,10 @@ export async function GET(req: Request) {
 
   let rows: Record<string, unknown>[];
   try {
-    rows = await rpc<Record<string, unknown>[]>("manage_export", { p_token: token, p_kind: kind });
+    rows =
+      kind === "survey" // 설문은 018_survey.sql 의 따로 된 함수
+        ? await rpc<Record<string, unknown>[]>("manage_survey_export", { p_token: token })
+        : await rpc<Record<string, unknown>[]>("manage_export", { p_token: token, p_kind: kind });
   } catch (e) {
     const out = String((e as Error)?.message).includes("manage_signed_out");
     return new Response(out ? "signed out" : "failed", { status: out ? 401 : 500 });

@@ -6,8 +6,9 @@ import { ManageLogin } from "@/components/Manage";
 import { ManageTabs } from "@/components/ManageTabs";
 import { T } from "@/components/T";
 import { manageRole } from "@/lib/manage-admin";
-import { CSV_KINDS, type CsvKind, manageStats, type ManageStats } from "@/lib/manage-data";
+import { CSV_KINDS, type CsvKind, manageStats, type ManageStats, manageSurvey } from "@/lib/manage-data";
 import { MANAGE_COOKIE } from "@/lib/site-texts";
+import { LIKERT, OPEN, type SurveyStats } from "@/lib/survey";
 import { hasSupabase } from "@/lib/supabase/env";
 
 // 2026-12-15: 사용자 테스트·수익화 검증용 숫자와 CSV (교수님 과제). 관리 비밀번호로만 본다
@@ -70,9 +71,95 @@ const CSV_NAMES: Record<CsvKind, { zh: string; ko: string; note: { zh: string; k
   payments: { zh: "模拟支付", ko: "가상 결제", note: { zh: "订单号 VIRTUAL-…、档位、金额、方式、结果", ko: "주문 번호 VIRTUAL-…, 등급, 금액, 수단, 결과" } },
   feedback: { zh: "用户评价", ko: "사용자 평가", note: { zh: "满意度、会不会用、一句话意见", ko: "만족도, 쓸 건지, 한 줄 의견" } },
   views: { zh: "会员页访问", ko: "멤버십 페이지 방문", note: { zh: "谁在哪天看过会员页（每人每天一行）", ko: "누가 어느 날 멤버십 페이지를 봤는지 (한 사람 하루 한 줄)" } },
+  survey: { zh: "用户问卷", ko: "사용자 설문", note: { zh: "/survey 的每份回答：经验、游戏、7 道评分、推荐分、三道开放题", ko: "/survey 응답 한 건에 한 줄: 경험, 게임, 점수 7개, 추천 점수, 주관식 3개" } },
 };
 
-function Room({ s, all }: { s: ManageStats; all: boolean }) {
+const OPEN_LABEL: Record<string, { zh: string; ko: string }> = { good: { zh: "好用", ko: "좋음" }, bad: { zh: "不便", ko: "불편" }, wish: { zh: "希望", ko: "바람" } };
+
+/** /survey 설문 (018_survey.sql). 결과 아래 세 가지 평가와 따로 센다 */
+function Survey({ v, all }: { v: SurveyStats | null; all: boolean }) {
+  return (
+    <section className="mdata__sec">
+      <h2 className="title">
+        <T zh="用户问卷（/survey）" ko="사용자 설문 (/survey)" />
+      </h2>
+      {!v ? (
+        <p className="note">
+          <T zh="读不到问卷结果。数据库里可能还没有加问卷功能（018_survey.sql）。" ko="설문 결과를 읽지 못했습니다. DB에 설문 기능(018_survey.sql)이 아직 없을 수 있습니다." />
+        </p>
+      ) : (
+        <>
+          <div className="mdata__tiles">
+            <Tile
+              big={v.n}
+              label={<T zh="回答份数" ko="응답 수" />}
+              sub={
+                <T
+                  zh={`登录 ${v.signed} · 未登录 ${v.anon} · 韩文 ${v.ko}${!all && v.hidden ? ` · 测试账号的 ${v.hidden} 份没算` : ""}`}
+                  ko={`로그인 ${v.signed} · 비로그인 ${v.anon} · 한국어 ${v.ko}${!all && v.hidden ? ` · 테스트 계정 ${v.hidden}건 제외` : ""}`}
+                />
+              }
+            />
+            <Tile
+              big={v.nps.score === null ? "—" : v.nps.score > 0 ? `+${v.nps.score}` : v.nps.score}
+              label={<T zh="推荐度（NPS，−100 到 100）" ko="추천 지수 (NPS, −100~100)" />}
+              sub={
+                <T
+                  zh={`${v.nps.n} 人打分 · 推荐（9–10）${v.nps.pro} · 不推荐（0–6）${v.nps.det}`}
+                  ko={`${v.nps.n}명 응답 · 추천(9–10) ${v.nps.pro} · 비추천(0–6) ${v.nps.det}`}
+                />
+              }
+            />
+            <Tile
+              big={`${v.experience.none} / ${v.experience.sometimes} / ${v.experience.regular}`}
+              label={<T zh="没发过 / 偶尔发 / 经常发" ko="없음 / 가끔 / 자주" />}
+              sub={<T zh={`发 B站游戏视频的经验 · 没选 ${v.experience.blank}`} ko={`빌리빌리 게임 영상 경험 · 무응답 ${v.experience.blank}`} />}
+            />
+            {LIKERT.map((q) => {
+              const it = v.items.find((x) => x.id === q.id);
+              return (
+                <Tile
+                  key={q.id}
+                  big={it?.avg != null ? `${Number(it.avg)}/5` : "—"}
+                  label={<T zh={`${q.short.zh}（平均）`} ko={`${q.short.ko} (평균)`} />}
+                  sub={<T zh={`${it?.n ?? 0} 人回答 · ${q.zh}`} ko={`${it?.n ?? 0}명 응답 · ${q.ko}`} />}
+                />
+              );
+            })}
+          </div>
+          {v.said.length > 0 && (
+            <ul className="msaid">
+              {v.said.map((x, i) => (
+                <li key={i}>
+                  <small>
+                    {new Date(x.at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                    {" · "}
+                    {x.who ?? <T zh="未登录" ko="비로그인" />}
+                    {x.game && ` · ${x.game}`}
+                    {x.nps !== null && ` · NPS ${x.nps}`}
+                    {x.lang === "ko" && " · KO"}
+                  </small>
+                  <span className="msaid__open">
+                    {OPEN.filter((o) => x[o.id]).map((o) => (
+                      <span key={o.id}>
+                        <em>
+                          <T {...OPEN_LABEL[o.id]} />
+                        </em>
+                        “{x[o.id]}”
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Room({ s, all, sv }: { s: ManageStats; all: boolean; sv: SurveyStats | null }) {
   const p = s.plans;
   const f = s.films;
   const pay = s.pay;
@@ -230,6 +317,8 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
         )}
       </section>
 
+      <Survey v={sv} all={all} />
+
       <section className="mdata__sec">
         <h2 className="title">
           <T zh="下载 CSV" ko="CSV 다운로드" />
@@ -261,7 +350,7 @@ function Room({ s, all }: { s: ManageStats; all: boolean }) {
 export default async function ManageDataPage({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const all = (await searchParams).all === "1";
   const tok = (await cookies()).get(MANAGE_COOKIE)?.value;
-  const [s, role] = hasSupabase ? await Promise.all([manageStats(tok, all), manageRole(tok)]) : (["failed", null] as const);
+  const [s, role, sv] = hasSupabase ? await Promise.all([manageStats(tok, all), manageRole(tok), manageSurvey(tok, all)]) : (["failed", null, null] as const);
   return (
     <main className="page manage">
       <header className="page-head">
@@ -271,8 +360,8 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
         <h1 className="page-head__title">DATA</h1>
         <p className="page-head__meta">
           <T
-            zh="用户测试和变现验证要看的数据：完成率、耗时、成本、模拟支付和用户评价，也可以下载 CSV。"
-            ko="사용자 테스트와 수익화 검증에 쓰는 숫자입니다: 완료율, 걸린 시간, 원가, 가상 결제, 사용자 평가. CSV로도 받을 수 있습니다."
+            zh="用户测试和变现验证要看的数据：完成率、耗时、成本、模拟支付、用户评价和问卷，也可以下载 CSV。"
+            ko="사용자 테스트와 수익화 검증에 쓰는 숫자입니다: 완료율, 걸린 시간, 원가, 가상 결제, 사용자 평가, 설문. CSV로도 받을 수 있습니다."
           />
         </p>
       </header>
@@ -285,7 +374,7 @@ export default async function ManageDataPage({ searchParams }: { searchParams: P
       ) : (
         <>
           <ManageTabs on="data" role={role ?? "viewer"} />
-          <Room s={s} all={all} />
+          <Room s={s} all={all} sv={sv} />
         </>
       )}
     </main>

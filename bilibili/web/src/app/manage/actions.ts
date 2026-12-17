@@ -8,7 +8,8 @@ import { TEXTS } from "@/lib/texts";
 export type Result = { ok: true; data: ManageData; id?: number } | { ok: false; error: string };
 
 const KNOWN = ["wrong_password", "manage_locked", "manage_not_set", "manage_signed_out", "manage_read_only", "text_empty", "text_too_long", "no_change", "not_found",
-  "bad_delta", "note_required", "insufficient_credits", "not_live", "bad_limit", "bad_value"];
+  "bad_delta", "note_required", "insufficient_credits", "not_live", "bad_limit", "bad_value",
+  "need_reply", "bad_status", "too_long"];
 const why = (e: unknown) => KNOWN.find((k) => String((e as Error)?.message ?? e).includes(k)) ?? "failed";
 const token = async () => (await cookies()).get(MANAGE_COOKIE)?.value;
 
@@ -108,4 +109,13 @@ export async function setStopped(stopped: boolean) {
 
 export async function setDailyLimit(usd: number) {
   return admin("manage_set_daily_limit", { p_usd: Number(usd) }, "/manage/tasks");
+}
+
+// ── 017: 「咨询」 문의 게시판 (관리 표만) ──
+export async function saveTicket(id: number, status: string, reply: string, memo: string) {
+  return admin(
+    "manage_ticket_save",
+    { p_id: Math.trunc(Number(id)), p_status: String(status), p_reply: String(reply ?? "").slice(0, 4000), p_memo: String(memo ?? "").slice(0, 2000) },
+    "/manage/support",
+  );
 }

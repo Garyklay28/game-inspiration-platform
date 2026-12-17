@@ -22,7 +22,7 @@ const ERRORS: Record<string, { zh: string; ko: string }> = {
   validation_failed: { zh: "邮箱格式不对。", ko: "이메일 형식이 맞지 않습니다." },
 };
 
-export function AuthForm({ linkError = false, bonus = null }: { linkError?: boolean; bonus?: number | null }) {
+export function AuthForm({ linkError = false, bonus = null, next }: { linkError?: boolean; bonus?: number | null; next?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("in");
   const [email, setEmail] = useState("");
@@ -84,7 +84,7 @@ export function AuthForm({ linkError = false, bonus = null }: { linkError?: bool
         return;
       }
     }
-    router.replace("/account");
+    router.replace(next ?? "/account");
     router.refresh();
   };
 

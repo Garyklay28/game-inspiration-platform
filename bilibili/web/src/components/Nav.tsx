@@ -45,6 +45,8 @@ export function Nav() {
     { href: "/plan", label: "/ PLAN", n: "03" },
     { href: "/pricing", label: "/ MEMBERSHIP", n: "04" },
     { href: "/account", label: "/ ACCOUNT", n: "05" },
+    { href: "/support", label: "/ SUPPORT", n: "06" },
+    { href: "/survey", label: "/ SURVEY", n: "07" },
   ];
 
   return (

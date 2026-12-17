@@ -1,5 +1,6 @@
 // 관리 페이지 「数据」: 집계(manage_stats)와 CSV(manage_export). 모두 supabase/011_manage_data.sql 이 관리 표로 확인한 뒤 돌려준다 (서버 전용)
 import { rpc } from "./site-texts";
+import type { SurveyStats } from "./survey";
 
 type Counts = { n: number; avg: number | null; as_is: number; edited: number; no: number };
 export type ManageStats = {
@@ -36,6 +37,16 @@ export async function manageStats(token: string | undefined, all: boolean): Prom
   }
 }
 
+/** /survey 설문 집계 (supabase/018_survey.sql). 읽지 못하면(018 을 아직 DB 에 안 넣음 등) null — 나머지 숫자는 그대로 보인다 */
+export async function manageSurvey(token: string | undefined, all: boolean): Promise<SurveyStats | null> {
+  if (!token) return null;
+  try {
+    return await rpc<SurveyStats>("manage_survey", { p_token: token, p_all: all });
+  } catch {
+    return null;
+  }
+}
+
 /** 내려받을 CSV 와 열 순서 (DB 가 주는 jsonb 는 열 순서를 지키지 않으므로 여기서 정한다) */
 export const CSV_KINDS = {
   jobs: ["job", "user", "test", "game", "idea", "status", "error", "decision", "created_at", "finished_at", "plan_ready_min", "total_min", "runs", "machine_min", "cost_usd", "credits", "rating", "would_use"],
@@ -44,6 +55,7 @@ export const CSV_KINDS = {
   payments: ["ref", "user", "test", "plan", "kind", "from_plan", "amount_cny", "credits", "method", "status", "created_at", "paid_at"],
   feedback: ["at", "user", "test", "kind", "job", "film", "rating", "would_use", "comment"],
   views: ["day", "user", "test", "kind"],
+  survey: ["id", "at", "user", "test", "lang", "experience", "game", "trends", "plan", "storyboard", "film", "ease", "speed", "price", "nps", "good", "bad", "wish"],
 } as const;
 export type CsvKind = keyof typeof CSV_KINDS;
 export const isCsvKind = (k: string): k is CsvKind => Object.hasOwn(CSV_KINDS, k);
