@@ -3,7 +3,7 @@ export const MAIN_URL = "https://cutscene-eight.vercel.app";
 export const BILIBILI_URL = "https://cutscene-bilibili.vercel.app";
 
 export const LEGAL = [
-  { href: `${MAIN_URL}/legal/terms.html`, label: "TERMS OF SERVICE" },
-  { href: `${MAIN_URL}/legal/privacy.html`, label: "PRIVACY POLICY" },
-  { href: `${MAIN_URL}/legal/consumer.html`, label: "CONSUMER PROTECTION" },
+  { href: `${MAIN_URL}/legal/terms.html`, label: "TERMS OF SERVICE", ko: "이용약관" },
+  { href: `${MAIN_URL}/legal/privacy.html`, label: "PRIVACY POLICY", ko: "개인정보 처리방침" },
+  { href: `${MAIN_URL}/legal/consumer.html`, label: "CONSUMER PROTECTION", ko: "환불·소비자 보호" },
 ];

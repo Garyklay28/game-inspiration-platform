@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getPricingTiers, getRequests } from "@/lib/db";
 import { PageHead } from "@/components/PageHead";
 import { LEGAL } from "@/lib/site";
+import { Agree } from "@/components/Agree";
 import { REQUEST_COST, getAccountStats, getCurrentAccount } from "@/lib/account";
 import BarChart from "./BarChart";
 import { T } from "@/components/T";
@@ -49,6 +50,7 @@ export default async function AccountPage({
               </label>
               <input id="acct-email" type="email" name="email" required placeholder="you@example.com" />
             </div>
+            <Agree id="agree-login" />
             <button type="submit" className="go">
               <T ko="시작하기 →" en="Start →" />
             </button>

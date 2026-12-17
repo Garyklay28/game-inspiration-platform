@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Boot } from "@/components/Boot";
 import { Decode } from "@/components/Decode";
 import { T } from "@/components/T";
+import { Agree } from "@/components/Agree";
 import { CREDIT_PACKS, REQUEST_COST } from "@/lib/account";
 import { getPricingTiers } from "@/lib/db";
 
@@ -161,6 +162,7 @@ export default async function YouTubePage() {
               </ul>
               <form action="/api/checkout" method="post">
                 <input type="hidden" name="tier" value={tier.id} />
+                <Agree id={`agree-tier-${tier.id}`} />
                 <button type="submit" className={"go go--wide" + (i === 1 ? "" : " go--line")}>
                   {!tier.priceKrw ? <T ko="무료로 시작" en="Start free" /> : <T ko="구독하기" en="Subscribe" />}
                 </button>
@@ -194,6 +196,7 @@ export default async function YouTubePage() {
               </ul>
               <form action="/api/checkout" method="post">
                 <input type="hidden" name="pack" value={pack.id} />
+                <Agree id={`agree-pack-${pack.id}`} />
                 <button type="submit" className={"go go--wide go--line" + (i === 0 ? "" : "")}>
                   <T ko="구매" en="Buy" />
                 </button>

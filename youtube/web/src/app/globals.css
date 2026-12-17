@@ -537,3 +537,9 @@ html[data-lang="en"] [data-l="ko"], html:not([data-lang="en"]) [data-l="en"] { d
   .js [data-decode] .c { opacity: 1; }
   .hero__crt::after, .hero__shade, .grain, .boot .cur { animation: none; }
 }
+
+/* 약관·개인정보 동의 체크 (가입·결제 폼) */
+.agree { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-size: var(--t-body); line-height: 1.6; color: var(--dim); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.agree input { margin-top: .3em; flex: none; accent-color: var(--accent); }
+.agree a { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.agree a:hover { color: var(--accent); }
