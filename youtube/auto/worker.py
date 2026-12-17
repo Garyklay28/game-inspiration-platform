@@ -6,7 +6,7 @@
 
 yt_pipeline(트렌드 수집부터 하는 8단계, 사람 승인 지점 있음)과는 별개의 경로다.
 여기서는 고객이 올린 소스 하나만 보고, Claude API 한 번으로 컷과 자막을 정한다.
-내레이션·BGM 은 넣지 않는다(라이선스·과금 확인이 사람 몫이라서). 게임 원음 + 자막.
+내레이션은 넣지 않는다. 음악은 고객이 기획안에서 직접 올리고 쓸 권리를 확인한 파일만 넣는다. 그 밖에는 게임 원음 + 자막.
 
 표준 라이브러리 + ffmpeg/ffprobe 만 쓴다.
 
@@ -114,12 +114,44 @@ FORMATS = ("crop", "bar_black", "bar_white", "blur")
 CAPTION_STYLES = ("outline", "yellow", "box")
 
 
+# 12/17: 고객이 기획안에서 직접 올린 배경 음악. "쓸 권리가 있다"고 확인한 파일만 넣는다.
+MUSIC_PATH = re.compile(r"^audio/\d+-[\w.\-가-힣]+\.(mp3|m4a|wav|aac|ogg)$", re.I)
+MUSIC_VOLUME = 0.25  # 게임 소리 아래에 깔리는 크기
+MUSIC_FADE = 1.0     # 끝에서 줄이는 시간(초)
+
+
+def add_music(sb: "Supabase", out: Path, choice: object, work: Path) -> bool:
+    """완성 영상에 고객이 올린 음악을 깐다. 음악이 없거나 확인이 없으면 그대로 둔다."""
+    c = clean_choice(choice)
+    path = c.get("music_path")
+    if not path:
+        return False
+    src = work / ("music" + Path(path).suffix.lower())
+    sb.download(path, src)
+    info = probe(out)
+    dur = info["duration"]
+    fade = f"volume={MUSIC_VOLUME},afade=t=out:st={max(0.0, dur - MUSIC_FADE):.2f}:d={MUSIC_FADE}"
+    if info["has_audio"]:
+        fc = f"[1:a]{fade}[m];[0:a][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]"
+    else:
+        fc = f"[1:a]{fade}[a]"
+    mixed = work / "final_music.mp4"
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(out), "-stream_loop", "-1", "-i", str(src),
+         "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+         "-c:a", "aac", "-b:a", "192k", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(mixed)])
+    mixed.replace(out)
+    return True
+
+
 def clean_choice(raw: object) -> dict:
     """고객이 고른(또는 추천된) 형식·자막 스타일. 모르는 값은 기본값으로 돌린다."""
     c = raw if isinstance(raw, dict) else {}
     return {"format": c.get("format") if c.get("format") in FORMATS else "crop",
             "caption_style": c.get("caption_style") if c.get("caption_style") in CAPTION_STYLES else "outline",
-            "bgm": str(c.get("bgm", ""))[:120]}
+            "bgm": str(c.get("bgm", ""))[:120],
+            **({"music_path": c["music_path"], "music_ok": True}
+               if c.get("music_ok") is True and isinstance(c.get("music_path"), str)
+               and MUSIC_PATH.match(c["music_path"]) else {})}
 
 
 def write_ass(items: list[tuple[float, float, str]], path: Path, choice: dict | None = None,
@@ -850,6 +882,8 @@ def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
 
 def finish(sb: Supabase, rid: int, edit: dict, out: Path, work: Path, check: dict, cost: float) -> None:
     edit.update(qa=check, choice=clean_choice(edit.get("choice")))
+    if add_music(sb, out, edit["choice"], work):
+        print(f"[{rid}] 고객이 올린 음악을 넣음")
     stamp = int(time.time())
     video_path = f"finals/auto-{rid}-{stamp}.mp4"
     edit_path = f"edits/auto-{rid}-{stamp}.json"
@@ -935,6 +969,7 @@ def rerender(sb: Supabase, row: dict) -> None:
             check = qa(out, sum(seg_len(s) for s in timeline))
             if not check["passed"]:
                 raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
+            add_music(sb, out, edit.get("choice"), work)
             video_path = f"finals/edit-{rid}-{int(time.time())}.mp4"
             sb.upload(video_path, out, "video/mp4")
             sb.patch(rid, {"status": "완료", "video_url": video_path,

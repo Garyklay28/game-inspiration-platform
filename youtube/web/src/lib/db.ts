@@ -250,7 +250,7 @@ export async function uploadToRecordingsBucket(
 // 여기서 짧은 시간만 유효한 "서명된 업로드 URL"을 만들어 주면, 브라우저는 그 주소로
 // 바로 PUT 요청을 보낸다(우리 서버 코드는 파일 바이트를 거치지 않는다).
 export async function createRecordingUploadUrl(
-  folder: "recordings" | "finals" | "images",
+  folder: "recordings" | "finals" | "images" | "audio",
   filename: string,
 ): Promise<{ path: string; signedUrl: string } | null> {
   const sb = getServerSupabase();
@@ -444,7 +444,9 @@ export const FORMATS = ["crop", "bar_black", "bar_white", "blur"] as const;
 export const CAPTION_STYLES = ["outline", "yellow", "box"] as const;
 export type PlanFormat = (typeof FORMATS)[number];
 export type PlanCaptionStyle = (typeof CAPTION_STYLES)[number];
-export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string };
+// 12/17: music_path 는 고객이 직접 올린 음악 파일(audio/…). "쓸 권리가 있다"고 확인(music_ok)했을 때만 영상에 넣는다.
+export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string; music_path?: string; music_ok?: boolean };
+const MUSIC_PATH = /^audio\/\d+-[\w.\-가-힣]+\.(mp3|m4a|wav|aac|ogg)$/i;
 export type PlanOptions = {
   format: { pick: PlanFormat; why: string };
   caption_style: { pick: PlanCaptionStyle; why: string };
@@ -453,10 +455,12 @@ export type PlanOptions = {
 
 function readChoice(raw: unknown): PlanChoice {
   const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const music = typeof c.music_path === "string" && MUSIC_PATH.test(c.music_path) && c.music_ok === true ? c.music_path : "";
   return {
     format: FORMATS.includes(c.format as PlanFormat) ? (c.format as PlanFormat) : "crop",
     caption_style: CAPTION_STYLES.includes(c.caption_style as PlanCaptionStyle) ? (c.caption_style as PlanCaptionStyle) : "outline",
     bgm: typeof c.bgm === "string" ? c.bgm.slice(0, 120) : "",
+    ...(music ? { music_path: music, music_ok: true } : {}),
   };
 }
 

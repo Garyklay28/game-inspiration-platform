@@ -8,7 +8,7 @@ import { createPartUploadUrl, createPartsBase, createRecordingUploadUrl } from "
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
     filename?: string;
-    folder?: "recordings" | "images";
+    folder?: "recordings" | "images" | "audio"; // audio: 기획안에서 고객이 직접 올리는 배경 음악
     chunked?: boolean; // 큰 녹화본을 조각으로 올리기 시작할 때: 조각을 담을 폴더 이름을 받는다
     base?: string; // 그 폴더
     part?: number; // 몇 번째 조각인지(0부터)
@@ -23,7 +23,10 @@ export async function POST(req: Request) {
     return part ? NextResponse.json(part) : NextResponse.json({ error: "bad part" }, { status: 400 });
   }
   const filename = (body.filename ?? "recording").trim() || "recording";
-  const folder = body.folder === "images" ? "images" : "recordings";
+  const folder = body.folder === "images" ? "images" : body.folder === "audio" ? "audio" : "recordings";
+  if (folder === "audio" && !/\.(mp3|m4a|wav|aac|ogg)$/i.test(filename)) {
+    return NextResponse.json({ error: "음악 파일은 mp3, m4a, wav, aac, ogg 만 받습니다." }, { status: 400 });
+  }
 
   const result = await createRecordingUploadUrl(folder, filename);
   if (!result) {

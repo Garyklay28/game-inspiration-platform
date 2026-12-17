@@ -47,6 +47,10 @@ export function PlanForm({
   const [choice, setChoice] = useState(choice0);
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [error, setError] = useState("");
+  // 12/17: 고객이 직접 올리는 배경 음악. 쓸 권리가 있다고 확인해야 영상에 넣는다.
+  const [music, setMusic] = useState<File | null>(null);
+  const [musicOk, setMusicOk] = useState(false);
+  const MUSIC_MAX_MB = 20;
 
   const total = cuts.reduce((s, c, i) => s + (keep[i] ? c.seconds : 0), 0);
   const kept = keep.filter(Boolean).length;
@@ -55,10 +59,41 @@ export function PlanForm({
     setState("busy");
     setError("");
     try {
+      let sendChoice = choice;
+      if (music) {
+        if (!musicOk) {
+          setState("error");
+          setError("music_rights");
+          return;
+        }
+        if (music.size > MUSIC_MAX_MB * 1024 * 1024) {
+          setState("error");
+          setError("music_too_big");
+          return;
+        }
+        const urlRes = await fetch("/api/requests/upload-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: music.name, folder: "audio" }),
+        });
+        if (!urlRes.ok) {
+          setState("error");
+          setError("music_upload");
+          return;
+        }
+        const { path, signedUrl } = (await urlRes.json()) as { path: string; signedUrl: string };
+        const put = await fetch(signedUrl, { method: "PUT", headers: { "Content-Type": music.type || "audio/mpeg" }, body: music });
+        if (!put.ok) {
+          setState("error");
+          setError("music_upload");
+          return;
+        }
+        sendChoice = { ...choice, music_path: path, music_ok: true };
+      }
       const res = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, email, title, keep, captions, choice }),
+        body: JSON.stringify({ id, email, title, keep, captions, choice: sendChoice }),
       });
       const j = (await res.json().catch(() => ({}))) as { status?: string };
       if (res.ok) {
@@ -296,10 +331,39 @@ export function PlanForm({
           <input type="radio" name="bgm" checked={choice.bgm === ""} onChange={() => setChoice({ ...choice, bgm: "" })} />
           <T ko="음악 없이 게임 소리만" en="No music, game sound only" />
         </label>
+
+        <div className="planform__music">
+          <h3 className="planform__sub">
+            <T ko="내 음악 파일을 영상에 넣기" en="Put my own music file in the video" />
+          </h3>
+          <p className="note">
+            <T
+              ko={`위에서 고른 곡은 추천일 뿐이고 영상에 들어가지 않습니다. 여기에 파일을 올리면 게임 소리 아래에 작게 깔고 끝에서 줄입니다. mp3, m4a, wav, aac, ogg, ${MUSIC_MAX_MB}MB까지.`}
+              en={`The picks above are suggestions and are not mixed in. A file uploaded here is mixed quietly under the game sound and fades out at the end. mp3, m4a, wav, aac, ogg, up to ${MUSIC_MAX_MB}MB.`}
+            />
+          </p>
+          <input
+            type="file"
+            accept=".mp3,.m4a,.wav,.aac,.ogg,audio/*"
+            onChange={(e) => {
+              setMusic(e.target.files?.[0] ?? null);
+              setMusicOk(false);
+            }}
+          />
+          {music && (
+            <label className="check" style={{ marginTop: 12 }}>
+              <input type="checkbox" checked={musicOk} onChange={(e) => setMusicOk(e.target.checked)} />
+              <T
+                ko="이 음악을 영상에 쓸 권리가 저에게 있고, 저작권 문제가 생기면 제가 책임집니다."
+                en="I have the right to use this music in the video and I take responsibility for any copyright issue."
+              />
+            </label>
+          )}
+        </div>
       </section>
 
       <div className="planform__go">
-        <button type="button" className="go go--wide" disabled={state === "busy" || kept === 0} onClick={submit}>
+        <button type="button" className="go go--wide" disabled={state === "busy" || kept === 0 || (!!music && !musicOk)} onClick={submit}>
           {state === "busy" ? <T ko="확정하는 중…" en="Confirming…" /> : <T ko="이대로 영상 만들기 →" en="Make the video →" />}
         </button>
         <p className="note">
@@ -307,7 +371,15 @@ export function PlanForm({
         </p>
         {state === "error" && (
           <p className="msg msg--err">
-            <T ko={`확정하지 못했습니다 (${error}). 잠시 뒤 다시 눌러 주세요.`} en={`Could not confirm (${error}). Try again shortly.`} />
+            {error === "music_rights" ? (
+              <T ko="음악을 넣으려면 권리 확인에 체크해 주세요." en="Tick the rights confirmation to add the music." />
+            ) : error === "music_too_big" ? (
+              <T ko={`음악 파일이 ${MUSIC_MAX_MB}MB보다 큽니다.`} en={`The music file is over ${MUSIC_MAX_MB}MB.`} />
+            ) : error === "music_upload" ? (
+              <T ko="음악 파일을 올리지 못했습니다. 파일 형식을 확인하고 다시 눌러 주세요." en="Could not upload the music file. Check the format and try again." />
+            ) : (
+              <T ko={`확정하지 못했습니다 (${error}). 잠시 뒤 다시 눌러 주세요.`} en={`Could not confirm (${error}). Try again shortly.`} />
+            )}
           </p>
         )}
       </div>
