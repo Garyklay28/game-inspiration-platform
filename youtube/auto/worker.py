@@ -5,7 +5,8 @@
 5분마다 실행한다(.github/workflows/youtube-auto-video.yml).
 
 yt_pipeline(트렌드 수집부터 하는 8단계, 사람 승인 지점 있음)과는 별개의 경로다.
-여기서는 고객이 올린 소스 하나만 보고, Claude API 한 번으로 컷과 자막을 정한다.
+여기서는 고객이 올린 소스 하나를 보고, Claude API 한 번으로 컷과 자막을 정한다. 12/17: 사이트가 받아 둔
+"이 게임의 인기 쇼츠 요약"(길이·제목 형식, YouTube Data API)이 있으면 기획의 근거로 함께 준다.
 내레이션은 넣지 않는다. 음악은 고객이 기획안에서 직접 올리고 쓸 권리를 확인한 파일만 넣는다. 그 밖에는 게임 원음 + 자막.
 
 표준 라이브러리 + ffmpeg/ffprobe 만 쓴다.
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -469,6 +471,8 @@ def clean_brief(plan: dict, parts: list[dict]) -> dict:
         "titles": texts(b.get("titles"), 60, 3),
         "thumbnail": text(b.get("thumbnail"), 200),
         "checks": texts(b.get("checks"), 120, 4),
+        "trend": {k: text((b.get("trend") or {}).get(k) if isinstance(b.get("trend"), dict) else "", 200)
+                  for k in ("length", "title", "edit", "sound")},
         "flow": [{"role": p.get("role") if p.get("role") in ROLES else "전개",
                   "why": text(p.get("why"), 160),
                   "caption": str(p.get("caption", "")).replace("\n", " "),
@@ -514,8 +518,101 @@ def img_block(path: Path) -> dict:
                                         "data": base64.b64encode(path.read_bytes()).decode()}}
 
 
+
+# ───────────────────────── 트렌드 근거 (12/17) ─────────────────────────
+# 사이트가 신청을 받을 때 YouTube Data API 로 받아 둔 "이 게임의 인기 쇼츠 요약"(web/src/lib/game-trend.ts)을 읽는다.
+# 길이·제목 형식 같은 숫자만 있다. 컷 템포·자막 모양·음악 분위기는 API 로 알 수 없어, 사람이 승인한 뒤 vidIQ 로
+# 관찰해 모은 요약(config/style_trend.json)이 있을 때만 쓴다. 둘 다 없으면 예전처럼 올린 화면만 보고 쓴다.
+
+TREND_MAX_AGE = 7 * 86400
+STYLE_FILE = Path(__file__).resolve().parent.parent / "config" / "style_trend.json"
+
+
+def trend_path(game: str) -> str:
+    return "trend/" + hashlib.sha1(" ".join(game.split()).encode("utf-8")).hexdigest() + ".json"
+
+
+def load_style() -> dict | None:
+    """인기 쇼츠의 편집·소리 스타일 요약. 파일이 없거나 본 영상이 없으면 None."""
+    try:
+        raw = json.loads(STYLE_FILE.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or int(raw.get("videos", 0)) < 1:
+            return None
+        return {"videos": int(raw["videos"]), "cut_sec": float(raw.get("cut_sec", 0)),
+                "caption": str(raw.get("caption", ""))[:80], "music": str(raw.get("music", ""))[:80],
+                "collected_at": str(raw.get("collected_at", ""))[:10]}
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def load_trend(sb: "Supabase | None", game: str, work: Path) -> dict | None:
+    """이 게임의 인기 쇼츠 요약. 없거나 7일이 넘었거나 영상이 5개 미만이면 None."""
+    if sb is None:
+        return None
+    try:
+        dest = work / "trend.json"
+        sb.download(trend_path(game), dest)
+        t = json.loads(dest.read_text(encoding="utf-8"))
+        at = time.mktime(time.strptime(str(t.get("fetched_at", ""))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+        d = t.get("duration") or {}
+        if time.time() - at > TREND_MAX_AGE or int(t.get("count", 0)) < 5 or not d.get("median"):
+            return None
+        ti = t.get("title") or {}
+        return {
+            "days": int(t.get("days", 14)), "count": int(t["count"]), "fetched_at": str(t["fetched_at"])[:19],
+            "source": "YouTube Data API v3",
+            "duration": {k: int(d.get(k, 0)) for k in ("median", "p25", "p75")},
+            "title": {k: int(ti.get(k, 0)) for k in ("median_len", "with_number_pct", "with_question_pct", "with_hashtag_pct")},
+            "tags": [str(x)[:30] for x in (t.get("tags") or [])][:8],
+            "top": [{"title": str(v.get("title", ""))[:100], "url": str(v.get("url", "")),
+                     "views": int(v.get("views", 0)), "seconds": int(v.get("seconds", 0))}
+                    for v in (t.get("top") or []) if isinstance(v, dict)][:5],
+        }
+    except (WorkerError, OSError, ValueError, TypeError, KeyError):
+        return None
+
+
+def trend_prompt(game: str, trend: dict | None) -> tuple[str, str]:
+    """기획 프롬프트에 붙일 트렌드 설명과, 출력 형식에 더할 brief.trend 조각."""
+    if not trend:
+        return "", ""
+    d, ti, st = trend["duration"], trend["title"], trend.get("style")
+    lines = [
+        f"참고 데이터: 최근 {trend['days']}일 동안 올라온 '{game}' 쇼츠 가운데 조회수 상위 {trend['count']}개(YouTube Data API).",
+        f"- 길이: 중앙값 {d['median']}초, 가운데 절반은 {d['p25']}~{d['p75']}초.",
+        f"- 제목: 글자 수 중앙값 {ti['median_len']}자, 숫자가 든 제목 {ti['with_number_pct']}%, "
+        f"물음표 {ti['with_question_pct']}%, 해시태그 {ti['with_hashtag_pct']}%.",
+    ]
+    if trend["tags"]:
+        lines.append("- 자주 붙은 태그: " + ", ".join(trend["tags"]) + ".")
+    if trend["top"]:
+        lines.append("- 조회수 상위 제목: " + " / ".join(v["title"] for v in trend["top"]) + ".")
+    keys = ['"length": ""', '"title": ""', '"edit": ""']
+    asks = ["length(합계 길이 추천 한 문장)", "title(제목 형식 추천 한 문장)", "edit(컷 수와 컷 길이 추천 한 문장)"]
+    if st:
+        lines.append(f"- 편집·소리 스타일(인기 쇼츠 {st['videos']}개를 직접 보고 요약, {st['collected_at']}): "
+                     f"컷 길이 중앙값 {st['cut_sec']}초, 자막 {st['caption']}, 음악 {st['music']}.")
+        keys.append('"sound": ""')
+        asks.append("sound(배경 음악·소리 추천 한 문장)")
+    lines += [
+        "이 데이터는 형식을 참고하는 용도다. 다른 영상의 제목이나 문장을 베끼지 않는다. 조회수를 예측하거나 약속하지 않는다.",
+        "- 합계 길이는 위 길이 중앙값에 가깝게 잡는다. 단, 아래 구간·합계 범위 규칙이 먼저다.",
+        "- 제목 후보는 위 제목 형식(길이, 숫자·물음표 쓰임)을 참고해 쓴다.",
+        "- brief.trend 에 위 숫자를 근거로 한 추천을 쓴다: " + ", ".join(asks) + ". 각 문장에 근거 숫자를 하나 이상 넣는다.",
+    ]
+    if st:
+        lines.append("- 컷 길이, caption_style, bgm 추천은 위 편집·소리 스타일을 참고하되, 올린 화면에 맞지 않으면 화면을 따른다.")
+    return "\n".join(lines) + "\n", ', "trend": {' + ", ".join(keys) + "}"
+
+
+def brief_fmt(extra: str) -> str:
+    """BRIEF_FMT 의 brief 객체 안에 trend 조각을 끼운다."""
+    return BRIEF_FMT.replace('"checks": ["", ""]}', '"checks": ["", ""]' + extra + "}", 1) if extra else BRIEF_FMT
+
+
 def plan_video(game: str, note: str, duration: float, frames: list[tuple[float, Path]],
-               budget: Budget) -> dict:
+               budget: Budget, trend: dict | None = None) -> dict:
+    t_text, t_fmt = trend_prompt(game, trend)
     content: list[dict] = [{"type": "text", "text": (
         f"게임 '{game}' 의 녹화 영상(길이 {duration:.1f}초)으로 세로 쇼츠를 만든다.\n"
         f"고객 요청: {note or '없음'}\n"
@@ -529,13 +626,14 @@ def plan_video(game: str, note: str, duration: float, frames: list[tuple[float, 
         f"(영상이 {MIN_TOTAL:.0f}초보다 짧으면 전체를 쓴다).\n"
         f"- start/end 는 0~{duration:.1f} 사이 초 단위 숫자. 구간끼리 겹치지 않게.\n"
         "- crop_x 는 세로로 자를 때 가로 위치(0=왼쪽, 0.5=가운데, 1=오른쪽). 캐릭터가 화면 안에 오게.\n"
-        + BRIEF_RULES + OPTION_RULES + RULES + "\n"
-        '형식: {"title": "제목", ' + BRIEF_FMT + ', "segments": [{"start": 0, "end": 3.5, "crop_x": 0.5, '
+        + t_text + BRIEF_RULES + OPTION_RULES + RULES + "\n"
+        '형식: {"title": "제목", ' + brief_fmt(t_fmt) + ', "segments": [{"start": 0, "end": 3.5, "crop_x": 0.5, '
         '"caption": "자막", "role": "훅", "why": "고른 이유"}]}')})
     return call_claude(content, budget, len(frames))
 
 
-def plan_images(game: str, note: str, images: list[Path], budget: Budget) -> dict:
+def plan_images(game: str, note: str, images: list[Path], budget: Budget, trend: dict | None = None) -> dict:
+    t_text, t_fmt = trend_prompt(game, trend)
     content: list[dict] = [{"type": "text", "text": (
         f"게임 '{game}' 의 이미지 {len(images)}장으로 세로 쇼츠(슬라이드)를 만든다.\n"
         f"고객 요청: {note or '없음'}\n이미지는 0번부터 순서대로다.")}]
@@ -545,8 +643,8 @@ def plan_images(game: str, note: str, images: list[Path], budget: Budget) -> dic
     content.append({"type": "text", "text": (
         "이미지를 보여줄 순서와 시간을 짜라.\n"
         f"- 슬라이드 4~10개, 각 2~5초, 합계 {MIN_TOTAL:.0f}~30초. 이미지가 적으면 같은 이미지를 다른 자막으로 다시 써도 된다.\n"
-        + BRIEF_RULES + OPTION_RULES + RULES + "\n"
-        '형식: {"title": "제목", ' + BRIEF_FMT + ', "slides": [{"image_index": 0, "seconds": 3, '
+        + t_text + BRIEF_RULES + OPTION_RULES + RULES + "\n"
+        '형식: {"title": "제목", ' + brief_fmt(t_fmt) + ', "slides": [{"image_index": 0, "seconds": 3, '
         '"caption": "자막", "role": "훅", "why": "고른 이유"}]}')})
     return call_claude(content, budget, len(images))
 
@@ -822,18 +920,22 @@ def fetch_sources(sb: Supabase, row: dict, work: Path) -> dict:
     return {"kind": "images", "images": images, "paths": paths}
 
 
-def make_plan(row: dict, srcs: dict, work: Path, budget: Budget) -> dict:
+def make_plan(row: dict, srcs: dict, work: Path, budget: Budget, sb: "Supabase | None" = None) -> dict:
     """1단계: 원본을 보고 기획안(컷 목록, 기획안, 형식·자막·음악 추천)을 만든다."""
     edit: dict = {"request_id": row["id"], "output": {"size": f"{W}x{H}", "fps": FPS}, "model": MODEL}
+    trend = load_trend(sb, row["game"], work)
+    if trend:
+        trend["style"] = load_style()
+        edit["trend"] = trend
     if srcs["kind"] == "video":
         info = srcs["info"]
         frames = extract_frames(srcs["src"], info["duration"], work)
-        plan = plan_video(row["game"], row.get("note") or "", info["duration"], frames, budget)
+        plan = plan_video(row["game"], row.get("note") or "", info["duration"], frames, budget, trend)
         timeline = clean_timeline(plan, info["duration"])
         edit.update(source=row["recording_path"], kind="video", timeline=timeline,
                     brief=clean_brief(plan, timeline))
     else:
-        plan = plan_images(row["game"], row.get("note") or "", srcs["images"], budget)
+        plan = plan_images(row["game"], row.get("note") or "", srcs["images"], budget, trend)
         slides = clean_slides(plan, len(srcs["images"]))
         for sl, raw_sl in zip(slides, plan.get("slides", [])):
             if isinstance(raw_sl, dict):  # 순서가 같을 때만 맞는 참고용 정보
@@ -907,7 +1009,7 @@ def process(sb: Supabase, row: dict) -> None:
         with tempfile.TemporaryDirectory() as td:
             work = Path(td)
             srcs = fetch_sources(sb, row, work)
-            edit = make_plan(row, srcs, work, budget)
+            edit = make_plan(row, srcs, work, budget, sb)
             if row.get("wants_review") is not False:  # 열이 없던 때의 신청(None)도 확인을 거친다
                 edit_path = f"edits/auto-{rid}-{int(time.time())}.json"
                 ej = work / "plan.json"

@@ -184,6 +184,105 @@ export default async function PlanPage({
         </p>
       )}
 
+      {(doc.trend || (b && (b.trend.length || b.trend.title || b.trend.edit || b.trend.sound))) && (
+        <section className="admin-sec" lang="ko">
+          <h2 className="ledger__title">
+            <T ko="트렌드 근거와 추천" en="Trend basis and tips" />
+          </h2>
+          {doc.trend && (
+            <p className="note">
+              <T
+                ko={`최근 ${doc.trend.days}일 동안 올라온 ${request.game} 쇼츠 가운데 조회수 상위 ${doc.trend.count}개를 YouTube Data API로 받아 요약했습니다(${doc.trend.fetchedAt}). 형식만 참고했고, 조회수는 예측하지 않습니다.`}
+                en={`Summary of the top ${doc.trend.count} ${request.game} Shorts uploaded in the last ${doc.trend.days} days, from the YouTube Data API (${doc.trend.fetchedAt}). Format reference only; no view predictions.`}
+              />
+            </p>
+          )}
+          <div className="admin-two" style={{ marginTop: 18 }}>
+            {doc.trend && (
+              <ul className="acct__prices">
+                <li>
+                  <span>
+                    <T ko="인기 쇼츠 길이" en="Length of top Shorts" />
+                  </span>
+                  <span>
+                    <T
+                      ko={`중앙값 ${doc.trend.duration.median}초 (가운데 절반 ${doc.trend.duration.p25}~${doc.trend.duration.p75}초)`}
+                      en={`Median ${doc.trend.duration.median}s (middle half ${doc.trend.duration.p25}–${doc.trend.duration.p75}s)`}
+                    />
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <T ko="제목 형식" en="Title format" />
+                  </span>
+                  <span>
+                    <T
+                      ko={`글자 수 중앙값 ${doc.trend.title.medianLen}자, 숫자 ${doc.trend.title.numberPct}%, 물음표 ${doc.trend.title.questionPct}%, 해시태그 ${doc.trend.title.hashtagPct}%`}
+                      en={`Median ${doc.trend.title.medianLen} chars, numbers ${doc.trend.title.numberPct}%, question marks ${doc.trend.title.questionPct}%, hashtags ${doc.trend.title.hashtagPct}%`}
+                    />
+                  </span>
+                </li>
+                {doc.trend.tags.length > 0 && (
+                  <li>
+                    <span>
+                      <T ko="자주 붙은 태그" en="Common tags" />
+                    </span>
+                    <span>{doc.trend.tags.join(", ")}</span>
+                  </li>
+                )}
+                <li>
+                  <span>
+                    <T ko="편집·소리 스타일" en="Editing and sound style" />
+                  </span>
+                  <span>
+                    {doc.trend.style ? (
+                      <T
+                        ko={`인기 쇼츠 ${doc.trend.style.videos}개 관찰(${doc.trend.style.collectedAt}): 컷 ${doc.trend.style.cutSec}초, 자막 ${doc.trend.style.caption}, 음악 ${doc.trend.style.music}`}
+                        en={`From ${doc.trend.style.videos} top Shorts (${doc.trend.style.collectedAt}): cuts ${doc.trend.style.cutSec}s, captions ${doc.trend.style.caption}, music ${doc.trend.style.music}`}
+                      />
+                    ) : (
+                      <T ko="아직 모은 데이터가 없어, 컷과 음악 추천은 올린 화면만 보고 썼습니다." en="No data collected yet, so cut and music tips come from your footage only." />
+                    )}
+                  </span>
+                </li>
+                {doc.trend.top.map((v) => (
+                  <li key={v.url}>
+                    <span>
+                      <T ko={`참고 영상 · ${v.seconds}초`} en={`Reference · ${v.seconds}s`} />
+                    </span>
+                    <span>
+                      <a href={v.url} target="_blank" rel="noreferrer" className="linkbtn">
+                        {v.title}
+                      </a>{" "}
+                      <T ko={`조회수 ${v.views.toLocaleString()}`} en={`${v.views.toLocaleString()} views`} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {b && (
+              <ol className="plan__list">
+                {([
+                  ["길이", "Length", b.trend.length],
+                  ["제목", "Title", b.trend.title],
+                  ["편집", "Editing", b.trend.edit],
+                  ["소리", "Sound", b.trend.sound],
+                ] as const)
+                  .filter((x) => x[2])
+                  .map(([ko, en, text]) => (
+                    <li key={ko}>
+                      <span>
+                        <T ko={ko} en={en} />
+                      </span>
+                      {text}
+                    </li>
+                  ))}
+              </ol>
+            )}
+          </div>
+        </section>
+      )}
+
       {b && (b.hooks.length > 0 || b.titles.length > 0) && (
         <section className="admin-sec">
           <div className="admin-two">

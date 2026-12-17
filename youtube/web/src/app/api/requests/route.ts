@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createRequest } from "@/lib/db";
 import { REQUEST_COST, getCurrentAccount, spendCredits } from "@/lib/account";
+import { ensureGameTrend } from "@/lib/game-trend";
 
 // 결제로 받은 크레딧을 실제로 쓰는 경로. 12/15: 결제 완료 화면이
 // 요금제/Admin으로만 돌아가고 "써볼" 곳이 없다는 지적 반영 — 신청을 받아
@@ -30,6 +31,9 @@ export async function POST(req: Request) {
   if (!account) {
     return NextResponse.json({ status: "no_account" }, { status: 401 });
   }
+  // 12/17: 이 게임의 인기 쇼츠 요약(길이, 제목 형식)을 먼저 받아 둔다. 워커가 신청을 가져가 기획안을 쓸 때 근거로 쓴다.
+  await Promise.race([ensureGameTrend(game), new Promise((r) => setTimeout(r, 9000))]);
+
   if (!(await spendCredits(account, REQUEST_COST, "video_edit"))) {
     return NextResponse.json({ status: "insufficient_credits", need: REQUEST_COST }, { status: 402 });
   }

@@ -437,7 +437,48 @@ export type Brief = {
   thumbnail: string;
   checks: string[];
   flow: { role: string; why: string; caption: string; seconds: number }[];
+  // 12/17: 인기 쇼츠 데이터를 근거로 한 추천(길이, 제목 형식, 컷 구성, 소리). 데이터가 없으면 비어 있다.
+  trend: { length: string; title: string; edit: string; sound: string };
 };
+
+// 12/17: 기획안의 근거가 된 인기 쇼츠 요약. 워커가 edit JSON 의 trend 에 넣는다(lib/game-trend.ts 와 같은 값).
+export type PlanTrend = {
+  days: number;
+  count: number;
+  fetchedAt: string;
+  duration: { median: number; p25: number; p75: number };
+  title: { medianLen: number; numberPct: number; questionPct: number; hashtagPct: number };
+  tags: string[];
+  top: { title: string; url: string; views: number; seconds: number }[];
+  style: { videos: number; cutSec: number; caption: string; music: string; collectedAt: string } | null;
+};
+
+function readTrend(raw: unknown): PlanTrend | null {
+  if (!raw || typeof raw !== "object") return null;
+  const t = raw as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const obj = (v: unknown) => ((v && typeof v === "object" ? v : {}) as Record<string, unknown>);
+  const d = obj(t.duration);
+  const ti = obj(t.title);
+  if (num(t.count) < 5 || !num(d.median)) return null;
+  const st = t.style && typeof t.style === "object" ? obj(t.style) : null;
+  return {
+    days: num(t.days),
+    count: num(t.count),
+    fetchedAt: String(t.fetched_at ?? "").slice(0, 10),
+    duration: { median: num(d.median), p25: num(d.p25), p75: num(d.p75) },
+    title: { medianLen: num(ti.median_len), numberPct: num(ti.with_number_pct), questionPct: num(ti.with_question_pct), hashtagPct: num(ti.with_hashtag_pct) },
+    tags: (Array.isArray(t.tags) ? t.tags : []).slice(0, 8).map((x) => String(x).slice(0, 30)),
+    top: (Array.isArray(t.top) ? t.top : [])
+      .slice(0, 3)
+      .map((x) => obj(x))
+      .filter((x) => /^https:\/\/www\.youtube\.com\/shorts\/[\w-]{6,20}$/.test(String(x.url ?? "")))
+      .map((x) => ({ title: String(x.title ?? "").slice(0, 100), url: String(x.url), views: num(x.views), seconds: num(x.seconds) })),
+    style: st && num(st.videos) > 0
+      ? { videos: num(st.videos), cutSec: num(st.cut_sec), caption: String(st.caption ?? "").slice(0, 80), music: String(st.music ?? "").slice(0, 80), collectedAt: String(st.collected_at ?? "").slice(0, 10) }
+      : null,
+  };
+}
 
 // 12/17: 기획안에서 고르는 화면 형식·자막 스타일·배경 음악 분위기. 워커(worker.py)의 값과 같아야 한다.
 export const FORMATS = ["crop", "bar_black", "bar_white", "blur"] as const;
@@ -486,6 +527,7 @@ export type EditDoc = {
   options: PlanOptions | null; // 12/17 이전 영상에는 없다
   choice: PlanChoice;
   brief: Brief | null;
+  trend: PlanTrend | null; // 12/17: 기획안의 근거가 된 인기 쇼츠 요약. 없을 수 있다
   captions: string[]; // 기획안이 없는 예전 영상에서 컷 자막만이라도 보여 주기 위한 값
   costKrw: number | null;
 };
@@ -501,7 +543,9 @@ function readBrief(raw: unknown): Brief | null {
         return { role: str(o.role, 10), why: str(o.why, 200), caption: str(o.caption, 100), seconds: typeof o.seconds === "number" ? o.seconds : 0 };
       })
     : [];
-  return { concept: str(b.concept, 300), audience: str(b.audience, 300), hooks: list(b.hooks, 120), titles: list(b.titles, 100), thumbnail: str(b.thumbnail, 300), checks: list(b.checks, 200), flow };
+  const tr = (b.trend && typeof b.trend === "object" ? b.trend : {}) as Record<string, unknown>;
+  const trend = { length: str(tr.length, 240), title: str(tr.title, 240), edit: str(tr.edit, 240), sound: str(tr.sound, 240) };
+  return { concept: str(b.concept, 300), audience: str(b.audience, 300), hooks: list(b.hooks, 120), titles: list(b.titles, 100), thumbnail: str(b.thumbnail, 300), checks: list(b.checks, 200), flow, trend };
 }
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
@@ -549,6 +593,7 @@ export async function readEditDoc(path: string | null): Promise<EditDoc | null> 
       options: readOptions(json.options),
       choice: readChoice(json.choice),
       brief: readBrief(json.brief),
+      trend: readTrend(json.trend),
       captions: (Array.isArray(json.timeline) ? json.timeline : Array.isArray(json.slides) ? json.slides : [])
         .slice(0, 40)
         .map((x) => String((x as Record<string, unknown>)?.caption ?? "").replace(/\n/g, " ")),
