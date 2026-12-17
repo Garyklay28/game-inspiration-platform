@@ -133,6 +133,56 @@ export default async function YouTubePage() {
         </div>
       </section>
 
+      <section className="sec" id="flow">
+        <Head word="FLOW" title={<T ko="이 순서로 만들어집니다" en="How a Short gets made" />} />
+        <div className="flow" data-reveal>
+          <ol className="flow__row">
+            {FLOW.map((f, i) => (
+              <li key={f.no} className={"flow__node flow__node--" + f.who}>
+                <span className="flow__no">{f.no}</span>
+                <strong>
+                  <T ko={f.ko} en={f.en} />
+                </strong>
+                <span className="flow__sub">
+                  <T ko={f.subKo} en={f.subEn} />
+                </span>
+                <em>{f.who === "you" ? <T ko="내가 하는 일" en="You" /> : <T ko="자동" en="Automatic" />}</em>
+                {i < FLOW.length - 1 && <i className="flow__arrow" aria-hidden="true" />}
+              </li>
+            ))}
+          </ol>
+          <p className="flow__skip">
+            <span aria-hidden="true">01 ┄┄▶ 04</span>
+            <T
+              ko="신청할 때 '바로 영상까지'를 고르면 03(고치고 확정)을 건너뛰고 기획안의 추천대로 만듭니다."
+              en="Choose 'Straight to video' when you submit to skip step 03 and render with the plan's recommendations."
+            />
+          </p>
+          <div className="rowcard__acts" style={{ marginTop: 26 }}>
+            <Link href="/youtube/request" className="go">
+              <T ko="쇼츠 만들기 →" en="Make a Short →" />
+            </Link>
+            <Link href="/youtube/support#faq" className="go go--line">
+              <T ko="자주 묻는 질문 · 문의 게시판 →" en="FAQ & support board →" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec" id="examples">
+        <Head word="EXAMPLES" title={<T ko="이 사이트에서 만든 쇼츠" en="Shorts made on this site" />}>
+          <T ko="게임 녹화본을 올려서 받은 영상 세 편입니다. 소리는 영상 아래 버튼으로 켭니다." en="Three videos made from uploaded game recordings. Turn the sound on with the controls." />
+        </Head>
+        <div className="examples" data-reveal>
+          {[1, 2, 3].map((n) => (
+            <figure className="examples__item" key={n}>
+              <video src={`/examples/example_${n}.mp4`} poster={`/examples/poster_${n}.jpg`} autoPlay muted loop playsInline controls preload="metadata" />
+              <figcaption>0{n}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
       <section className="sec" id="pricing">
         <Head word="PRICING" title={<T ko="월 구독" en="Monthly plans" />}>
           <T ko={`매달 크레딧을 받습니다. 영상 한 건에 ${REQUEST_COST} 크레딧입니다.`} en={`Get credits every month. One video costs ${REQUEST_COST} credits.`} />
@@ -210,42 +260,6 @@ export default async function YouTubePage() {
             en="Payment is not connected yet. For now the buttons run a simulated payment that grants credits, and no card is charged."
           />
         </p>
-      </section>
-
-      <section className="sec" id="flow">
-        <Head word="FLOW" title={<T ko="이 순서로 만들어집니다" en="How a Short gets made" />} />
-        <div className="flow" data-reveal>
-          <ol className="flow__row">
-            {FLOW.map((f, i) => (
-              <li key={f.no} className={"flow__node flow__node--" + f.who}>
-                <span className="flow__no">{f.no}</span>
-                <strong>
-                  <T ko={f.ko} en={f.en} />
-                </strong>
-                <span className="flow__sub">
-                  <T ko={f.subKo} en={f.subEn} />
-                </span>
-                <em>{f.who === "you" ? <T ko="내가 하는 일" en="You" /> : <T ko="자동" en="Automatic" />}</em>
-                {i < FLOW.length - 1 && <i className="flow__arrow" aria-hidden="true" />}
-              </li>
-            ))}
-          </ol>
-          <p className="flow__skip">
-            <span aria-hidden="true">01 ┄┄▶ 04</span>
-            <T
-              ko="신청할 때 '바로 영상까지'를 고르면 03(고치고 확정)을 건너뛰고 기획안의 추천대로 만듭니다."
-              en="Choose 'Straight to video' when you submit to skip step 03 and render with the plan's recommendations."
-            />
-          </p>
-          <div className="rowcard__acts" style={{ marginTop: 26 }}>
-            <Link href="/youtube/request" className="go">
-              <T ko="쇼츠 만들기 →" en="Make a Short →" />
-            </Link>
-            <Link href="/youtube/support#faq" className="go go--line">
-              <T ko="자주 묻는 질문 · 문의 게시판 →" en="FAQ & support board →" />
-            </Link>
-          </div>
-        </div>
       </section>
     </main>
   );

@@ -543,3 +543,10 @@ html[data-lang="en"] [data-l="ko"], html:not([data-lang="en"]) [data-l="en"] { d
 .agree input { margin-top: .3em; flex: none; accent-color: var(--accent); }
 .agree a { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
 .agree a:hover { color: var(--accent); }
+
+/* 예시 영상 (메인 EXAMPLES): 세로 영상 세 편을 한 줄로 */
+.examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gut); max-width: 1080px; }
+.examples__item { margin: 0; }
+.examples__item video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: #000; border: 1px solid var(--line); }
+.examples__item figcaption { margin-top: 10px; font-size: var(--t-body); color: var(--faint); letter-spacing: .08em; }
+@media (max-width: 640px) { .examples { gap: 8px; } }
