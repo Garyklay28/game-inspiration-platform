@@ -1,0 +1,17 @@
+{
+  "_comment": "인기 게임 쇼츠의 편집·소리 스타일 요약. 자동 제작 워커(auto/worker.py load_style)가 읽어 기획안 추천의 근거로 쓴다. YouTube Data API 로는 알 수 없는 정보라 vidIQ(vidiq_watch_shortform_content)로 직접 보고 적었다. 화면·음성·음악은 가져오지 않고 형식만 기록한다. 영상 수가 적으니 참고용이다. 다시 모으면 이 파일의 값을 바꾼다.",
+  "collected_at": "2026-12-17",
+  "videos": 3,
+  "cut_sec": 4.0,
+  "caption": "3개 중 1개만 편집 자막 사용(흰색·노란색 글자에 검은 외곽선, 하단)",
+  "music": "3개 모두 배경 음악 사용, 빠르고 코믹한 분위기",
+  "format": "위아래 검정 띠 1개, 흐린 배경 1개, 세로로 꽉 채움 1개",
+  "sfx": "3개 중 2개가 밈 효과음을 넣음",
+  "credits_used": 35,
+  "selection": "vidiq_outliers: 한국어 쇼츠, 이번 달, 키워드 '게임 플레이 하이라이트', 조회수 순 20개 가운데 채널과 게임이 다른 3개",
+  "observed": [
+    {"video_id": "HwGLECm2itA", "evidence_refs": ["vidiq_watch:HwGLECm2itA"], "seconds": 37, "cuts": 14, "avg_cut_sec": 2.6, "format": "bar_black", "caption": "흰색·노란색 글자에 두꺼운 검은 외곽선, 하단, 1~2줄", "music": "코믹하고 빠른 보컬 곡", "sfx": "게임 소리, 물음표 효과음", "voice": "실제 목소리"},
+    {"video_id": "dAMvanztRDI", "evidence_refs": ["vidiq_watch:dAMvanztRDI"], "seconds": 28, "cuts": 7, "avg_cut_sec": 4.0, "format": "blur", "caption": "편집 자막 없음", "music": "코믹한 오페라풍 곡", "sfx": "게임 소리", "voice": "없음"},
+    {"video_id": "VvF7yICBadQ", "evidence_refs": ["vidiq_watch:VvF7yICBadQ"], "seconds": 43, "cuts": 7, "avg_cut_sec": 6.1, "format": "crop", "caption": "편집 자막 없음", "music": "빠르고 코믹한 음악", "sfx": "밈 효과음 여러 개", "voice": "없음"}
+  ]
+}
