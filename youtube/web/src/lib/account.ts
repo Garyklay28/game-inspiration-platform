@@ -187,3 +187,61 @@ export async function getAccountStats(account: Account): Promise<AccountStats | 
     usage: usage.slice(0, 20).map((u) => ({ createdAt: u.created_at, action: u.action, credits: u.credits_used })),
   };
 }
+
+
+// ---- 관리자 화면: 가입 계정별 가입일시·결제·사용량 ----
+export type AdminAccountRow = {
+  email: string;
+  createdAt: string;
+  tierId: string;
+  balance: number;
+  payCount: number; // 금액이 있는 결제 기록 수
+  paidKrw: number;
+  creditsBought: number;
+  creditsUsed: number;
+  requests: number;
+  done: number;
+};
+
+export async function getAdminAccounts(): Promise<AdminAccountRow[]> {
+  const sb = getServerSupabase();
+  if (!sb) return [];
+  const [users, balances, payments, usage, requests] = await Promise.all([
+    sb.from("users").select("id, email, created_at").order("created_at", { ascending: false }),
+    sb.from("credit_balances").select("user_id, tier_id, balance"),
+    sb.from("payments").select("user_id, amount_krw, credits_granted, status"),
+    sb.from("credit_usage_log").select("user_id, credits_used"),
+    sb.from("service_requests").select("email, status"),
+  ]);
+  if (users.error || !users.data) return [];
+  const rows = new Map<string, AdminAccountRow>();
+  const byEmail = new Map<string, AdminAccountRow>();
+  for (const u of users.data) {
+    const row: AdminAccountRow = {
+      email: u.email, createdAt: u.created_at, tierId: "free", balance: 0,
+      payCount: 0, paidKrw: 0, creditsBought: 0, creditsUsed: 0, requests: 0, done: 0,
+    };
+    rows.set(u.id, row);
+    byEmail.set(String(u.email).toLowerCase(), row);
+  }
+  for (const b of balances.data ?? []) {
+    const r = rows.get(b.user_id);
+    if (r) { r.tierId = b.tier_id; r.balance = b.balance; }
+  }
+  for (const p of payments.data ?? []) {
+    const r = p.user_id ? rows.get(p.user_id) : undefined;
+    if (!r || p.status !== "succeeded" || !(p.amount_krw > 0)) continue;
+    r.payCount += 1; r.paidKrw += p.amount_krw; r.creditsBought += p.credits_granted ?? 0;
+  }
+  for (const l of usage.data ?? []) {
+    const r = rows.get(l.user_id);
+    if (r) r.creditsUsed += l.credits_used ?? 0;
+  }
+  for (const q of requests.data ?? []) {
+    const r = byEmail.get(String(q.email).toLowerCase());
+    if (!r) continue;
+    r.requests += 1;
+    if (q.status === "완료") r.done += 1;
+  }
+  return [...rows.values()];
+}

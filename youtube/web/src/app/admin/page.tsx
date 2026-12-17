@@ -8,6 +8,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { getTickets } from "@/lib/support";
 import { getSurveys, summarize } from "@/lib/survey";
+import { getAdminAccounts } from "@/lib/account";
 
 // 매 요청마다 최신 결제·신청·사용 내역을 봐야 하는 페이지라 정적 셸로 구워지면
 // 안 된다 — connection()을 쓰는 db.ts 읽기 함수들과 맞춰 블로킹 렌더로 둔다.
@@ -21,7 +22,7 @@ export const instant = false;
 // 쓰는 경로가 없다는 지적 반영) 추가. 메인 사이트와 같은 팔레트·글꼴로 맞춤.
 // 12/16: 사용자 화면과 같은 CUTSCENE 디자인으로 다시 짜고, 문의 게시판(답변·내부 메모)을 추가.
 export default async function AdminPage() {
-  const [usageLog, paymentLog, requests, stopped, realDb, tickets, surveys] = await Promise.all([
+  const [usageLog, paymentLog, requests, stopped, realDb, tickets, surveys, accounts] = await Promise.all([
     getUsageLog(),
     getPaymentLog(),
     getRequests(),
@@ -29,7 +30,12 @@ export default async function AdminPage() {
     Promise.resolve(isUsingRealDb()),
     getTickets(),
     getSurveys(),
+    getAdminAccounts(),
   ]);
+  const paidAccounts = accounts.filter((a) => a.payCount > 0).length;
+  const payRate = accounts.length ? Math.round((paidAccounts / accounts.length) * 100) : 0;
+  const boughtAll = accounts.reduce((n, a) => n + a.creditsBought, 0);
+  const usedAll = accounts.reduce((n, a) => n + a.creditsUsed, 0);
   const totalCredits = usageLog.reduce((sum, e) => sum + e.creditsUsed, 0);
   const totalRevenue = paymentLog
     .filter((p) => p.status === "succeeded")
@@ -204,6 +210,52 @@ export default async function AdminPage() {
                 ))}
               </div>
             </>
+          )}
+        </section>
+
+        <section className="admin-sec" id="accounts">
+          <div className="admin-sec__head">
+            <h2>가입 계정 {accounts.length > 0 && <b>({accounts.length}개)</b>}</h2>
+          </div>
+          <p className="note" style={{ marginBottom: 14 }}>
+            결제율 {payRate}% (결제한 계정 {paidAccounts}개 / 가입 계정 {accounts.length}개). 결제로 받은 크레딧 {boughtAll.toLocaleString()}개,
+            쓴 크레딧 {usedAll.toLocaleString()}개. 결제는 가상 결제이고 0원 기록은 세지 않습니다.
+          </p>
+          {accounts.length === 0 ? (
+            <p className="note">아직 가입한 계정이 없습니다.</p>
+          ) : (
+            <div className="scroll-x">
+              <table className="ledger__table ledger__table--wide">
+                <thead>
+                  <tr>
+                    <th>이메일</th>
+                    <th>가입 일시</th>
+                    <th>요금제</th>
+                    <th className="num">결제 횟수</th>
+                    <th className="num">결제액</th>
+                    <th className="num">받은 크레딧</th>
+                    <th className="num">쓴 크레딧</th>
+                    <th className="num">남은 크레딧</th>
+                    <th className="num">영상(완료/신청)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accounts.map((a) => (
+                    <tr key={a.email}>
+                      <td>{a.email}</td>
+                      <td>{when(a.createdAt)}</td>
+                      <td>{a.tierId}</td>
+                      <td className="num">{a.payCount}</td>
+                      <td className="num">₩{a.paidKrw.toLocaleString()}</td>
+                      <td className="num">{a.creditsBought.toLocaleString()}</td>
+                      <td className="num">{a.creditsUsed.toLocaleString()}</td>
+                      <td className="num">{a.balance.toLocaleString()}</td>
+                      <td className="num">{a.done} / {a.requests}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
