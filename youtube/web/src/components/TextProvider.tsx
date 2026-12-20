@@ -50,7 +50,9 @@ export function TextProvider({ initial, children }: { initial: TextOverrides; ch
       const koEl = el.dataset.l === "ko" ? el : pair;
       const enEl = el.dataset.l === "en" ? el : pair;
       setMsg("");
-      setTarget({ key, ko: koEl?.textContent ?? "", en: enEl?.textContent ?? "", changed: key in overrides });
+      // 이미 고친 문구는 저장된 값을 그대로 보여 준다(화면의 글자에는 줄바꿈이 남지 않는다).
+      const saved = overrides[key];
+      setTarget({ key, ko: saved?.ko ?? koEl?.textContent ?? "", en: saved?.en ?? enEl?.textContent ?? "", changed: key in overrides });
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
@@ -94,6 +96,7 @@ export function TextProvider({ initial, children }: { initial: TextOverrides; ch
                 English
                 <textarea value={target.en} rows={3} onChange={(e) => setTarget({ ...target, en: e.target.value })} />
               </label>
+              <p className="textedit__hint">Enter 를 누른 자리에서 줄이 바뀝니다.</p>
               {msg && <p className="textedit__msg">{msg}</p>}
               <div className="textedit__acts">
                 <button type="button" disabled={busy} onClick={() => send({ key: target.key, ko: target.ko, en: target.en })}>

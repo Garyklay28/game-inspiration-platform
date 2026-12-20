@@ -575,3 +575,4 @@ html[data-lang="en"] [data-l="ko"], html:not([data-lang="en"]) [data-l="en"] { d
 .textedit__msg { color: #ff8c8c; }
 html.text-edit [data-tk] { outline: 1px dashed rgba(255, 0, 51, .55); outline-offset: 2px; cursor: text; }
 html.text-edit [data-tk]:hover { outline-style: solid; background: rgba(255, 0, 51, .14); }
+.textedit__hint { color: #aaa; font-size: 12px; }
