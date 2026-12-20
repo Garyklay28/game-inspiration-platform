@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { T } from "@/components/T";
 import type { PlanCaptionStyle, PlanChoice, PlanFormat, PlanOptions } from "@/lib/db";
+import type { TtsRanking } from "@/lib/tts-voices";
 import { CHART_PICKS, MUSIC_CHARTS, MUSIC_CHART_UPDATED, trackLabel } from "@/lib/music-chart";
 
 // 12/17: 기획안을 고치고 확정하는 화면. 제목, 컷별 자막(쓰지 않을 컷 빼기), 화면 형식, 자막 스타일,
@@ -31,6 +32,8 @@ export function PlanForm({
   options,
   choice: choice0,
   lastError,
+  tts,
+  ttsEnabled,
 }: {
   id: string;
   email: string;
@@ -39,6 +42,8 @@ export function PlanForm({
   options: PlanOptions | null;
   choice: PlanChoice;
   lastError: string | null;
+  tts: TtsRanking; // 12/20: 내레이션 목소리 인기 순위
+  ttsEnabled: boolean; // 워커에 일레븐랩스 키가 등록돼 있는지
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(title0);
@@ -51,6 +56,29 @@ export function PlanForm({
   const [music, setMusic] = useState<File | null>(null);
   const [musicOk, setMusicOk] = useState(false);
   const MUSIC_MAX_MB = 20;
+  // 12/20: 목소리 미리 듣기. 한 번에 하나만 튼다.
+  const player = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState("");
+  useEffect(() => () => player.current?.pause(), []);
+  function preview(voiceId: string, url: string) {
+    player.current?.pause();
+    if (playing === voiceId) {
+      setPlaying("");
+      return;
+    }
+    const a = new Audio(url);
+    player.current = a;
+    a.onended = () => setPlaying((p) => (p === voiceId ? "" : p));
+    a.onerror = () => setPlaying((p) => (p === voiceId ? "" : p));
+    setPlaying(voiceId);
+    void a.play().catch(() => setPlaying(""));
+  }
+  const noVoice = () => {
+    const rest = { ...choice };
+    delete rest.voice;
+    setChoice(rest);
+  };
+  const spoken = captions.reduce((n, c, i) => n + (keep[i] ? c.replace(/\s+/g, "").length : 0), 0);
 
   const total = cuts.reduce((s, c, i) => s + (keep[i] ? c.seconds : 0), 0);
   const kept = keep.filter(Boolean).length;
@@ -360,6 +388,73 @@ export function PlanForm({
             </label>
           )}
         </div>
+      </section>
+
+      <section className="admin-sec">
+        <h2 className="ledger__title">
+          <T ko="05 내레이션 목소리" en="05 Narration voice" />
+        </h2>
+        <p className="note">
+          <T
+            ko={`목소리를 고르면 컷마다 자막 문장을 그 목소리로 읽어 영상에 넣습니다. 읽는 동안 게임 소리는 작아집니다. 지금 자막은 ${spoken}자입니다.`}
+            en={`Pick a voice and each cut's caption is read aloud in the video. Game sound is lowered while it speaks. Your captions are ${spoken} characters now.`}
+          />
+        </p>
+        {!ttsEnabled && (
+          <p className="msg msg--err" style={{ marginTop: 12 }}>
+            <T
+              ko="아직 운영자가 음성 합성 키를 등록하지 않았습니다. 목소리를 골라도 지금은 내레이션 없이 만들어집니다."
+              en="The operator has not registered a speech key yet. A voice you pick is saved, but the video is made without narration for now."
+            />
+          </p>
+        )}
+        <label className="check" style={{ marginTop: 16 }}>
+          <input type="radio" name="voice" checked={!choice.voice} onChange={noVoice} />
+          <T ko="내레이션 없이 자막만" en="No narration, captions only" />
+        </label>
+        {tts.voices.length > 0 ? (
+          <>
+            <p className="planform__sub" style={{ marginTop: 18 }}>
+              <T ko={`인기 목소리 순위 (${tts.basisKo}, ${tts.fetchedAt})`} en={`Popular voices (${tts.basisEn}, ${tts.fetchedAt})`} />
+            </p>
+            <ol className="planform__tracks planform__voices">
+              {tts.voices.map((v, i) => (
+                <li key={v.id} className={choice.voice?.id === v.id ? "on" : ""}>
+                  <label>
+                    <input
+                      type="radio"
+                      name="voice"
+                      checked={choice.voice?.id === v.id}
+                      onChange={() => setChoice({ ...choice, voice: { id: v.id, owner: v.owner, name: v.name } })}
+                    />
+                    <span className="planform__rank">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="planform__track">
+                      <strong>{v.name}</strong>
+                      <span>
+                        {[v.gender, v.age, v.tone, v.useCase].filter(Boolean).join(", ").replace(/_/g, " ")}
+                        {" · "}
+                        <T ko={`1년 ${Math.round(v.usage1y / 10000).toLocaleString()}만 자`} en={`${Math.round(v.usage1y / 1000).toLocaleString()}K chars / yr`} />
+                      </span>
+                    </span>
+                  </label>
+                  <button type="button" className="linkbtn" onClick={() => preview(v.id, v.previewUrl)} aria-pressed={playing === v.id}>
+                    {playing === v.id ? <T ko="■ 멈춤" en="■ Stop" /> : <T ko="▶ 들어 보기" en="▶ Listen" />}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p className="note">
+              <T
+                ko="순위는 일레븐랩스 이용자 전체의 사용량 기준이고 1시간마다 바뀝니다. 들어 보기는 일레븐랩스가 제공하는 샘플입니다."
+                en="The ranking uses usage across all ElevenLabs users and refreshes hourly. Listen plays the sample ElevenLabs provides."
+              />
+            </p>
+          </>
+        ) : (
+          <p className="note" style={{ marginTop: 12 }}>
+            <T ko="지금은 목소리 목록을 받아 오지 못했습니다. 잠시 뒤 새로 고쳐 주세요." en="The voice list could not be loaded. Refresh in a moment." />
+          </p>
+        )}
       </section>
 
       <div className="planform__go">

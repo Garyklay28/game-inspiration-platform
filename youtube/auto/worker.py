@@ -153,7 +153,134 @@ def clean_choice(raw: object) -> dict:
             "bgm": str(c.get("bgm", ""))[:120],
             **({"music_path": c["music_path"], "music_ok": True}
                if c.get("music_ok") is True and isinstance(c.get("music_path"), str)
-               and MUSIC_PATH.match(c["music_path"]) else {})}
+               and MUSIC_PATH.match(c["music_path"]) else {}),
+            **({"voice": v} if (v := clean_voice(c.get("voice"))) else {})}
+
+
+# ───────────────────────── 내레이션 TTS (12/20) ─────────────────────────
+# 고객이 기획안에서 고른 일레븐랩스 목소리로 컷마다 자막 문장을 읽어 영상에 섞는다.
+# 키(ELEVENLABS_API_KEY)는 워커 환경에만 둔다. 키가 없으면 내레이션 없이 만들고 그 사실을 edit 에 적는다.
+# 글자 수만큼 과금되므로 신청 1건의 글자 수 상한(TTS_MAX_CHARS)을 넘으면 만들지 않는다.
+
+VOICE_ID_RE = re.compile(r"^[A-Za-z0-9]{10,40}$")
+VOICE_OWNER_RE = re.compile(r"^[A-Za-z0-9]{16,80}$")
+TTS_BASE = os.environ.get("ELEVENLABS_API_BASE", "https://api.elevenlabs.io").rstrip("/")
+TTS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+TTS_MAX_CHARS = int(os.environ.get("TTS_MAX_CHARS", "600"))
+TTS_MAX_SPEED = 1.35   # 컷보다 긴 음성은 이만큼까지만 빠르게 한다. 그래도 길면 컷 끝에서 줄인다
+TTS_GAP = 0.15         # 컷 시작에서 음성을 띄우는 시간(초)
+
+
+def clean_voice(raw: object) -> dict | None:
+    v = raw if isinstance(raw, dict) else {}
+    if not (isinstance(v.get("id"), str) and VOICE_ID_RE.match(v["id"])
+            and isinstance(v.get("owner"), str) and VOICE_OWNER_RE.match(v["owner"])):
+        return None
+    return {"id": v["id"], "owner": v["owner"], "name": re.sub(r"[\x00-\x1f]", " ", str(v.get("name", "")))[:60]}
+
+
+def audio_duration(path: Path) -> float:
+    out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)])
+    try:
+        return float(out.strip())
+    except ValueError:
+        raise WorkerError("합성된 음성의 길이를 읽지 못했습니다.")
+
+
+def tts_request(path: str, body: dict, key: str, accept: str) -> bytes:
+    req = urllib.request.Request(
+        TTS_BASE + path, data=json.dumps(body).encode("utf-8"), method="POST",
+        headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": accept})
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        raise WorkerError(f"ElevenLabs 오류 {e.code}: {e.read()[:300].decode(errors='replace')}")
+
+
+def tts_line(text: str, voice: dict, key: str, state: dict) -> bytes:
+    """한 문장을 mp3 로 받는다. 라이브러리 목소리가 계정에 없어 실패하면 한 번 추가한 뒤 다시 시도한다."""
+    path = f"/v1/text-to-speech/{state.get('voice_id', voice['id'])}?output_format=mp3_44100_128"
+    body = {"text": text, "model_id": TTS_MODEL}
+    try:
+        return tts_request(path, body, key, "audio/mpeg")
+    except WorkerError:
+        if state.get("added"):
+            raise
+        state["added"] = True
+        added = json.loads(tts_request(f"/v1/voices/add/{voice['owner']}/{voice['id']}",
+                                       {"new_name": ("CUTSCENE " + voice["name"])[:60]}, key, "application/json"))
+        state["voice_id"] = str(added.get("voice_id") or voice["id"])
+        return tts_request(f"/v1/text-to-speech/{state['voice_id']}?output_format=mp3_44100_128", body, key, "audio/mpeg")
+
+
+def add_voice(out: Path, items: list[tuple[float, float, str]], choice: object, work: Path) -> dict | None:
+    """완성 영상에 내레이션을 섞는다. items 는 (시작, 끝, 자막) 목록. 목소리를 고르지 않았으면 None."""
+    voice = clean_choice(choice).get("voice")
+    if not voice:
+        return None
+    lines = [(a, b, " ".join(str(t).split())) for a, b, t in items if str(t).strip() and b - a >= 0.6]
+    chars = sum(len(t) for _, _, t in lines)
+    note = {"name": voice["name"], "chars": chars, "model": TTS_MODEL, "status": "skipped"}
+    key = os.environ.get("ELEVENLABS_API_KEY", "")
+    if not key:
+        return {**note, "reason": "음성 합성 키가 등록되지 않아 내레이션 없이 만들었습니다."}
+    if not lines:
+        return {**note, "reason": "읽을 자막이 없습니다."}
+    if chars > TTS_MAX_CHARS:
+        return {**note, "reason": f"자막이 {chars}자로 상한 {TTS_MAX_CHARS}자를 넘어 내레이션을 만들지 않았습니다."}
+    state: dict = {}
+    clips: list[tuple[float, Path]] = []
+    trimmed = 0
+    try:
+        for i, (a, b, text) in enumerate(lines):
+            raw = work / f"tts_{i}.mp3"
+            raw.write_bytes(tts_line(text, voice, key, state))
+            dur = audio_duration(raw)
+            slot = max(0.4, (b - a) - TTS_GAP)
+            speed = min(TTS_MAX_SPEED, max(1.0, dur / slot))
+            af = [atempo_chain(speed).rstrip(",")] if speed > 1.01 else []
+            if dur / speed > slot + 0.05:  # 빠르게 해도 컷보다 길면 컷 끝에서 줄인다
+                trimmed += 1
+                af.append(f"atrim=0:{slot:.2f},afade=t=out:st={max(0.0, slot - 0.15):.2f}:d=0.15")
+            fit = work / f"tts_{i}.wav"
+            run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), *(["-af", ",".join(af)] if af else []),
+                 "-ar", "44100", "-ac", "2", str(fit)])
+            clips.append((a + TTS_GAP, fit))
+    except WorkerError as e:
+        return {**note, "status": "failed", "reason": str(e)[:200]}
+
+    info = probe(out)
+    inputs: list[str] = []
+    parts = []
+    for i, (start, p) in enumerate(clips):
+        inputs += ["-i", str(p)]
+        parts.append(f"[{i + 1}:a]adelay={int(start * 1000)}:all=1[v{i}]")
+    mix = "".join(f"[v{i}]" for i in range(len(clips)))
+    parts.append(f"{mix}amix=inputs={len(clips)}:duration=longest:dropout_transition=0:normalize=0,volume=1.6[voice]")
+    if info["has_audio"]:
+        # 음성이 나오는 동안 게임 소리를 눌러 준다(사이드체인).
+        parts.append("[voice]asplit=2[vk][vm]")
+        parts.append("[0:a][vk]sidechaincompress=threshold=0.03:ratio=10:attack=15:release=350[duck]")
+        parts.append("[duck][vm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
+    else:
+        parts.append("[voice]anull[a]")
+    mixed = work / "final_voice.mp4"
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(out), *inputs, "-filter_complex", ";".join(parts),
+         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+         "-t", f"{info['duration']:.3f}", "-movflags", "+faststart", str(mixed)])
+    mixed.replace(out)
+    return {**note, "status": "done", "lines": len(clips), "trimmed": trimmed}
+
+
+def caption_items(parts: list[dict]) -> list[tuple[float, float, str]]:
+    """컷(또는 슬라이드) 목록에서 결과 영상 기준의 (시작, 끝, 자막)을 만든다."""
+    items, t = [], 0.0
+    for p in parts:
+        d = seg_len(p) if "in" in p else float(p.get("seconds", 0))
+        items.append((t, t + d, str(p.get("caption", ""))))
+        t += d
+    return items
 
 
 def write_ass(items: list[tuple[float, float, str]], path: Path, choice: dict | None = None,
@@ -966,6 +1093,7 @@ def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
             raise WorkerError("쓸 수 있는 구간이 없습니다.")
         render_video(srcs["src"], srcs["info"], timeline, out, work, choice, title)
         expected = sum(seg_len(x) for x in timeline)
+        edit["_items"] = caption_items(timeline)
     else:
         slides = [x for x in (edit.get("slides") or []) if isinstance(x, dict)
                   and isinstance(x.get("image_index"), int) and 0 <= x["image_index"] < len(srcs["images"])]
@@ -976,6 +1104,7 @@ def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
             raise WorkerError("쓸 수 있는 슬라이드가 없습니다.")
         render_images(srcs["images"], slides, out, work, choice, title)
         expected = sum(x["seconds"] for x in slides)
+        edit["_items"] = caption_items(slides)
     check = qa(out, expected)
     if not check["passed"]:
         raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
@@ -984,6 +1113,10 @@ def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
 
 def finish(sb: Supabase, rid: int, edit: dict, out: Path, work: Path, check: dict, cost: float) -> None:
     edit.update(qa=check, choice=clean_choice(edit.get("choice")))
+    voiced = add_voice(out, edit.pop("_items", []), edit["choice"], work)
+    if voiced:
+        edit["voice"] = voiced
+        print(f"[{rid}] 내레이션: {voiced['status']} · {voiced['chars']}자" + (f" · {voiced.get('reason')}" if voiced.get("reason") else ""))
     if add_music(sb, out, edit["choice"], work):
         print(f"[{rid}] 고객이 올린 음악을 넣음")
     stamp = int(time.time())
@@ -1071,6 +1204,9 @@ def rerender(sb: Supabase, row: dict) -> None:
             check = qa(out, sum(seg_len(s) for s in timeline))
             if not check["passed"]:
                 raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
+            voiced = add_voice(out, caption_items(timeline), edit.get("choice"), work)
+            if voiced:
+                print(f"[{rid}] 내레이션: {voiced['status']} · {voiced['chars']}자")
             add_music(sb, out, edit.get("choice"), work)
             video_path = f"finals/edit-{rid}-{int(time.time())}.mp4"
             sb.upload(video_path, out, "video/mp4")
@@ -1112,6 +1248,12 @@ def main() -> int:
         return 0
 
     sb = Supabase()
+    try:  # 기획안 화면이 "내레이션을 만들 수 있는지" 알 수 있게 표시를 남긴다(키 값은 적지 않는다).
+        sb.upload_bytes("status/tts.json", json.dumps({
+            "enabled": bool(os.environ.get("ELEVENLABS_API_KEY")),
+            "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode(), "application/json")
+    except WorkerError as e:
+        print(f"TTS 표시를 남기지 못함: {e}")
     rows = sb.pending(a.limit)
     print(f"대기 중인 신청 {len(rows)}건")
     for row in rows:

@@ -34,6 +34,9 @@ jobs:
     env:
       SUPABASE_URL: https://lwvwgjhcvkleyytbmbxh.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      # 12/20: 내레이션(TTS). 없으면 내레이션 없이 만든다. 글자 수만큼 과금되므로 신청 1건 상한을 둔다.
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      TTS_MAX_CHARS: "600"
       COST_CAP_KRW: "1500"
     steps:
       - uses: actions/checkout@v4

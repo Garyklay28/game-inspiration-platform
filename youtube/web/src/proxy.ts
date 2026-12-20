@@ -1,19 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/admin-auth";
+import { ADMIN_HOST, SITE_HOST } from "@/lib/site";
 
-// /admin, /api/admin/* 를 비밀번호로 잠근다 (12/15, 우화님 지적 반영).
-// ADMIN_SESSION_SECRET 이 설정돼 있지 않으면(= 로그인 기능이 아직 꺼진 상태) 전부 막는다 —
-// "로그인 들어가기 전까진 키를 넣지 않는다"를 코드로도 강제하기 위해서다.
+// 1) 주소 나누기 (12/20): 관리자 화면은 ADMIN_HOST 에서만 연다.
+//    - 사용자 사이트 주소(SITE_HOST)에서 /admin, /api/admin 은 404.
+//    - 관리자 주소에서는 관리자 경로만 열고, 나머지는 사용자 사이트로 보낸다.
+//    - 로컬·미리보기 주소에서는 둘 다 열린다(개발용).
+// 2) 잠금 (12/15, 우화님 지적 반영): /admin, /api/admin/* 는 비밀번호로 잠근다.
+//    ADMIN_SESSION_SECRET 이 없으면(= 로그인 기능이 꺼진 상태) 전부 막는다.
 //
-// Next.js 16: 이 파일 이름은 `middleware.ts`가 아니라 `proxy.ts`다(구 middleware는
-// deprecated). 함수명도 `proxy`.
+// Next.js 16: 이 파일 이름은 `middleware.ts`가 아니라 `proxy.ts`다. 함수명도 `proxy`.
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/((?!_next/|fonts/|examples/|favicon.ico).*)"],
 };
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const host = (req.headers.get("host") ?? "").toLowerCase().split(":")[0];
+  const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/api/admin");
   const isApi = pathname.startsWith("/api/admin");
+
+  if (host === SITE_HOST && isAdminPath) {
+    return isApi
+      ? NextResponse.json({ error: "not_found" }, { status: 404 })
+      : NextResponse.rewrite(new URL("/__no_such_page", req.url), { status: 404 });
+  }
+  if (host === ADMIN_HOST && !isAdminPath) {
+    if (pathname === "/") return NextResponse.redirect(new URL("/admin", req.url));
+    const to = new URL(pathname + req.nextUrl.search, `https://${SITE_HOST}`);
+    return NextResponse.redirect(to);
+  }
+  if (!isAdminPath) return NextResponse.next();
 
   // 로그인/로그아웃 라우트 자체는 통과시킨다 (안 그러면 리다이렉트 무한루프).
   if (pathname === "/admin/login" || pathname === "/api/admin/login" || pathname === "/api/admin/logout") {

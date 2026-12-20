@@ -550,3 +550,8 @@ html[data-lang="en"] [data-l="ko"], html:not([data-lang="en"]) [data-l="en"] { d
 .examples__item video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: #000; border: 1px solid var(--line); }
 .examples__item figcaption { margin-top: 10px; font-size: var(--t-body); color: var(--faint); letter-spacing: .08em; }
 @media (max-width: 640px) { .examples { gap: 8px; } }
+
+/* 내레이션 목소리 순위 (기획안 05) */
+.planform__voices { margin-top: 10px; max-width: 760px; }
+.planform__rank { flex: none; width: 2.2em; font-family: var(--font-mono, ui-monospace, monospace); color: var(--accent); font-size: var(--t-body); }
+.planform__voices .linkbtn { flex: none; padding: 10px 8px; white-space: nowrap; }

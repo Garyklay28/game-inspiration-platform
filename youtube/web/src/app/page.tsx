@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 // 메인(진입) 페이지는 곽우화 담당(12/4 회의: 우화가 메인 페이지 디자인).
-// 이 파일은 /youtube, /admin 라우팅만 보여주는 임시 자리표시자다.
+// 이 파일은 /youtube 로 가는 임시 자리표시자다. 관리자 화면은 다른 주소(lib/site.ts ADMIN_HOST)에서만 열린다.
 export default function Home() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center gap-6 p-8 text-center">
@@ -12,9 +12,6 @@ export default function Home() {
       <div className="flex gap-4">
         <Link href="/youtube" className="bg-accent text-white px-4 py-2 font-semibold tracking-wide">
           YouTube 쪽 보기
-        </Link>
-        <Link href="/admin" className="border border-line px-4 py-2 hover:text-accent">
-          Admin
         </Link>
       </div>
     </main>

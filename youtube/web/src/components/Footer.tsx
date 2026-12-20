@@ -35,7 +35,6 @@ export function Footer() {
         </div>
         <div className="foot__col foot__col--end">
           <a href="#top">BACK TO TOP ↑</a>
-          <Link href="/admin">ADMIN</Link>
         </div>
       </div>
       <Decode as="p" className="foot__word" text="YOUTUBE" stagger={0.05} />

@@ -4,6 +4,7 @@ import { T } from "@/components/T";
 import { currentEmail } from "@/lib/account";
 import { PlanForm } from "./PlanForm";
 import { getRequests, getSignedVideoUrl, readEditDoc, readOriginalBrief } from "@/lib/db";
+import { getTtsRanking, isTtsEnabled } from "@/lib/tts-voices";
 
 // 12/16: 기획안 화면. 자동 제작이 영상과 함께 쓴 기획안(콘셉트, 훅·제목 후보, 구간별 역할과 고른 이유,
 // 썸네일 제안, 올리기 전 확인할 것)을 보여 준다. /youtube/my 와 같이 신청 번호 + 이메일로 연다.
@@ -48,6 +49,7 @@ export default async function PlanPage({
   const total = flow.reduce((s, f) => s + f.seconds, 0);
   const canEdit = !!request.recordingPath && request.status === "완료";
   const planned = request.autoStatus === "planned";
+  const [tts, ttsEnabled] = planned ? await Promise.all([getTtsRanking(), isTtsEnabled()]) : [{ voices: [], fetchedAt: "", basisKo: "", basisEn: "" }, false];
   const making = request.autoStatus === "confirmed" || (request.autoStatus === "running" && !request.videoUrl);
   const FORMAT_KO: Record<string, string> = { crop: "꽉 채우기", bar_black: "위아래 검정 띠", bar_white: "위아래 하양 띠", blur: "흐린 배경" };
   const STYLE_KO: Record<string, string> = { outline: "흰 글자 + 외곽선", yellow: "노란 굵은 글자", box: "검은 박스 자막" };
@@ -134,6 +136,7 @@ export default async function PlanPage({
               <span>
                 {FORMAT_KO[doc.choice.format]} · {STYLE_KO[doc.choice.caption_style]}
                 {doc.choice.bgm ? ` · ${doc.choice.bgm}` : ""}
+                {doc.choice.voice ? ` · 내레이션 ${doc.choice.voice.name}` : ""}
               </span>
             </li>
           )}
@@ -163,6 +166,8 @@ export default async function PlanPage({
           options={doc.options}
           choice={doc.choice}
           lastError={request.autoError}
+          tts={tts}
+          ttsEnabled={ttsEnabled}
         />
       )}
 

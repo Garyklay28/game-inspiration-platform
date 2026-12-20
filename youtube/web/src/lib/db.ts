@@ -486,7 +486,16 @@ export const CAPTION_STYLES = ["outline", "yellow", "box"] as const;
 export type PlanFormat = (typeof FORMATS)[number];
 export type PlanCaptionStyle = (typeof CAPTION_STYLES)[number];
 // 12/17: music_path 는 고객이 직접 올린 음악 파일(audio/…). "쓸 권리가 있다"고 확인(music_ok)했을 때만 영상에 넣는다.
-export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string; music_path?: string; music_ok?: boolean };
+// 12/20: voice 는 내레이션(TTS)에 쓸 일레븐랩스 목소리. 고르지 않으면 내레이션 없이 만든다.
+export type PlanVoice = { id: string; owner: string; name: string };
+export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string; music_path?: string; music_ok?: boolean; voice?: PlanVoice };
+const VOICE_ID = /^[A-Za-z0-9]{10,40}$/;
+const VOICE_OWNER = /^[A-Za-z0-9]{16,80}$/;
+function readVoice(raw: unknown): PlanVoice | null {
+  const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  if (typeof v.id !== "string" || !VOICE_ID.test(v.id) || typeof v.owner !== "string" || !VOICE_OWNER.test(v.owner)) return null;
+  return { id: v.id, owner: v.owner, name: String(v.name ?? "").replace(/[\u0000-\u001f]/g, " ").slice(0, 60) };
+}
 const MUSIC_PATH = /^audio\/\d+-[\w.\-가-힣]+\.(mp3|m4a|wav|aac|ogg)$/i;
 export type PlanOptions = {
   format: { pick: PlanFormat; why: string };
@@ -497,11 +506,13 @@ export type PlanOptions = {
 function readChoice(raw: unknown): PlanChoice {
   const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const music = typeof c.music_path === "string" && MUSIC_PATH.test(c.music_path) && c.music_ok === true ? c.music_path : "";
+  const voice = readVoice(c.voice);
   return {
     format: FORMATS.includes(c.format as PlanFormat) ? (c.format as PlanFormat) : "crop",
     caption_style: CAPTION_STYLES.includes(c.caption_style as PlanCaptionStyle) ? (c.caption_style as PlanCaptionStyle) : "outline",
     bgm: typeof c.bgm === "string" ? c.bgm.slice(0, 120) : "",
     ...(music ? { music_path: music, music_ok: true } : {}),
+    ...(voice ? { voice } : {}),
   };
 }
 
@@ -649,7 +660,10 @@ export async function requestRerender(
   const path = `edits/user-${row.id}-${Date.now()}.json`;
   // 기획안에서 고른 화면 형식·자막 스타일이 편집해서 내보낼 때도 그대로 가도록 옮겨 적는다.
   const saved = (await readEditDoc(row.edit_path))?.choice ?? readChoice(null);
-  const choice = newChoice ? { ...readChoice(newChoice), bgm: saved.bgm } : saved;
+  // 편집 화면은 형식·자막 모양만 보내므로, 기획안에서 고른 음악과 내레이션 목소리는 저장된 값을 이어 쓴다.
+  const choice = newChoice
+    ? { ...saved, ...readChoice(newChoice), bgm: saved.bgm, ...(saved.music_path ? { music_path: saved.music_path, music_ok: true } : {}), ...(saved.voice ? { voice: saved.voice } : {}) }
+    : saved;
   const body = JSON.stringify({ request_id: row.id, kind: "video", source: row.recording_path, title, timeline, choice }, null, 2);
   const up = await sb.storage
     .from(RECORDINGS_BUCKET)
