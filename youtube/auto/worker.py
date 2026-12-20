@@ -654,11 +654,13 @@ BRIEF_RULES = (
     "- hooks: 첫 3초 훅 문장 후보 3개(서로 다른 방식).\n"
     "- titles: 업로드 제목 후보 3개(각 30자 이내, 과장·낚시 금지).\n"
     "- thumbnail: 썸네일로 쓸 장면과 넣을 글자 제안 한 문장.\n"
+    "- post: 올릴 때 쓸 글. description 은 유튜브 설명란에 넣을 2~3문장(영상에 실제로 나오는 내용만), "
+    "hashtags 는 # 없이 낱말만 5~8개(게임 이름, 장르, 쇼츠), caption 은 인스타그램 릴스에 쓸 1~2문장. 자막과 같은 말투 규칙을 따른다.\n"
     "- checks: 올리기 전에 사람이 확인할 것 2~3개(예: 음악 저작권, 닉네임 노출).\n"
     "- 각 구간(또는 슬라이드)에는 role(훅/전개/전환/마무리 중 하나)과 why(이 장면을 고른 이유 한 문장)를 단다.\n"
 )
 BRIEF_FMT = ('"brief": {"concept": "", "audience": "", "hooks": ["", "", ""], "titles": ["", "", ""], '
-             '"thumbnail": "", "checks": ["", ""]}, '
+             '"thumbnail": "", "post": {"description": "", "hashtags": ["", "", "", "", ""], "caption": ""}, "checks": ["", ""]}, '
              '"options": {"format": {"pick": "crop", "why": ""}, "caption_style": {"pick": "outline", "why": ""}, '
              '"bgm": [{"mood": "", "why": ""}, {"mood": "", "why": ""}, {"mood": "", "why": ""}]}')
 OPTION_RULES = (
@@ -698,6 +700,8 @@ def clean_brief(plan: dict, parts: list[dict]) -> dict:
     def texts(v: object, n: int, count: int) -> list[str]:
         return [t for t in (text(x, n) for x in (v if isinstance(v, list) else [])) if t][:count]
 
+    post = b.get("post") if isinstance(b.get("post"), dict) else {}
+
     return {
         "concept": text(b.get("concept"), 200),
         "audience": text(b.get("audience"), 200),
@@ -705,6 +709,9 @@ def clean_brief(plan: dict, parts: list[dict]) -> dict:
         "titles": texts(b.get("titles"), 60, 3),
         "thumbnail": text(b.get("thumbnail"), 200),
         "checks": texts(b.get("checks"), 120, 4),
+        "post": {"description": text(post.get("description"), 400),
+                 "hashtags": [re.sub(r"[#\s]", "", h)[:30] for h in texts(post.get("hashtags"), 40, 10) if re.sub(r"[#\s]", "", h)],
+                 "caption": text(post.get("caption"), 300)},
         "trend": {k: text((b.get("trend") or {}).get(k) if isinstance(b.get("trend"), dict) else "", 200)
                   for k in ("length", "title", "edit", "sound")},
         "flow": [{"role": p.get("role") if p.get("role") in ROLES else "전개",

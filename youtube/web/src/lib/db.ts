@@ -440,6 +440,8 @@ export type Brief = {
   flow: { role: string; why: string; caption: string; seconds: number }[];
   // 12/17: 인기 쇼츠 데이터를 근거로 한 추천(길이, 제목 형식, 컷 구성, 소리). 데이터가 없으면 비어 있다.
   trend: { length: string; title: string; edit: string; sound: string };
+  // 12/21: 올릴 때 쓸 글(유튜브 설명, 해시태그, 인스타 캡션). 예전 영상에는 비어 있다.
+  post: { description: string; hashtags: string[]; caption: string };
 };
 
 // 12/17: 기획안의 근거가 된 인기 쇼츠 요약. 워커가 edit JSON 의 trend 에 넣는다(lib/game-trend.ts 와 같은 값).
@@ -557,7 +559,13 @@ function readBrief(raw: unknown): Brief | null {
     : [];
   const tr = (b.trend && typeof b.trend === "object" ? b.trend : {}) as Record<string, unknown>;
   const trend = { length: str(tr.length, 240), title: str(tr.title, 240), edit: str(tr.edit, 240), sound: str(tr.sound, 240) };
-  return { concept: str(b.concept, 300), audience: str(b.audience, 300), hooks: list(b.hooks, 120), titles: list(b.titles, 100), thumbnail: str(b.thumbnail, 300), checks: list(b.checks, 200), flow, trend };
+  const po = (b.post && typeof b.post === "object" ? b.post : {}) as Record<string, unknown>;
+  const post = {
+    description: str(po.description, 500),
+    hashtags: (Array.isArray(po.hashtags) ? po.hashtags : []).filter((x): x is string => typeof x === "string").map((x) => x.replace(/[#\s]/g, "").slice(0, 30)).filter(Boolean).slice(0, 10),
+    caption: str(po.caption, 400),
+  };
+  return { concept: str(b.concept, 300), audience: str(b.audience, 300), hooks: list(b.hooks, 120), titles: list(b.titles, 100), thumbnail: str(b.thumbnail, 300), checks: list(b.checks, 200), flow, trend, post };
 }
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {

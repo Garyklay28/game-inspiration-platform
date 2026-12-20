@@ -120,6 +120,11 @@ export default async function MyRequestsPage({
                       <T ko="영상 내려받기 ↓" en="Download ↓" />
                     </a>
                   )}
+                  {r.status === "완료" && downloadUrls[i] && (
+                    <Link href={`/youtube/publish?id=${r.id}&email=${encodeURIComponent(email)}`} className="go">
+                      <T ko="올리기 준비 →" en="Get ready to post →" />
+                    </Link>
+                  )}
                   {r.status === "완료" && r.editPath && (
                     <Link href={`/youtube/plan?id=${r.id}&email=${encodeURIComponent(email)}`} className="go go--line">
                       <T ko="기획안 보기 →" en="View plan →" />

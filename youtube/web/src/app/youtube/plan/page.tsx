@@ -89,6 +89,11 @@ export default async function PlanPage({
                 <T ko="영상 내려받기 ↓" en="Download ↓" />
               </a>
             )}
+            {videoUrl && request.status === "완료" && (
+              <Link href={`/youtube/publish?id=${request.id}&email=${encodeURIComponent(email)}`} className="go go--line">
+                <T ko="올리기 준비 →" en="Get ready to post →" />
+              </Link>
+            )}
             {canEdit && (
               <Link href={`/youtube/edit?id=${request.id}&email=${encodeURIComponent(email)}`} className="go go--line">
                 <T ko="편집하기 →" en="Edit →" />
