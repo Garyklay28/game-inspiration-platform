@@ -1349,6 +1349,7 @@ def main() -> int:
     ap.add_argument("--local", help="DB 없이 이 영상 파일로 렌더만 시험")
     ap.add_argument("--plan-file", help="--local 과 함께: 기획 JSON (segments)")
     ap.add_argument("--out", default="auto_test.mp4")
+    ap.add_argument("--prepare", action="store_true", help="신청을 처리하지 않고 TTS 표시와 효과음만 준비한다")
     a = ap.parse_args()
 
     if a.local:
@@ -1380,6 +1381,8 @@ def main() -> int:
         ensure_sfx(sb)
     except WorkerError as e:
         print(f"효과음 준비 실패: {e}")
+    if a.prepare:
+        return 0
     rows = sb.pending(a.limit)
     print(f"대기 중인 신청 {len(rows)}건")
     for row in rows:
