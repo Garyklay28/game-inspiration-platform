@@ -76,7 +76,7 @@ export default async function RequestPage({
                   en={`Not enough credits. You have ${account.balance}, and this needs ${REQUEST_COST}.`}
                 />
               </p>
-              <Link href="/youtube#credits" className="go">
+              <Link href="/youtube/pricing#credits" className="go">
                 <T ko="크레딧 충전하기 →" en="Get more credits →" />
               </Link>
             </div>

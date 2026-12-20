@@ -592,3 +592,10 @@ html.text-edit [data-tk]:hover { outline-style: solid; background: rgba(255, 0, 
 .publish__checks { margin-top: 12px; display: grid; gap: 8px; padding-left: 1.2em; font-size: var(--t-body); color: var(--dim); }
 .publish .rowcard__acts { margin-top: 18px; }
 @media (max-width: 760px) { .publish { grid-template-columns: 1fr; } .publish__video { position: static; max-width: 280px; } }
+
+/* 첫 화면의 대표 요금제와 전체 요금 페이지 */
+.featured { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: var(--gut); align-items: center; }
+.featured__side { display: grid; gap: 18px; justify-items: start; }
+.featured__big { font-size: clamp(22px, 2.4vw, 34px); font-weight: 700; line-height: 1.25; text-transform: none; }
+.podium--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 820px; }
+@media (max-width: 760px) { .featured, .podium--2 { grid-template-columns: 1fr; } }

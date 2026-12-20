@@ -18,6 +18,14 @@ export const CREDIT_PACKS = [
   { id: "pack1200", name: "크레딧 1200개", credits: 1200, priceKrw: 35900 },
 ] as const;
 
+// 12/21: 연간 구독. 12개월 치 크레딧을 10개월 값에 준다(2개월 무료). 가상 결제라 크레딧은 한 번에 지급한다.
+// 가격은 임시 값이다.
+export const ANNUAL_PAID_MONTHS = 10;
+export const annualOf = (tier: { priceKrw: number | null; credits: number }) => ({
+  priceKrw: (tier.priceKrw ?? 0) * ANNUAL_PAID_MONTHS,
+  credits: tier.credits * 12,
+});
+
 export type Account = {
   userId: string;
   email: string;
@@ -76,7 +84,7 @@ export async function getCurrentAccount(): Promise<Account | null> {
 // 가상 결제 1건: 결제 기록을 남기고 크레딧을 더한다. 구독이면 요금제도 바꾼다.
 export async function purchase(
   account: Account,
-  item: { kind: "subscription" | "topup"; id: string; credits: number; priceKrw: number },
+  item: { kind: "subscription" | "topup"; id: string; credits: number; priceKrw: number; label?: string },
 ): Promise<{ ref: string } | null> {
   const sb = getServerSupabase();
   if (!sb) return null;
@@ -90,7 +98,7 @@ export async function purchase(
     provider_ref: ref,
     status: "succeeded",
     kind: item.kind,
-    item: item.id,
+    item: item.label ?? item.id, // 연간 구독은 "plus-annual" 처럼 적는다(요금제 자체는 item.id)
   });
   if (pay.error) return null;
 

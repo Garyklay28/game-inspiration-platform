@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPricingTiers } from "@/lib/db";
-import { CREDIT_PACKS, getCurrentAccount, purchase } from "@/lib/account";
+import { CREDIT_PACKS, annualOf, getCurrentAccount, purchase } from "@/lib/account";
 
 // 가상(mock) 체크아웃 (12/15, 수익화 검증 요청 반영). 실제 카드결제·PG 가맹점
 // 연동은 여기서 하지 않는다 — Claude는 실제 결제 수단을 입력/실행하지 않는다.
@@ -19,20 +19,24 @@ export async function POST(req: Request) {
   const form = await req.formData();
   const tierId = String(form.get("tier") ?? "");
   const packId = String(form.get("pack") ?? "");
+  const annual = String(form.get("billing") ?? "") === "annual"; // 12/21: 연간 구독
 
   const account = await getCurrentAccount();
   if (!account) {
     return NextResponse.redirect(new URL("/youtube/account?need=1", req.url), { status: 303 });
   }
 
-  let item: { kind: "subscription" | "topup"; id: string; credits: number; priceKrw: number; name: string } | null = null;
+  let item: { kind: "subscription" | "topup"; id: string; credits: number; priceKrw: number; name: string; label?: string } | null = null;
   if (packId) {
     const pack = CREDIT_PACKS.find((p) => p.id === packId);
     if (pack) item = { kind: "topup", id: pack.id, credits: pack.credits, priceKrw: pack.priceKrw, name: pack.name };
   } else {
     const tier = (await getPricingTiers()).find((t) => t.id === tierId);
     // Free 는 가입 때 이미 체험 크레딧을 줬으므로 다시 누르면 크레딧을 더 주지 않는다.
-    if (tier) {
+    if (tier && annual && tier.priceKrw) {
+      const y = annualOf(tier);
+      item = { kind: "subscription", id: tier.id, credits: y.credits, priceKrw: y.priceKrw, name: `${tier.name} 연간`, label: `${tier.id}-annual` };
+    } else if (tier && !annual) {
       item = { kind: "subscription", id: tier.id, credits: tier.priceKrw ? tier.credits : 0, priceKrw: tier.priceKrw ?? 0, name: tier.name };
     }
   }

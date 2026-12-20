@@ -99,7 +99,7 @@ export default async function AccountPage({
               <Link href="/youtube/request" className="go">
                 <T ko="쇼츠 만들기 →" en="Make a Short →" />
               </Link>
-              <Link href="/youtube#credits" className="go go--line">
+              <Link href="/youtube/pricing#credits" className="go go--line">
                 <T ko="크레딧 충전" en="Get credits" />
               </Link>
             </div>
@@ -172,8 +172,8 @@ export default async function AccountPage({
                 </li>
               </ul>
               <div style={{ marginTop: 14 }}>
-                <Link href="/youtube#pricing" className="linkbtn">
-                  <T ko="요금제 바꾸기" en="Change plan" />
+                <Link href="/youtube/pricing" className="linkbtn">
+                  <T ko="구독 정보 자세히 보기" en="See plan details" />
                 </Link>
               </div>
             </div>
