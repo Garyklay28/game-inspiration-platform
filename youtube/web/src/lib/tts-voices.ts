@@ -40,49 +40,57 @@ type ApiVoice = {
   verified_languages?: { language?: string; preview_url?: string | null }[] | null;
 };
 
-export async function getTtsRanking(): Promise<TtsRanking> {
+// 실패(키 오류, 빈 목록)는 캐시하지 않는다. 캐시되는 안쪽 함수는 실패하면 던지고, 바깥에서 받아 이유를 돌려준다.
+async function fetchRanking(): Promise<TtsRanking> {
   "use cache";
   cacheLife({ stale: 1800, revalidate: 3600, expire: 86400 }); // 1시간마다 다시 받는다
-  const empty: TtsRanking = { voices: [], fetchedAt: "", basisKo: "", basisEn: "" };
+  const key = process.env.ELEVENLABS_API_KEY;
+  const res = await fetch(
+    (process.env.ELEVENLABS_API_BASE || "https://api.elevenlabs.io") +
+      "/v1/shared-voices?language=ko&sort=usage_character_count_1y&page_size=60",
+    { headers: key ? { "xi-api-key": key } : {}, signal: AbortSignal.timeout(6000) },
+  );
+  if (!res.ok) throw new Error(`${key ? "키 있음" : "키 없음"}, 응답 ${res.status}: ${(await res.text()).replace(/\s+/g, " ").slice(0, 160)}`);
+  const all = ((await res.json()) as { voices?: ApiVoice[] }).voices ?? [];
+  const idOk = all.filter((v) => VOICE_ID.test(v.voice_id ?? "") && VOICE_OWNER.test(v.public_owner_id ?? ""));
+  // 추가 요금이 붙는 목소리(rate 가 1보다 큼)와 실시간 검수가 걸린 목소리는 뺀다. rate 는 기본이 null 또는 1 이다.
+  const plain = idOk.filter((v) => !(typeof v.rate === "number" && v.rate > 1) && !v.live_moderation_enabled);
+  const voices = plain
+    .map((v) => {
+      const ko = (v.verified_languages ?? []).find((l) => l.language === "ko" && l.preview_url);
+      return {
+        id: v.voice_id as string,
+        owner: v.public_owner_id as string,
+        name: String(v.name ?? "").slice(0, 60),
+        gender: String(v.gender ?? "").slice(0, 20),
+        age: String(v.age ?? "").slice(0, 20),
+        tone: String(v.descriptive ?? "").slice(0, 30),
+        useCase: String(v.use_case ?? "").slice(0, 40),
+        previewUrl: String(ko?.preview_url ?? v.preview_url ?? ""),
+        usage1y: Number(v.usage_character_count_1y ?? 0) || 0,
+        usage7d: Number(v.usage_character_count_7d ?? 0) || 0,
+      };
+    })
+    .filter((v) => /^https:\/\//.test(v.previewUrl))
+    .sort((a, b) => b.usage1y - a.usage1y)
+    .slice(0, 12);
+  if (!voices.length) {
+    const sample = all[0] ? `예: id ${String(all[0].voice_id ?? "").length}자, 소유자 ${String(all[0].public_owner_id ?? "").length}자, rate ${String(all[0].rate)}, 검수 ${String(all[0].live_moderation_enabled)}, 샘플 ${all[0].preview_url ? "있음" : "없음"}` : "";
+    throw new Error(`받은 목소리 ${all.length}개, 형식 통과 ${idOk.length}개, 요금·검수 통과 ${plain.length}개, 샘플 있는 것 0개. ${sample}`);
+  }
+  return {
+    voices,
+    fetchedAt: new Date().toISOString().slice(0, 10),
+    basisKo: "일레븐랩스 목소리 라이브러리, 한국어, 최근 1년 사용 글자 수 순",
+    basisEn: "ElevenLabs voice library, Korean, by characters used in the last year",
+  };
+}
+
+export async function getTtsRanking(): Promise<TtsRanking> {
   try {
-    const key = process.env.ELEVENLABS_API_KEY;
-    const res = await fetch(
-      (process.env.ELEVENLABS_API_BASE || "https://api.elevenlabs.io") +
-        "/v1/shared-voices?language=ko&sort=usage_character_count_1y&page_size=40",
-      { headers: key ? { "xi-api-key": key } : {}, signal: AbortSignal.timeout(6000) },
-    );
-    if (!res.ok) return { ...empty, why: `${key ? "키 있음" : "키 없음"}, 응답 ${res.status}: ${(await res.text()).replace(/\s+/g, " ").slice(0, 160)}` };
-    const json = (await res.json()) as { voices?: ApiVoice[] };
-    const voices = (json.voices ?? [])
-      .filter((v) => VOICE_ID.test(v.voice_id ?? "") && VOICE_OWNER.test(v.public_owner_id ?? ""))
-      .filter((v) => !v.rate && !v.live_moderation_enabled) // 추가 요금이 붙거나 실시간 검수가 걸린 목소리는 뺀다
-      .map((v) => {
-        const ko = (v.verified_languages ?? []).find((l) => l.language === "ko" && l.preview_url);
-        return {
-          id: v.voice_id as string,
-          owner: v.public_owner_id as string,
-          name: String(v.name ?? "").slice(0, 60),
-          gender: String(v.gender ?? "").slice(0, 20),
-          age: String(v.age ?? "").slice(0, 20),
-          tone: String(v.descriptive ?? "").slice(0, 30),
-          useCase: String(v.use_case ?? "").slice(0, 40),
-          previewUrl: String(ko?.preview_url ?? v.preview_url ?? ""),
-          usage1y: Number(v.usage_character_count_1y ?? 0) || 0,
-          usage7d: Number(v.usage_character_count_7d ?? 0) || 0,
-        };
-      })
-      .filter((v) => /^https:\/\//.test(v.previewUrl))
-      .sort((a, b) => b.usage1y - a.usage1y)
-      .slice(0, 12);
-    if (!voices.length) return { ...empty, why: `받은 목소리 ${(json.voices ?? []).length}개 중 조건에 맞는 것이 없음` };
-    return {
-      voices,
-      fetchedAt: new Date().toISOString().slice(0, 10),
-      basisKo: "일레븐랩스 목소리 라이브러리, 한국어, 최근 1년 사용 글자 수 순",
-      basisEn: "ElevenLabs voice library, Korean, by characters used in the last year",
-    };
+    return await fetchRanking();
   } catch (e) {
-    return { ...empty, why: `요청 실패: ${e instanceof Error ? e.name : "unknown"}` };
+    return { voices: [], fetchedAt: "", basisKo: "", basisEn: "", why: e instanceof Error ? e.message.slice(0, 300) : "요청 실패" };
   }
 }
 
