@@ -1,0 +1,17 @@
+{
+  "_comment": "사이트 편집에서 컷마다 고를 수 있는 효과음 목록. 자동 제작 워커(auto/worker.py ensure_sfx)가 ElevenLabs 효과음 API(/v1/sound-generation)로 한 번씩만 만들어 저장소(sfx/<id>.mp3)에 두고, 그 뒤로는 저장된 파일을 쓴다. 만들 때만 크레딧이 든다. prompt 에는 실제 작품·밈·상표 이름을 쓰지 않는다. 목록을 바꾸면 새 id 만 다시 만든다.",
+  "effects": [
+    {"id": "boom", "ko": "쿵 (충격)", "en": "Impact boom", "prompt": "single deep cinematic impact boom, short, punchy low thud", "seconds": 1.2},
+    {"id": "whoosh", "ko": "휙 (빠른 전환)", "en": "Whoosh", "prompt": "fast airy whoosh swish transition, short", "seconds": 0.8},
+    {"id": "pop", "ko": "뽁 (등장)", "en": "Pop", "prompt": "cute cartoon bubble pop, single short pop", "seconds": 0.5},
+    {"id": "ding", "ko": "띵 (정답)", "en": "Ding", "prompt": "bright bell ding, single correct answer chime", "seconds": 1.0},
+    {"id": "buzzer", "ko": "삐 (오답)", "en": "Wrong buzzer", "prompt": "short harsh game show wrong answer buzzer", "seconds": 0.8},
+    {"id": "fail", "ko": "뿌우 (실패)", "en": "Comedic fail", "prompt": "comedic descending brass fail sting, short and silly", "seconds": 1.8},
+    {"id": "bonk", "ko": "뿅 (맞음)", "en": "Cartoon bonk", "prompt": "cartoon bonk hit on the head, hollow wooden knock, single", "seconds": 0.6},
+    {"id": "sparkle", "ko": "반짝 (획득)", "en": "Sparkle", "prompt": "magical sparkle chime, item pickup shimmer, short", "seconds": 1.2},
+    {"id": "riser", "ko": "두두두 (긴장)", "en": "Tension riser", "prompt": "short suspense riser building tension, rising pitch", "seconds": 2.0},
+    {"id": "laugh", "ko": "하하 (웃음)", "en": "Laugh", "prompt": "small studio audience laughing briefly", "seconds": 2.0},
+    {"id": "clap", "ko": "짝짝 (박수)", "en": "Applause", "prompt": "small crowd applause and cheer, brief", "seconds": 2.0},
+    {"id": "scratch", "ko": "끼익 (멈춤)", "en": "Record scratch", "prompt": "vinyl record scratch stop, abrupt", "seconds": 0.9}
+  ]
+}

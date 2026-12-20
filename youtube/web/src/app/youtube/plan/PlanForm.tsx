@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { T } from "@/components/T";
 import type { PlanCaptionStyle, PlanChoice, PlanFormat, PlanOptions } from "@/lib/db";
 import type { TtsRanking } from "@/lib/tts-voices";
+import type { SfxLibrary } from "@/lib/sfx";
 import { CHART_PICKS, MUSIC_CHARTS, MUSIC_CHART_UPDATED, trackLabel } from "@/lib/music-chart";
 
 // 12/17: 기획안을 고치고 확정하는 화면. 제목, 컷별 자막(쓰지 않을 컷 빼기), 화면 형식, 자막 스타일,
@@ -34,6 +35,7 @@ export function PlanForm({
   lastError,
   tts,
   ttsEnabled,
+  sfxLib,
 }: {
   id: string;
   email: string;
@@ -44,12 +46,14 @@ export function PlanForm({
   lastError: string | null;
   tts: TtsRanking; // 12/20: 내레이션 목소리 인기 순위
   ttsEnabled: boolean; // 워커에 일레븐랩스 키가 등록돼 있는지
+  sfxLib: SfxLibrary; // 12/20: 컷마다 고를 수 있는 효과음
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(title0);
   const [captions, setCaptions] = useState(cuts.map((c) => c.caption));
   const [keep, setKeep] = useState(cuts.map(() => true));
   const [choice, setChoice] = useState(choice0);
+  const [sfx, setSfx] = useState(cuts.map(() => ""));
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [error, setError] = useState("");
   // 12/17: 고객이 직접 올리는 배경 음악. 쓸 권리가 있다고 확인해야 영상에 넣는다.
@@ -121,7 +125,7 @@ export function PlanForm({
       const res = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, email, title, keep, captions, choice: sendChoice }),
+        body: JSON.stringify({ id, email, title, keep, captions, sfx, choice: sendChoice }),
       });
       const j = (await res.json().catch(() => ({}))) as { status?: string };
       if (res.ok) {
@@ -189,10 +193,46 @@ export function PlanForm({
                   onChange={(e) => setCaptions(captions.map((v, j) => (j === i ? e.target.value : v)))}
                 />
                 {c.why && <p className="planform__why">{c.why}</p>}
+                {sfxLib.items.length > 0 && (
+                  <p className="planform__sfx">
+                    <label>
+                      <T ko="효과음" en="Sound effect" />
+                      <select
+                        value={sfx[i]}
+                        disabled={!keep[i]}
+                        aria-label={`${i + 1}번 컷 효과음`}
+                        onChange={(e) => setSfx(sfx.map((v, j) => (j === i ? e.target.value : v)))}
+                      >
+                        <option value="">없음 / None</option>
+                        {sfxLib.items.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.ko} / {x.en}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {sfx[i] && (
+                      <button
+                        type="button"
+                        className="linkbtn"
+                        onClick={() => preview("sfx-" + i, sfxLib.items.find((x) => x.id === sfx[i])?.url ?? "")}
+                      >
+                        {playing === "sfx-" + i ? <T ko="■ 멈춤" en="■ Stop" /> : <T ko="▶ 들어 보기" en="▶ Listen" />}
+                      </button>
+                    )}
+                  </p>
+                )}
               </div>
             </li>
           ))}
         </ol>
+        <p className="note" style={{ marginTop: 12 }}>
+          {sfxLib.items.length > 0 ? (
+            <T ko="효과음은 고른 컷이 시작할 때 한 번 납니다. 일레븐랩스로 미리 만들어 둔 소리입니다." en="A sound effect plays once when its cut starts. The sounds were generated in advance with ElevenLabs." />
+          ) : (
+            <T ko={`효과음은 아직 준비되지 않았습니다 (${sfxLib.why}).`} en={`Sound effects are not ready yet (${sfxLib.why}).`} />
+          )}
+        </p>
         <p className="note" style={{ marginTop: 12 }}>
           <T
             ko={`쓰는 컷 ${kept}개${total ? ` · 약 ${total.toFixed(1)}초` : ""}. 자막은 한 줄 13자씩 두 줄까지 들어갑니다. 컷 길이와 순서는 영상이 나온 뒤 편집 화면에서 고칠 수 있습니다.`}

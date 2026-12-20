@@ -273,6 +273,113 @@ def add_voice(out: Path, items: list[tuple[float, float, str]], choice: object, 
     return {**note, "status": "done", "lines": len(clips), "trimmed": trimmed}
 
 
+# ───────────────────────── 효과음 (12/20) ─────────────────────────
+# 컷마다 고른 효과음을 컷 시작에 얹는다. 효과음은 config/sfx_library.json 의 목록을 ElevenLabs 효과음 API 로
+# 한 번씩만 만들어 저장소(sfx/<id>.mp3)에 두고 다시 쓴다. 만들 때만 크레딧이 들고, 영상마다 드는 비용은 없다.
+
+SFX_ID_RE = re.compile(r"^[a-z0-9_]{2,20}$")
+SFX_FILE = Path(__file__).resolve().parent.parent / "config" / "sfx_library.json"
+SFX_VOLUME = 0.7
+SFX_RETRY_SEC = 3600  # 만들기에 실패하면 이만큼 지난 뒤에 다시 해 본다
+
+
+def sfx_library() -> list[dict]:
+    try:
+        raw = json.loads(SFX_FILE.read_text(encoding="utf-8")).get("effects", [])
+    except (OSError, ValueError):
+        return []
+    out = []
+    for e in raw if isinstance(raw, list) else []:
+        if isinstance(e, dict) and isinstance(e.get("id"), str) and SFX_ID_RE.match(e["id"]) and e.get("prompt"):
+            out.append({"id": e["id"], "ko": str(e.get("ko", e["id"]))[:30], "en": str(e.get("en", e["id"]))[:30],
+                        "prompt": str(e["prompt"])[:300],
+                        "seconds": min(5.0, max(0.5, float(e.get("seconds", 1.0))))})
+    return out[:24]
+
+
+def ensure_sfx(sb: "Supabase") -> None:
+    """목록에 있는데 저장소에 없는 효과음을 만든다. 기획안 화면이 읽을 표시(status/sfx.json)도 남긴다."""
+    lib = sfx_library()
+    if not lib:
+        return
+    state: dict = {}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "sfx.json"
+            sb.download("status/sfx.json", f)
+            state = json.loads(f.read_text(encoding="utf-8"))
+    except (WorkerError, ValueError, OSError):
+        state = {}
+    have = {e.get("id") for e in state.get("available", []) if isinstance(e, dict)}
+    missing = [e for e in lib if e["id"] not in have]
+    if not missing:
+        return
+    key = os.environ.get("ELEVENLABS_API_KEY", "")
+    if not key or time.time() - float(state.get("tried_at", 0)) < SFX_RETRY_SEC:
+        return
+    error = ""
+    for e in missing:
+        try:
+            if not sb.exists(f"sfx/{e['id']}.mp3"):
+                audio = tts_request("/v1/sound-generation?output_format=mp3_44100_128",
+                                    {"text": e["prompt"], "duration_seconds": e["seconds"], "prompt_influence": 0.5},
+                                    key, "audio/mpeg")
+                sb.upload_bytes(f"sfx/{e['id']}.mp3", audio, "audio/mpeg")
+                print(f"효과음 만듦: {e['id']}")
+            have.add(e["id"])
+        except WorkerError as err:
+            error = str(err)[:200]
+            print(f"효과음 만들기 실패({e['id']}): {error}")
+            break
+    sb.upload_bytes("status/sfx.json", json.dumps({
+        "available": [{k: e[k] for k in ("id", "ko", "en", "seconds")} for e in lib if e["id"] in have],
+        "tried_at": time.time(), "error": error,
+        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, ensure_ascii=False).encode(), "application/json")
+
+
+def sfx_items(parts: list[dict]) -> list[tuple[float, str]]:
+    """컷(또는 슬라이드) 목록에서 (결과 영상 기준 시작 시각, 효과음 id)를 뽑는다."""
+    items, t = [], 0.0
+    for p in parts:
+        if isinstance(p.get("sfx"), str) and SFX_ID_RE.match(p["sfx"]):
+            items.append((t, p["sfx"]))
+        t += seg_len(p) if "in" in p else float(p.get("seconds", 0))
+    return items
+
+
+def add_sfx(sb: "Supabase", out: Path, items: list[tuple[float, str]], work: Path) -> int:
+    """고른 효과음을 컷 시작에 얹는다. 저장소에 없는 효과음은 건너뛴다. 얹은 개수를 돌려준다."""
+    files: dict[str, Path] = {}
+    use: list[tuple[float, Path]] = []
+    for start, sid in items[:40]:
+        if sid not in files:
+            dest = work / f"sfx_{sid}.mp3"
+            try:
+                sb.download(f"sfx/{sid}.mp3", dest)
+            except WorkerError:
+                continue
+            files[sid] = dest
+        use.append((start, files[sid]))
+    if not use:
+        return 0
+    info = probe(out)
+    inputs: list[str] = []
+    parts = []
+    for i, (start, p) in enumerate(use):
+        inputs += ["-i", str(p)]
+        parts.append(f"[{i + 1}:a]volume={SFX_VOLUME},adelay={int(start * 1000)}:all=1[s{i}]")
+    base = "[0:a]" if info["has_audio"] else ""
+    mix = base + "".join(f"[s{i}]" for i in range(len(use)))
+    n = len(use) + (1 if info["has_audio"] else 0)
+    parts.append(f"{mix}amix=inputs={n}:duration={'first' if info['has_audio'] else 'longest'}:dropout_transition=0:normalize=0[a]")
+    mixed = work / "final_sfx.mp4"
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(out), *inputs, "-filter_complex", ";".join(parts),
+         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+         "-t", f"{info['duration']:.3f}", "-movflags", "+faststart", str(mixed)])
+    mixed.replace(out)
+    return len(use)
+
+
 def caption_items(parts: list[dict]) -> list[tuple[float, float, str]]:
     """컷(또는 슬라이드) 목록에서 결과 영상 기준의 (시작, 끝, 자막)을 만든다."""
     items, t = [], 0.0
@@ -826,7 +933,8 @@ def clean_user_timeline(raw: object, duration: float) -> list[dict]:
                     "bright": num(s.get("bright"), 0.5, 1.5, 1.0),
                     "contrast": num(s.get("contrast"), 0.5, 1.5, 1.0),
                     "sat": num(s.get("sat"), 0.0, 2.0, 1.0),
-                    "caption": wrap_caption(str(s.get("caption", "")))})
+                    "caption": wrap_caption(str(s.get("caption", ""))),
+                    **({"sfx": s["sfx"]} if isinstance(s.get("sfx"), str) and SFX_ID_RE.match(s["sfx"]) else {})})
     total = sum(seg_len(s) for s in out)
     if not out or total < 3 or total > 180 or len(out) > 40:
         raise WorkerError("편집본의 길이나 구간 수가 허용 범위를 벗어났습니다.")
@@ -1094,6 +1202,7 @@ def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
         render_video(srcs["src"], srcs["info"], timeline, out, work, choice, title)
         expected = sum(seg_len(x) for x in timeline)
         edit["_items"] = caption_items(timeline)
+        edit["_sfx"] = sfx_items(timeline)
     else:
         slides = [x for x in (edit.get("slides") or []) if isinstance(x, dict)
                   and isinstance(x.get("image_index"), int) and 0 <= x["image_index"] < len(srcs["images"])]
@@ -1105,6 +1214,7 @@ def make_video(edit: dict, srcs: dict, out: Path, work: Path) -> dict:
         render_images(srcs["images"], slides, out, work, choice, title)
         expected = sum(x["seconds"] for x in slides)
         edit["_items"] = caption_items(slides)
+        edit["_sfx"] = sfx_items(slides)
     check = qa(out, expected)
     if not check["passed"]:
         raise WorkerError(f"검수 실패: {json.dumps(check, ensure_ascii=False)}")
@@ -1117,6 +1227,10 @@ def finish(sb: Supabase, rid: int, edit: dict, out: Path, work: Path, check: dic
     if voiced:
         edit["voice"] = voiced
         print(f"[{rid}] 내레이션: {voiced['status']} · {voiced['chars']}자" + (f" · {voiced.get('reason')}" if voiced.get("reason") else ""))
+    n_sfx = add_sfx(sb, out, edit.pop("_sfx", []), work)
+    if n_sfx:
+        edit["sfx_used"] = n_sfx
+        print(f"[{rid}] 효과음 {n_sfx}개를 넣음")
     if add_music(sb, out, edit["choice"], work):
         print(f"[{rid}] 고객이 올린 음악을 넣음")
     stamp = int(time.time())
@@ -1207,6 +1321,7 @@ def rerender(sb: Supabase, row: dict) -> None:
             voiced = add_voice(out, caption_items(timeline), edit.get("choice"), work)
             if voiced:
                 print(f"[{rid}] 내레이션: {voiced['status']} · {voiced['chars']}자")
+            add_sfx(sb, out, sfx_items(timeline), work)
             add_music(sb, out, edit.get("choice"), work)
             video_path = f"finals/edit-{rid}-{int(time.time())}.mp4"
             sb.upload(video_path, out, "video/mp4")
@@ -1254,6 +1369,10 @@ def main() -> int:
             "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode(), "application/json")
     except WorkerError as e:
         print(f"TTS 표시를 남기지 못함: {e}")
+    try:
+        ensure_sfx(sb)
+    except WorkerError as e:
+        print(f"효과음 준비 실패: {e}")
     rows = sb.pending(a.limit)
     print(f"대기 중인 신청 {len(rows)}건")
     for row in rows:

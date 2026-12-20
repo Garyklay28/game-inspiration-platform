@@ -426,6 +426,7 @@ export type EditSegment = {
   bright: number; // 밝기 0.5~1.5
   contrast: number; // 대비 0.5~1.5
   sat: number; // 채도 0~2
+  sfx?: string; // 12/20: 이 컷이 시작할 때 얹을 효과음 id (lib/sfx.ts). 없으면 효과음 없음
 };
 
 // 12/16: 워커가 컷 목록과 함께 쓰는 기획안. 12/16 이전에 만든 영상에는 없다(null).
@@ -584,6 +585,7 @@ export function sanitizeTimeline(raw: unknown): EditSegment[] {
       bright: clamp(s.bright, 0.5, 1.5, 1),
       contrast: clamp(s.contrast, 0.5, 1.5, 1),
       sat: clamp(s.sat, 0, 2, 1),
+      ...(typeof s.sfx === "string" && /^[a-z0-9_]{2,20}$/.test(s.sfx) ? { sfx: s.sfx } : {}),
     });
   }
   return out;
@@ -680,6 +682,7 @@ export type PlanPatch = {
   title: string;
   keep: boolean[]; // 컷(슬라이드)마다 쓸지
   captions: string[]; // 컷(슬라이드)마다 자막
+  sfx?: string[]; // 12/20: 컷(슬라이드)마다 효과음 id. 빈 문자열이면 없음
   choice: PlanChoice;
 };
 
@@ -707,7 +710,13 @@ export async function confirmPlan(id: string, email: string, patch: PlanPatch): 
   const parts = (Array.isArray(json[key]) ? json[key] : []) as Record<string, unknown>[];
   const keepAt = (i: number) => patch.keep[i] !== false;
   const kept = parts
-    .map((p, i) => ({ ...p, caption: typeof patch.captions[i] === "string" ? patch.captions[i].slice(0, 40) : p.caption }))
+    .map((p, i) => {
+      const next: Record<string, unknown> = { ...p, caption: typeof patch.captions[i] === "string" ? patch.captions[i].slice(0, 40) : p.caption };
+      const fx = patch.sfx?.[i];
+      if (typeof fx === "string" && /^[a-z0-9_]{2,20}$/.test(fx)) next.sfx = fx;
+      else delete next.sfx;
+      return next;
+    })
     .filter((_, i) => keepAt(i));
   if (kept.length === 0) return "empty";
   json[key] = kept;

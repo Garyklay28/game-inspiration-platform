@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     title?: string;
     keep?: unknown;
     captions?: unknown;
+    sfx?: unknown;
     choice?: PlanChoice;
   } | null;
   if (!body?.id || !body.email) {
@@ -17,10 +18,12 @@ export async function POST(req: Request) {
   }
   const keep = Array.isArray(body.keep) ? body.keep.slice(0, 40).map((k) => k !== false) : [];
   const captions = Array.isArray(body.captions) ? body.captions.slice(0, 40).map((c) => String(c ?? "")) : [];
+  const sfx = Array.isArray(body.sfx) ? body.sfx.slice(0, 40).map((c) => String(c ?? "")) : [];
   const result = await confirmPlan(String(body.id), body.email.trim(), {
     title: String(body.title ?? ""),
     keep,
     captions,
+    sfx,
     choice: (body.choice ?? {}) as PlanChoice,
   });
   const code = result === "ok" ? 200 : result === "not_found" ? 404 : result === "not_ready" ? 409 : result === "empty" ? 400 : 500;
