@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { getServerSupabase } from "./supabase";
 
 // 12/20: 내레이션(TTS) 목소리 인기 순위. 일레븐랩스 목소리 라이브러리(공개 목록)에서 한국어 목소리를
-// 최근 1년 사용량 순으로 받아 기획안 화면에 보여 준다. 미리 듣기는 일레븐랩스가 주는 샘플 주소를 그대로 튼다.
+// 최근 1년 사용량 순으로 받아 기획안 화면에 보여 준다. 이 목록 API 는 키(ELEVENLABS_API_KEY)가 있어야 응답한다(12/20 확인: 키 없이 401). 미리 듣기는 일레븐랩스가 주는 샘플 주소를 그대로 튼다.
 // 실제 음성 합성은 자동 제작 워커(auto/worker.py add_voice)가 하고, 여기서는 목록만 받는다.
 
 export type TtsVoice = {

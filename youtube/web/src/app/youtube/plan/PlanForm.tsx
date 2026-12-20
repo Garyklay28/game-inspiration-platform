@@ -452,7 +452,11 @@ export function PlanForm({
           </>
         ) : (
           <p className="note" style={{ marginTop: 12 }}>
-            <T ko="지금은 목소리 목록을 받아 오지 못했습니다. 잠시 뒤 새로 고쳐 주세요." en="The voice list could not be loaded. Refresh in a moment." />
+            {ttsEnabled ? (
+              <T ko="지금은 목소리 목록을 받아 오지 못했습니다. 잠시 뒤 새로 고쳐 주세요." en="The voice list could not be loaded. Refresh in a moment." />
+            ) : (
+              <T ko="목소리 순위와 들어 보기는 운영자가 키를 등록한 뒤에 보입니다." en="The voice ranking and previews appear once the operator registers a key." />
+            )}
           </p>
         )}
       </section>
