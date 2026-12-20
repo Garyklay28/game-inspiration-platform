@@ -105,8 +105,8 @@ export function PublishKit({
         {canShare && (
           <p className="note">
             <T
-              ko="이 기기에서는 아래 '앱으로 보내기'를 누르면 공유 창이 뜹니다. YouTube 나 Instagram 을 고르면 올리기 화면에 영상이 들어간 채로 열립니다."
-              en="On this device, 'Send to app' opens the share sheet. Pick YouTube or Instagram and its upload screen opens with the video attached."
+              ko="휴대폰에서는 '앱으로 보내기'를 누르면 공유 창이 뜹니다. YouTube 나 Instagram 을 고르면 올리기 화면에 영상이 들어간 채로 열립니다."
+              en="On a phone, 'Send to app' opens the share sheet. Pick YouTube or Instagram and its upload screen opens with the video attached."
             />
           </p>
         )}
@@ -144,14 +144,13 @@ export function PublishKit({
             <input type="text" value={tags} onChange={(e) => setTags(e.target.value)} />
           </label>
           <div className="rowcard__acts">
-            {canShare ? (
-              <button type="button" className="go" disabled={state === "loading"} onClick={() => share(`${title}\n\n${ytBody}`)}>
-                {state === "loading" ? <T ko="영상을 준비하는 중…" en="Preparing the video…" /> : <T ko="앱으로 보내기 (YouTube) →" en="Send to app (YouTube) →" />}
+            <a href="https://www.youtube.com/upload" target="_blank" rel="noreferrer" className="go" onClick={() => copy("yt-all", `${title}\n\n${ytBody}`)}>
+              <T ko="글 복사하고 YouTube 올리기 화면 열기 →" en="Copy text and open YouTube upload →" />
+            </a>
+            {canShare && (
+              <button type="button" className="go go--line" disabled={state === "loading"} onClick={() => share(`${title}\n\n${ytBody}`)}>
+                {state === "loading" ? <T ko="영상을 준비하는 중…" en="Preparing the video…" /> : <T ko="휴대폰: 앱으로 보내기 →" en="Phone: send to app →" />}
               </button>
-            ) : (
-              <a href="https://www.youtube.com/upload" target="_blank" rel="noreferrer" className="go" onClick={() => copy("yt-all", `${title}\n\n${ytBody}`)}>
-                <T ko="글 복사하고 YouTube 올리기 화면 열기 →" en="Copy text and open YouTube upload →" />
-              </a>
             )}
           </div>
           <p className="note">
@@ -172,14 +171,13 @@ export function PublishKit({
           </label>
           <p className="publish__preview">{igBody}</p>
           <div className="rowcard__acts">
-            {canShare ? (
-              <button type="button" className="go" disabled={state === "loading"} onClick={() => share(igBody)}>
-                {state === "loading" ? <T ko="영상을 준비하는 중…" en="Preparing the video…" /> : <T ko="앱으로 보내기 (Instagram) →" en="Send to app (Instagram) →" />}
+            <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="go" onClick={() => copy("ig-all", igBody)}>
+              <T ko="캡션 복사하고 Instagram 열기 →" en="Copy caption and open Instagram →" />
+            </a>
+            {canShare && (
+              <button type="button" className="go go--line" disabled={state === "loading"} onClick={() => share(igBody)}>
+                {state === "loading" ? <T ko="영상을 준비하는 중…" en="Preparing the video…" /> : <T ko="휴대폰: 앱으로 보내기 →" en="Phone: send to app →" />}
               </button>
-            ) : (
-              <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="go" onClick={() => copy("ig-all", igBody)}>
-                <T ko="캡션 복사하고 Instagram 열기 →" en="Copy caption and open Instagram →" />
-              </a>
             )}
           </div>
           <p className="note">
