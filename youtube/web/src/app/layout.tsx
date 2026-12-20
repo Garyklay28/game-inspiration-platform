@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { TextProvider } from "@/components/TextProvider";
+import { getSiteText } from "@/lib/site-text";
 
 // Google Fonts는 이 작업 환경 네트워크 정책상 빌드 때 못 받아와서 시스템 폰트로 둔다.
 // 실제 배포 환경(Vercel 등)에서는 next/font/google 로 되돌려도 된다.
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
   description: "게임 쇼츠 자동 편집 · Admin",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // 12/20: 관리자가 화면에서 고친 문구. 모든 페이지의 문구(T)가 이 값을 먼저 본다.
+  const siteText = await getSiteText();
   return (
     <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <head>
@@ -20,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js");try{if(localStorage.getItem("cutscene-yt-lang")==="en"){document.documentElement.dataset.lang="en";document.documentElement.lang="en"}}catch(e){}' }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        {children}
+        <TextProvider initial={siteText}>{children}</TextProvider>
       </body>
     </html>
   );

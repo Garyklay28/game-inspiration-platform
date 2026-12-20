@@ -54,9 +54,9 @@ export default async function AdminPage() {
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <span className={"tag" + (realDb ? " tag--hot" : "")}>{realDb ? "LIVE" : "MOCK"}</span>
-          <Link href="/youtube" className="linkbtn">
-            사용자 화면
-          </Link>
+          <a href="/youtube" className="linkbtn">
+            문구 고치기 (사용자 화면)
+          </a>
           <LogoutButton />
         </div>
       </div>
