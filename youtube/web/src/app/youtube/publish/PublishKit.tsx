@@ -25,6 +25,7 @@ export function PublishKit({
   checks,
   hasVoice,
   hasMusic,
+  musicCredit,
 }: {
   videoUrl: string;
   fileName: string;
@@ -36,6 +37,7 @@ export function PublishKit({
   checks: string[];
   hasVoice: boolean;
   hasMusic: boolean;
+  musicCredit: string;
 }) {
   const [title, setTitle] = useState(title0);
   const [description, setDescription] = useState(description0);
@@ -215,6 +217,11 @@ export function PublishKit({
             {hasMusic && (
               <li>
                 <T ko="직접 올린 음악이 들어 있습니다. 그 음악을 쓸 권리가 있는지 다시 확인하세요." en="Your uploaded music is in the video. Confirm again that you have the right to use it." />
+              </li>
+            )}
+            {musicCredit && (
+              <li>
+                <T ko="공개 음악이 들어 있습니다. 설명 끝의 음악 출처 줄(Music: …)은 지우지 마세요. 이 표기가 이용 조건입니다." en="The video has open-licensed music. Keep the Music: … credit line at the end of the description. The license requires it." />
               </li>
             )}
             {hasVoice && (

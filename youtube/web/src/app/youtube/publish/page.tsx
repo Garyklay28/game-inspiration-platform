@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { T } from "@/components/T";
 import { currentEmail } from "@/lib/account";
-import { getRequests, getSignedVideoUrl, readEditDoc, readOriginalBrief } from "@/lib/db";
+import { getRequests, getSignedVideoUrl, readEditDoc, readOriginalBrief, trackCredit } from "@/lib/db";
 import { PublishKit } from "./PublishKit";
 
 // 12/21: 올리기 준비 화면. 완성된 영상에 붙일 제목·설명·해시태그·캡션을 채워 두고, 영상을 유튜브나 인스타그램의
@@ -41,8 +41,11 @@ export default async function PublishPage({
   const brief = doc?.brief ?? (await readOriginalBrief(request.id));
   const title = (doc?.title || brief?.titles[0] || request.game).slice(0, 100);
   const tags = brief?.post.hashtags.length ? brief.post.hashtags : [request.game.replace(/[()\s]/g, ""), "게임", "쇼츠", "Shorts"].filter(Boolean);
-  const description = brief?.post.description || brief?.concept || "";
-  const caption = brief?.post.caption || brief?.hooks[0] || brief?.concept || title;
+  // 12/21: 공개 음악을 넣은 영상은 출처 한 줄을 설명과 캡션 끝에 붙인다(직접 올린 파일을 썼으면 그 곡이 들어갔으므로 붙이지 않는다).
+  const track = doc?.choice.music_path ? undefined : doc?.choice.track;
+  const credit = track ? "\n\n" + trackCredit(track) : "";
+  const description = (brief?.post.description || brief?.concept || "") + credit;
+  const caption = (brief?.post.caption || brief?.hooks[0] || brief?.concept || title) + credit;
 
   return (
     <main className="page">
@@ -63,6 +66,7 @@ export default async function PublishPage({
         checks={brief?.checks ?? []}
         hasVoice={!!doc?.choice.voice}
         hasMusic={!!doc?.choice.music_path}
+        musicCredit={track ? trackCredit(track) : ""}
       />
       <div className="rowcard__acts" style={{ marginTop: 34 }}>
         <Link href={`/youtube/plan?id=${request.id}&email=${encodeURIComponent(email)}`} className="go go--line">

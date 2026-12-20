@@ -122,14 +122,69 @@ MUSIC_VOLUME = 0.25  # 게임 소리 아래에 깔리는 크기
 MUSIC_FADE = 1.0     # 끝에서 줄이는 시간(초)
 
 
-def add_music(sb: "Supabase", out: Path, choice: object, work: Path) -> bool:
-    """완성 영상에 고객이 올린 음악을 깐다. 음악이 없거나 확인이 없으면 그대로 둔다."""
+# 12/21: 공개 음악 검색(Openverse)에서 고른 곡. 사이트가 보낸 주소는 쓰지 않고, 곡 id 로 Openverse 에 다시 물어
+# 파일 주소와 라이선스를 확인한 뒤 받는다. 영상에 깔 수 있는 라이선스(CC0·퍼블릭 도메인·CC BY)만 받는다.
+TRACK_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+TRACK_LICENSES = ("cc0", "pdm", "by")
+TRACK_API = "https://api.openverse.org/v1/audio/"
+TRACK_MAX_BYTES = 40 * 1024 * 1024
+
+
+def clean_track(raw: object) -> dict | None:
+    t = raw if isinstance(raw, dict) else {}
+    if not (isinstance(t.get("id"), str) and TRACK_ID_RE.match(t["id"]) and t.get("license") in TRACK_LICENSES):
+        return None
+    txt = lambda v, n: re.sub(r"[\x00-\x1f]", " ", str(v or "")).strip()[:n]
+    url = lambda v, n: v if isinstance(v, str) and v.startswith("https://") and len(v) <= n else ""
+    return {"id": t["id"], "title": txt(t.get("title"), 100), "creator": txt(t.get("creator"), 80),
+            "license": t["license"], "version": txt(t.get("version"), 8),
+            "license_url": url(t.get("license_url"), 200), "page": url(t.get("page"), 300)}
+
+
+def fetch_track(track: dict, dest: Path) -> None:
+    """Openverse 에서 곡 정보를 다시 읽어 라이선스를 확인하고 파일을 받는다. 안 되면 WorkerError."""
+    head = {"User-Agent": "cutscene-youtube/1.0", "Accept": "application/json"}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(TRACK_API + track["id"] + "/", headers=head), timeout=30) as r:
+            info = json.loads(r.read().decode("utf-8"))
+    except (urllib.error.URLError, ValueError, TimeoutError) as e:
+        raise WorkerError(f"음악 정보를 읽지 못함: {e}")
+    if info.get("license") not in TRACK_LICENSES:
+        raise WorkerError(f"영상에 넣을 수 없는 라이선스: {info.get('license')}")
+    src = str(info.get("url") or "")
+    if not src.startswith("https://"):
+        raise WorkerError("음악 파일 주소가 없음")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(src, headers={"User-Agent": head["User-Agent"]}), timeout=120) as r:
+            data = r.read(TRACK_MAX_BYTES + 1)
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise WorkerError(f"음악 파일을 받지 못함: {e}")
+    if len(data) > TRACK_MAX_BYTES or len(data) < 10_000:
+        raise WorkerError(f"음악 파일 크기가 맞지 않음: {len(data)}바이트")
+    dest.write_bytes(data)
+    audio_duration(dest)  # 소리 파일이 아니면 여기서 오류가 난다
+
+
+def add_music(sb: "Supabase", out: Path, choice: object, work: Path) -> str:
+    """완성 영상에 음악을 깐다. 고객이 올린 파일이 먼저이고, 없으면 공개 음악에서 고른 곡을 받는다.
+    돌려주는 값: "upload", "track", 넣지 않았으면 ""."""
     c = clean_choice(choice)
     path = c.get("music_path")
-    if not path:
-        return False
-    src = work / ("music" + Path(path).suffix.lower())
-    sb.download(path, src)
+    kind = ""
+    if path:
+        src = work / ("music" + Path(path).suffix.lower())
+        sb.download(path, src)
+        kind = "upload"
+    elif c.get("track"):
+        src = work / "music_track.mp3"
+        try:
+            fetch_track(c["track"], src)
+        except (WorkerError, subprocess.CalledProcessError) as e:
+            print(f"공개 음악을 넣지 못함({c['track']['id']}): {str(e)[:200]}")
+            return ""
+        kind = "track"
+    else:
+        return ""
     info = probe(out)
     dur = info["duration"]
     fade = f"volume={MUSIC_VOLUME},afade=t=out:st={max(0.0, dur - MUSIC_FADE):.2f}:d={MUSIC_FADE}"
@@ -142,7 +197,7 @@ def add_music(sb: "Supabase", out: Path, choice: object, work: Path) -> bool:
          "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
          "-c:a", "aac", "-b:a", "192k", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(mixed)])
     mixed.replace(out)
-    return True
+    return kind
 
 
 def clean_choice(raw: object) -> dict:
@@ -154,7 +209,8 @@ def clean_choice(raw: object) -> dict:
             **({"music_path": c["music_path"], "music_ok": True}
                if c.get("music_ok") is True and isinstance(c.get("music_path"), str)
                and MUSIC_PATH.match(c["music_path"]) else {}),
-            **({"voice": v} if (v := clean_voice(c.get("voice"))) else {})}
+            **({"voice": v} if (v := clean_voice(c.get("voice"))) else {}),
+            **({"track": t} if (t := clean_track(c.get("track"))) else {})}
 
 
 # ───────────────────────── 내레이션 TTS (12/20) ─────────────────────────
@@ -1238,8 +1294,12 @@ def finish(sb: Supabase, rid: int, edit: dict, out: Path, work: Path, check: dic
     if n_sfx:
         edit["sfx_used"] = n_sfx
         print(f"[{rid}] 효과음 {n_sfx}개를 넣음")
-    if add_music(sb, out, edit["choice"], work):
-        print(f"[{rid}] 고객이 올린 음악을 넣음")
+    had_track = "track" in edit["choice"] and "music_path" not in edit["choice"]
+    music = add_music(sb, out, edit["choice"], work)
+    if music:
+        print(f"[{rid}] 음악을 넣음: " + ("고객이 올린 파일" if music == "upload" else "공개 음악 " + edit["choice"]["track"]["title"]))
+    elif had_track:
+        edit["choice"].pop("track")  # 못 넣었으면 기록에서도 빼서 올릴 글에 출처가 잘못 붙지 않게 한다
     stamp = int(time.time())
     video_path = f"finals/auto-{rid}-{stamp}.mp4"
     edit_path = f"edits/auto-{rid}-{stamp}.json"

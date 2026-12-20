@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { T } from "@/components/T";
 import type { PlanCaptionStyle, PlanChoice, PlanFormat, PlanOptions } from "@/lib/db";
 import type { TtsRanking } from "@/lib/tts-voices";
+import { licenseLabel, type MusicTrack } from "@/lib/music-search";
 import type { SfxLibrary } from "@/lib/sfx";
 import { CHART_PICKS, MUSIC_CHARTS, MUSIC_CHART_UPDATED, trackLabel } from "@/lib/music-chart";
 
@@ -60,6 +61,31 @@ export function PlanForm({
   const [music, setMusic] = useState<File | null>(null);
   const [musicOk, setMusicOk] = useState(false);
   const MUSIC_MAX_MB = 20;
+  // 12/21: 영상에 넣을 수 있는 공개 음악 검색(Openverse). 상업 이용과 고쳐 쓰기가 되는 곡만 나온다.
+  const [mq, setMq] = useState("");
+  const [tracks, setTracks] = useState<MusicTrack[]>([]);
+  const [mstate, setMstate] = useState<"idle" | "busy" | "empty" | "error">("idle");
+  async function findMusic(q: string) {
+    const word = q.trim();
+    if (!word) return;
+    setMq(word);
+    setMstate("busy");
+    try {
+      const res = await fetch(`/api/music?q=${encodeURIComponent(word)}`);
+      const j = (await res.json()) as { tracks?: MusicTrack[]; why?: string };
+      setTracks(j.tracks ?? []);
+      setMstate(j.why ? "error" : (j.tracks ?? []).length ? "idle" : "empty");
+    } catch {
+      setMstate("error");
+    }
+  }
+  const pickTrack = (t: MusicTrack) =>
+    setChoice({ ...choice, track: { id: t.id, title: t.title, creator: t.creator, license: t.license, version: t.version, license_url: t.licenseUrl, page: t.page } });
+  const noTrack = () => {
+    const rest = { ...choice };
+    delete rest.track;
+    setChoice(rest);
+  };
   // 12/20: 목소리 미리 듣기. 한 번에 하나만 튼다.
   const player = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState("");
@@ -402,12 +428,86 @@ export function PlanForm({
 
         <div className="planform__music">
           <h3 className="planform__sub">
+            <T ko="공개 음악에서 찾아 영상에 넣기" en="Find open-licensed music for the video" />
+          </h3>
+          <p className="note">
+            <T
+              ko="위 차트의 인기곡은 저작권 때문에 넣을 수 없습니다. 여기서는 영상에 써도 되는 공개 음악(CC0, CC BY)만 찾습니다. 고른 곡은 게임 소리 아래에 작게 깔리고, 출처는 올리기 준비 화면의 설명에 자동으로 붙습니다. 영어로 찾으면 더 많이 나옵니다."
+              en="Chart hits above cannot be mixed in for copyright reasons. This searches only open-licensed music (CC0, CC BY) that is allowed in videos. The pick is mixed quietly under the game sound and its credit is added to the upload text."
+            />
+          </p>
+          <div className="planform__find">
+            <input
+              type="search"
+              value={mq}
+              placeholder="upbeat, funny, 8bit, chill, epic"
+              onChange={(e) => setMq(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void findMusic(mq);
+                }
+              }}
+            />
+            <button type="button" className="go go--line" disabled={mstate === "busy"} onClick={() => void findMusic(mq)}>
+              {mstate === "busy" ? <T ko="찾는 중" en="Searching" /> : <T ko="찾기" en="Search" />}
+            </button>
+          </div>
+          <div className="planform__chips">
+            {["upbeat", "funny", "8bit", "chill", "epic", "suspense"].map((w) => (
+              <button key={w} type="button" className="linkbtn" onClick={() => void findMusic(w)}>
+                {w}
+              </button>
+            ))}
+          </div>
+          {choice.track && (
+            <p className="planform__picked">
+              <T ko="고른 곡" en="Picked" />: <strong>{choice.track.title}</strong>, {choice.track.creator} ({licenseLabel(choice.track.license, choice.track.version)}){" "}
+              <button type="button" className="linkbtn" onClick={noTrack}>
+                <T ko="빼기" en="Remove" />
+              </button>
+            </p>
+          )}
+          {mstate === "empty" && (
+            <p className="note">
+              <T ko="찾은 곡이 없습니다. 다른 낱말로 찾아 보세요." en="No tracks found. Try another word." />
+            </p>
+          )}
+          {mstate === "error" && (
+            <p className="note">
+              <T ko="지금은 음악 목록을 받아 오지 못했습니다. 잠시 뒤에 다시 눌러 주세요." en="The music list could not be loaded. Try again shortly." />
+            </p>
+          )}
+          {tracks.length > 0 && (
+            <ol className="planform__tracks planform__voices">
+              {tracks.map((t) => (
+                <li key={t.id} className={choice.track?.id === t.id ? "on" : ""}>
+                  <label>
+                    <input type="radio" name="track" checked={choice.track?.id === t.id} onChange={() => pickTrack(t)} />
+                    <span className="planform__track">
+                      <strong>{t.title}</strong>
+                      <span>
+                        {t.creator} · {Math.floor(t.seconds / 60)}:{String(t.seconds % 60).padStart(2, "0")} · {licenseLabel(t.license, t.version)} · {t.source}
+                      </span>
+                    </span>
+                  </label>
+                  <button type="button" className="linkbtn" onClick={() => preview(t.id, t.previewUrl)} aria-pressed={playing === t.id}>
+                    {playing === t.id ? <T ko="■ 멈춤" en="■ Stop" /> : <T ko="▶ 들어 보기" en="▶ Listen" />}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <div className="planform__music">
+          <h3 className="planform__sub">
             <T ko="내 음악 파일을 영상에 넣기" en="Put my own music file in the video" />
           </h3>
           <p className="note">
             <T
-              ko={`위에서 고른 곡은 추천일 뿐이고 영상에 들어가지 않습니다. 여기에 파일을 올리면 게임 소리 아래에 작게 깔고 끝에서 줄입니다. mp3, m4a, wav, aac, ogg, ${MUSIC_MAX_MB}MB까지.`}
-              en={`The picks above are suggestions and are not mixed in. A file uploaded here is mixed quietly under the game sound and fades out at the end. mp3, m4a, wav, aac, ogg, up to ${MUSIC_MAX_MB}MB.`}
+              ko={`갖고 있는 음악 파일을 올리면 게임 소리 아래에 작게 깔고 끝에서 줄입니다. 파일을 올리면 위에서 고른 공개 음악 대신 이 파일을 씁니다. mp3, m4a, wav, aac, ogg, ${MUSIC_MAX_MB}MB까지.`}
+              en={`A file you upload is mixed quietly under the game sound and fades out at the end. It replaces the open-licensed pick above. mp3, m4a, wav, aac, ogg, up to ${MUSIC_MAX_MB}MB.`}
             />
           </p>
           <input

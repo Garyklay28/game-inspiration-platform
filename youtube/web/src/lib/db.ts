@@ -491,7 +491,22 @@ export type PlanCaptionStyle = (typeof CAPTION_STYLES)[number];
 // 12/17: music_path 는 고객이 직접 올린 음악 파일(audio/…). "쓸 권리가 있다"고 확인(music_ok)했을 때만 영상에 넣는다.
 // 12/20: voice 는 내레이션(TTS)에 쓸 일레븐랩스 목소리. 고르지 않으면 내레이션 없이 만든다.
 export type PlanVoice = { id: string; owner: string; name: string };
-export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string; music_path?: string; music_ok?: boolean; voice?: PlanVoice };
+// 12/21: track 은 공개 음악 검색(Openverse)에서 고른 곡. 워커가 id 로 다시 확인해 받아 넣는다. 직접 올린 파일이 있으면 그쪽을 쓴다.
+export type PlanTrack = { id: string; title: string; creator: string; license: string; version: string; license_url: string; page: string };
+export type PlanChoice = { format: PlanFormat; caption_style: PlanCaptionStyle; bgm: string; music_path?: string; music_ok?: boolean; voice?: PlanVoice; track?: PlanTrack };
+const TRACK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function readTrack(raw: unknown): PlanTrack | null {
+  const t = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  if (typeof t.id !== "string" || !TRACK_ID.test(t.id) || !["cc0", "pdm", "by"].includes(String(t.license))) return null;
+  const txt = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+  const url = (v: unknown, n: number) => (typeof v === "string" && v.startsWith("https://") && v.length <= n ? v : "");
+  return { id: t.id, title: txt(t.title, 100), creator: txt(t.creator, 80), license: String(t.license), version: txt(t.version, 8), license_url: url(t.license_url, 200), page: url(t.page, 300) };
+}
+/** 올릴 글에 붙이는 음악 출처 한 줄. CC BY 는 이 표기가 이용 조건이다. */
+export function trackCredit(t: PlanTrack): string {
+  const lic = t.license === "cc0" ? "CC0 1.0" : t.license === "pdm" ? "Public Domain" : `CC BY ${t.version}`.trim();
+  return `Music: "${t.title}" by ${t.creator} (${lic})${t.page ? " " + t.page : ""}`;
+}
 const VOICE_ID = /^[A-Za-z0-9]{10,40}$/;
 const VOICE_OWNER = /^[A-Za-z0-9]{16,80}$/;
 function readVoice(raw: unknown): PlanVoice | null {
@@ -510,12 +525,14 @@ function readChoice(raw: unknown): PlanChoice {
   const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const music = typeof c.music_path === "string" && MUSIC_PATH.test(c.music_path) && c.music_ok === true ? c.music_path : "";
   const voice = readVoice(c.voice);
+  const track = readTrack(c.track);
   return {
     format: FORMATS.includes(c.format as PlanFormat) ? (c.format as PlanFormat) : "crop",
     caption_style: CAPTION_STYLES.includes(c.caption_style as PlanCaptionStyle) ? (c.caption_style as PlanCaptionStyle) : "outline",
     bgm: typeof c.bgm === "string" ? c.bgm.slice(0, 120) : "",
     ...(music ? { music_path: music, music_ok: true } : {}),
     ...(voice ? { voice } : {}),
+    ...(track ? { track } : {}),
   };
 }
 
@@ -672,7 +689,7 @@ export async function requestRerender(
   const saved = (await readEditDoc(row.edit_path))?.choice ?? readChoice(null);
   // 편집 화면은 형식·자막 모양만 보내므로, 기획안에서 고른 음악과 내레이션 목소리는 저장된 값을 이어 쓴다.
   const choice = newChoice
-    ? { ...saved, ...readChoice(newChoice), bgm: saved.bgm, ...(saved.music_path ? { music_path: saved.music_path, music_ok: true } : {}), ...(saved.voice ? { voice: saved.voice } : {}) }
+    ? { ...saved, ...readChoice(newChoice), bgm: saved.bgm, ...(saved.music_path ? { music_path: saved.music_path, music_ok: true } : {}), ...(saved.voice ? { voice: saved.voice } : {}), ...(saved.track ? { track: saved.track } : {}) }
     : saved;
   const body = JSON.stringify({ request_id: row.id, kind: "video", source: row.recording_path, title, timeline, choice }, null, 2);
   const up = await sb.storage
