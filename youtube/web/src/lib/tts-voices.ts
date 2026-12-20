@@ -17,7 +17,8 @@ export type TtsVoice = {
   usage1y: number;
   usage7d: number;
 };
-export type TtsRanking = { voices: TtsVoice[]; fetchedAt: string; basisKo: string; basisEn: string };
+// why: 목록이 비었을 때의 이유(응답 코드, 받은 개수). 키 값은 담지 않는다.
+export type TtsRanking = { voices: TtsVoice[]; fetchedAt: string; basisKo: string; basisEn: string; why?: string };
 
 export const VOICE_ID = /^[A-Za-z0-9]{10,40}$/;
 export const VOICE_OWNER = /^[A-Za-z0-9]{16,80}$/;
@@ -50,7 +51,7 @@ export async function getTtsRanking(): Promise<TtsRanking> {
         "/v1/shared-voices?language=ko&sort=usage_character_count_1y&page_size=40",
       { headers: key ? { "xi-api-key": key } : {}, signal: AbortSignal.timeout(6000) },
     );
-    if (!res.ok) return empty;
+    if (!res.ok) return { ...empty, why: `${key ? "키 있음" : "키 없음"}, 응답 ${res.status}: ${(await res.text()).replace(/\s+/g, " ").slice(0, 160)}` };
     const json = (await res.json()) as { voices?: ApiVoice[] };
     const voices = (json.voices ?? [])
       .filter((v) => VOICE_ID.test(v.voice_id ?? "") && VOICE_OWNER.test(v.public_owner_id ?? ""))
@@ -73,14 +74,15 @@ export async function getTtsRanking(): Promise<TtsRanking> {
       .filter((v) => /^https:\/\//.test(v.previewUrl))
       .sort((a, b) => b.usage1y - a.usage1y)
       .slice(0, 12);
+    if (!voices.length) return { ...empty, why: `받은 목소리 ${(json.voices ?? []).length}개 중 조건에 맞는 것이 없음` };
     return {
       voices,
       fetchedAt: new Date().toISOString().slice(0, 10),
       basisKo: "일레븐랩스 목소리 라이브러리, 한국어, 최근 1년 사용 글자 수 순",
       basisEn: "ElevenLabs voice library, Korean, by characters used in the last year",
     };
-  } catch {
-    return empty;
+  } catch (e) {
+    return { ...empty, why: `요청 실패: ${e instanceof Error ? e.name : "unknown"}` };
   }
 }
 
